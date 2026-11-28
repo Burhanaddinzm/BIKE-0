@@ -51,6 +51,20 @@ export const FD_CROSS: Record<string, { verdict: 'conditional' | 'incompatible';
 
 // ───────────────────────────── frame / fork core ─────────────────────────────
 
+const frameShock: RuleFn = (frame, shock) => {
+  if (!frame.rearShock) return [bad('SHOCK', 'Frame has no rear shock mount (hardtail)')];
+  const n = need('SHOCK', [[shock, 'eyeToEyeMm', 'shock'], [shock, 'strokeMm', 'shock'], [shock, 'mount', 'shock']]);
+  if (n) return [n]; // missing data -> unknown, never a fit
+  const f = frame.rearShock;
+  const out: Finding[] = [];
+  if (f.mount !== shock.mount) out.push(bad('SHOCK_MOUNT', `Frame takes ${f.mount}, shock is ${shock.mount}`));
+  if (!eq(f.eyeToEyeMm, shock.eyeToEyeMm)) out.push(bad('SHOCK_LENGTH', `Frame needs ${f.eyeToEyeMm}mm eye-to-eye, shock is ${shock.eyeToEyeMm}mm`));
+  if (shock.strokeMm > f.strokeMm) out.push(bad('SHOCK_STROKE', `Stroke ${shock.strokeMm}mm exceeds frame max ${f.strokeMm}mm, tyre or linkage contact`));
+  else if (shock.strokeMm < f.strokeMm) out.push(cond('SHOCK_STROKE', `Stroke ${shock.strokeMm}mm vs frame ${f.strokeMm}mm, less rear travel`, ['customer acceptance of reduced travel']));
+  if (f.hardware && shock.hardware && f.hardware !== shock.hardware) out.push(cond('SHOCK_HARDWARE', `Frame hardware ${f.hardware}, shock ${shock.hardware}`, [`mounting hardware kit ${f.hardware}`]));
+  return out.length ? out : [ok('SHOCK', `${shock.eyeToEyeMm}x${shock.strokeMm} ${shock.mount}`)];
+};
+
 const frameBottomBracket: RuleFn = (frame, bb) => {
   if (hasMotorMount(frame)) return [bad('BB_SHELL', `Frame has a ${frame.motorMount} motor mount, not a BB shell`)];
   const n = need('BB_SHELL', [[frame, 'bbShell.family', 'frame'], [frame, 'bbShell.widthMm', 'frame'], [bb, 'shellFamily', 'bb'], [bb, 'shellWidthsMm', 'bb']]);
@@ -643,6 +657,7 @@ const driveUnitDisplay: RuleFn = (du, disp) => {
 export type Connection = { id: string; a: Slot; b: Slot; rule: RuleFn; label: string };
 
 export const CONNECTIONS: Connection[] = [
+  { id: 'frame-rear_shock', a: 'frame', b: 'rear_shock', rule: frameShock, label: 'Rear shock' },
   { id: 'frame-bb', a: 'frame', b: 'bottom_bracket', rule: frameBottomBracket, label: 'BB shell' },
   { id: 'bb-crank', a: 'bottom_bracket', b: 'crankset', rule: bottomBracketCrank, label: 'Crank spindle' },
   { id: 'frame-crank', a: 'frame', b: 'crankset', rule: frameCrank, label: 'Spindle length vs shell, ring clearance' },
@@ -701,4 +716,4 @@ export const CONNECTIONS: Connection[] = [
 ];
 
 /** Bump whenever rule logic changes; stored compat edges with an older version are rebuilt. */
-export const RULES_VERSION = 3;
+export const RULES_VERSION = 4;

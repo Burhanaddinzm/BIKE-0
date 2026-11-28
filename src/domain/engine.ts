@@ -187,6 +187,7 @@ export const requiredSlots = (as: Assignments): Slot[] => {
   if (isDisc(as.brake_front)) add('rotor_front');
   if (isDisc(as.brake_rear)) add('rotor_rear');
   if (as.seatpost?.specs.dropper) add('dropper_remote');
+  if (as.frame?.specs.rearShock) add('rear_shock');
   const hubMotor = as.wheel_front?.specs.hubMotor || wr?.hubMotor;
   if (as.drive_unit || hubMotor) add('battery', 'ebike_display');
   if (!as.drive_unit) add('bottom_bracket');

@@ -6,14 +6,14 @@ import type { Verdict } from './ui';
  * placed where that part lives on a real bike, coloured by the worst verdict of the checks touching it.
  */
 const P: Record<string, [number, number]> = {
-  wheel_rear: [200, 330], tire_rear: [82, 330], cassette: [224, 346], rear_derailleur: [214, 392], rotor_rear: [176, 350], brake_rear: [236, 222],
+  rear_shock: [330, 255], wheel_rear: [200, 330], tire_rear: [82, 330], cassette: [224, 346], rear_derailleur: [214, 392], rotor_rear: [176, 350], brake_rear: [236, 222],
   frame: [430, 232], seatpost: [322, 168], saddle: [300, 118], dropper_remote: [498, 70],
   bottom_bracket: [372, 338], crankset: [396, 374], chain: [292, 368], front_derailleur: [352, 294], drive_unit: [404, 316], battery: [462, 284],
   headset: [548, 190], fork: [580, 272], stem: [556, 146], handlebar: [590, 116], ebike_display: [560, 86],
   shifter_rear: [626, 104], shifter_front: [530, 106], brake_lever_front: [656, 124], brake_lever_rear: [508, 132],
   wheel_front: [610, 330], tire_front: [728, 330], brake_front: [604, 214], rotor_front: [634, 350],
 };
-const OPTIONAL_UNLESS_USED = new Set(['dropper_remote', 'drive_unit', 'battery', 'ebike_display', 'rotor_front', 'rotor_rear', 'front_derailleur', 'shifter_front', 'rear_derailleur', 'shifter_rear']);
+const OPTIONAL_UNLESS_USED = new Set(['dropper_remote', 'drive_unit', 'battery', 'ebike_display', 'rotor_front', 'rotor_rear', 'front_derailleur', 'shifter_front', 'rear_derailleur', 'shifter_rear', 'rear_shock']);
 
 type Props = {
   filled: Set<string>;

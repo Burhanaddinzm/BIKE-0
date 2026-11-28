@@ -17,7 +17,7 @@ export const partName = (d?: SlotDisplay[string]) => {
 };
 
 const SLOT_ORDER = [
-  'frame', 'fork', 'headset', 'stem', 'handlebar', 'seatpost', 'saddle', 'dropper_remote',
+  'frame', 'rear_shock', 'fork', 'headset', 'stem', 'handlebar', 'seatpost', 'saddle', 'dropper_remote',
   'wheel_front', 'tire_front', 'brake_front', 'rotor_front', 'brake_lever_front',
   'wheel_rear', 'tire_rear', 'brake_rear', 'rotor_rear', 'brake_lever_rear',
   'bottom_bracket', 'crankset', 'chain', 'cassette', 'rear_derailleur', 'front_derailleur', 'shifter_rear', 'shifter_front',
