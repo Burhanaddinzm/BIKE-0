@@ -726,4 +726,4 @@ export const CONNECTIONS: Connection[] = [
 ];
 
 /** Bump whenever rule logic changes; stored compat edges with an older version are rebuilt. */
-export const RULES_VERSION = 4;
+export const RULES_VERSION = 5;
