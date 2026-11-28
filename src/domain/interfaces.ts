@@ -25,6 +25,7 @@ export const derivePorts = (type: PartType, s: Specs): Port[] => {
       (s.rearBrakeMounts ?? []).forEach((m: Specs) => push(p('brake_mount', m.type, lab(S.FRAME_BRAKE_MOUNT, m.type))));
       if (s.frontDerailleurMount) push(p('fd_mount', s.frontDerailleurMount.type === 'clamp' ? `clamp:${s.frontDerailleurMount.clampDiameterMm}` : s.frontDerailleurMount.type));
       if (s.rearDerailleurMount) push(p('rd_mount', s.rearDerailleurMount));
+      if (s.rearShock) push(p('rear_shock', `${s.rearShock.mount}:${s.rearShock.eyeToEyeMm}x${s.rearShock.strokeMm}`));
       if (s.rearDropout) push(p('rear_dropout', s.rearDropout, lab(S.REAR_DROPOUT, s.rearDropout)));
       if (s.motorMount && s.motorMount !== 'none') push(p('motor_mount', s.motorMount, lab(S.MOTOR_MOUNT, s.motorMount)));
       (s.batteryMounts ?? []).forEach((m: string) => push(p('battery_mount', m, lab(S.BATTERY_MOUNT, m))));
@@ -35,6 +36,9 @@ export const derivePorts = (type: PartType, s: Specs): Port[] => {
       if (s.axle) push(p('axle_front', axleVal(s.axle)!));
       (s.wheelBsds ?? []).forEach((b: number) => push(p('wheel_bsd', b, lab(S.WHEEL_BSD, b))));
       (s.brakeMounts ?? []).forEach((m: Specs) => push(p('brake_mount', m.type, lab(S.FRAME_BRAKE_MOUNT, m.type))));
+      break;
+    case 'rear_shock':
+      if (s.eyeToEyeMm && s.strokeMm && s.mount) push(p('rear_shock', `${s.mount}:${s.eyeToEyeMm}x${s.strokeMm}`));
       break;
     case 'headset':
       if (s.upperCup && s.lowerCup) push(p('head_tube', `${s.upperCup}/${s.lowerCup}`));
