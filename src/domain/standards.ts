@@ -7,6 +7,8 @@
 const labelled = <T extends string | number>(entries: Record<string, string>) =>
   Object.freeze(entries) as Readonly<Record<T & (string | number), string>>;
 
+export const SHOCK_MOUNT = labelled<string>({ eyelet: 'Eyelet (both ends)', trunnion: 'Trunnion top, eyelet bottom' });
+
 export const WHEEL_BSD = labelled<number>({
   622: '700c / 29"',
   584: '650b / 27.5"',
