@@ -27,7 +27,7 @@ jobs:
     env:
       TEST_DATABASE_URL: postgres://bike0:bike0@localhost:5432/bike0_test
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
@@ -50,7 +50,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: test
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build and start the stack
         run: docker compose up -d --build --wait --wait-timeout 240
       - name: Smoke test
