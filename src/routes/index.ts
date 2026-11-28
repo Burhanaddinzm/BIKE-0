@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { checkBuild, checkPair, evaluateCandidate, type Assignments } from '../domain/engine.js';
+import { checkBuild, checkPair, type Assignments } from '../domain/engine.js';
 import {
   allowedSlots, isPartType, isSlot, MEASUREMENT_RULES, PART_TYPES, REQUIRED_FIELDS, SLOTS, validateSpecs, type PartType, type Slot,
 } from '../domain/partTypes.js';
@@ -16,6 +16,7 @@ import * as cat from '../services/categorize.js';
 import * as graph from '../services/graph.js';
 import * as intake from '../services/intake.js';
 import * as inv from '../services/inventory.js';
+import * as listing from '../services/listing.js';
 import * as fit from '../services/fit.js';
 import * as photos from '../services/photos.js';
 import { DEFAULT_TIRE_RIM_TABLE, getTireRimTable } from '../domain/rules.js';
@@ -162,19 +163,15 @@ export const registerRoutes = async (app: FastifyInstance) => {
   app.get('/v1/inventory/:id/compatible-bikes', async (req) => {
     const item = await inv.getItem(db, parse(idParam, req.params).id);
     if (!item.catalogPart) throw badRequest('Item not categorised');
-    const models = (await db.query('select id from bike_models')).rows;
-    const part = { ref: item.id, partType: item.partType as PartType, specs: item.effectiveSpecs, verified: ['verified', 'listed', 'reserved'].includes(item.status) && item.catalogPart.specStatus === 'verified', physical: true };
-    const out = [];
-    for (const m of models) {
-      const l = await builds.loadBikeModel(db, m.id);
-      for (const slot of allowedSlots(part.partType, part.specs)) {
-        const base = { ...l.assignments };
-        delete base[slot];
-        const r = evaluateCandidate(base, slot, part);
-        if (r.verdict === 'compatible' || r.verdict === 'conditional') out.push({ bikeModel: { id: l.model.id, brand: l.model.brand, model: l.model.model, kind: l.model.kind }, slot, verdict: r.verdict, guaranteedFit: r.guaranteedFit, requires: r.requires });
-      }
-    }
-    return out.sort((a, b) => Number(b.guaranteedFit) - Number(a.guaranteedFit) || a.verdict.localeCompare(b.verdict));
+    return listing.compatibleBikes(db, item);
+  });
+  /** Marketplace listing (title, description, fits-these-bikes). format=text|markdown returns ready-to-paste text. */
+  app.get('/v1/inventory/:id/listing', async (req, reply) => {
+    const { format } = parse(z.object({ format: z.enum(['json', 'text', 'markdown']).default('json') }), req.query);
+    const l = await listing.buildListing(db, parse(idParam, req.params).id);
+    if (format === 'json') return l;
+    reply.header('content-type', `text/${format === 'text' ? 'plain' : 'markdown'}; charset=utf-8`);
+    return format === 'text' ? l.text : l.markdown;
   });
 
   // ─────────── photos ───────────

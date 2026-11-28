@@ -15,6 +15,8 @@ export const config = {
     autoAcceptConfidence: num(process.env.AI_AUTO_ACCEPT_CONFIDENCE, 0.95),
   },
   /** ISO 4217 code used when a request doesn't name one. Existing rows keep their own currency. */
+  /** Public base URL (e.g. https://shop.example.com) used to make photo links in listings absolute. */
+  publicUrl: process.env.PUBLIC_URL ?? '',
   defaultCurrency: (process.env.DEFAULT_CURRENCY ?? 'USD').toUpperCase(),
   minPhotosForListing: num(process.env.MIN_PHOTOS_FOR_LISTING, 2),
   storage: {

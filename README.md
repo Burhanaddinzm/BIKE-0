@@ -26,6 +26,7 @@ That builds one image with the API and the workshop UI, starts Postgres, waits f
 | `POSTGRES_PASSWORD` | `bike0` | Change for anything beyond your own machine |
 | `API_KEYS` | empty (auth off) | Comma-separated keys; enter one in the UI under Settings |
 | `APP_PORT` | `3000` | Host port |
+| `PUBLIC_URL` | empty | Base URL of the deployment; makes photo links in marketplace listings absolute |
 | `DEFAULT_CURRENCY` | `USD` | ISO 4217 code for new donors and items; existing records keep theirs |
 | `SEED_ON_START` | `if-empty` | `always` re-applies seed specs (overwrites edits to seed parts), `false` disables |
 | `DEMO_DATA` | `false` | `true` loads demo donors, stock and builds into an empty inventory |
@@ -60,7 +61,7 @@ A React + TypeScript admin app in `web/` for testing every part of the core:
 |---|---|
 | Overview | Inventory pipeline with the verification gate, catalog health, spend vs listed value, recent activity |
 | Donor bikes | Register a donor; strip it from a bike model (tick recovered parts) or describe each part for AI identification |
-| Inventory | Filter stock; per item: lifecycle, measurements checked live against the catalog spec, photo upload (drag and drop), grade/price, gated transitions with the exact blockers, which bikes it fits |
+| Inventory | Filter stock; per item: lifecycle, measurements checked live against the catalog spec, photo upload (drag and drop), grade/price, gated transitions with the exact blockers, which bikes it fits, and a ready-to-paste marketplace listing |
 | AI review | Accept a catalog match (variants matching the extracted specs are highlighted), correct and create, or reject |
 | Builds | Frankenstein builds on a bike schematic: every slot is a node coloured by its verdict; pick a slot to see what in stock (or in the catalog) fits and use it |
 | Bike models | Stock builds with self-check; "what fits my bike" per slot; start a build from a bike |
@@ -182,6 +183,7 @@ Generic/definitional parts are seeded as verified. **Branded and bike-specific v
 | `GET/POST /v1/bike-models`, `GET /:id`, `GET /:id/fits?slot=`, `POST /:id/builds` | Retail bikes and archetypes |
 | `GET/POST /v1/donor-bikes`, `GET /:id`, `POST /:id/strip` | Intake |
 | `GET/POST /v1/inventory`, `GET/PATCH /:id`, `POST /:id/{categorize,link,measurements,transition}`, `GET /:id/{sellability,compatible-bikes}` | Stock lifecycle |
+| `GET /v1/inventory/:id/listing?format=json\|text\|markdown` | Marketplace listing: title, specs, measurements and **which bikes it fits**; `publishable: false` with reasons until the item passes the gate |
 | `POST /v1/inventory/:id/photos`, `GET/DELETE /v1/photos/:id` | Photos |
 | `POST /v1/categorize`, `GET /v1/categorizations`, `POST /:id/{accept,reject}` | AI queue |
 | `POST /v1/builds`, `GET /:id`, `PUT/DELETE /:id/slots/:slot`, `GET /:id/candidates?slot=` | Frankenstein builds (`scanned` / `truncated` reported) |

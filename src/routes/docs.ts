@@ -69,6 +69,7 @@ const DOCS: Record<string, Doc> = {
   'POST /v1/inventory/:id/transition': { tags: ['inventory'], summary: 'Lifecycle transition (zero-fault gates → 422 with blockers)', body: z.object({ to: z.enum(ITEM_STATUSES) }) },
   'GET /v1/inventory/:id/sellability': { tags: ['inventory'], summary: 'Every blocker + measurement checks' },
   'GET /v1/inventory/:id/compatible-bikes': { tags: ['inventory'], summary: 'Which known bikes this item fits' },
+  'GET /v1/inventory/:id/listing': { tags: ['inventory'], summary: 'Marketplace listing: title, specs, measurements, fits-these-bikes (json | text | markdown)', query: z.object({ format: z.enum(['json', 'text', 'markdown']).optional() }) },
   'POST /v1/inventory/:id/photos': { tags: ['photos'], summary: 'Upload a photo (multipart field "file", JPEG/PNG/WebP)', multipart: true },
   'GET /v1/photos/:id': { tags: ['photos'], summary: 'Photo bytes' },
   'DELETE /v1/photos/:id': { tags: ['photos'], summary: 'Delete a photo (locked once verified)' },
