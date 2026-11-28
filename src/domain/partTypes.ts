@@ -94,6 +94,14 @@ export const SPEC_SCHEMAS = {
     motorMount: strIn(S.MOTOR_MOUNT).optional(),
     batteryMounts: z.array(strIn(S.BATTERY_MOUNT)).optional(),
     geometry: geometry.optional(),
+    rearShock: z.object({ eyeToEyeMm: mm, strokeMm: mm, mount: strIn(S.SHOCK_MOUNT), hardware: z.string().optional() }).strict().optional(),
+  }).strict(),
+
+  rear_shock: z.object({
+    eyeToEyeMm: mm.optional(),
+    strokeMm: mm.optional(),
+    mount: strIn(S.SHOCK_MOUNT).optional(),
+    hardware: z.string().optional(), // e.g. "22.2x8" bushing width x bolt
   }).strict(),
 
   fork: z.object({
@@ -300,7 +308,7 @@ export const SLOTS = [
   'shifter_rear', 'shifter_front', 'brake_lever_front', 'brake_lever_rear',
   'wheel_front', 'wheel_rear', 'tire_front', 'tire_rear',
   'brake_front', 'brake_rear', 'rotor_front', 'rotor_rear',
-  'drive_unit', 'battery', 'ebike_display',
+  'drive_unit', 'battery', 'ebike_display', 'rear_shock',
 ] as const;
 export type Slot = (typeof SLOTS)[number];
 export const isSlot = (s: string): s is Slot => (SLOTS as readonly string[]).includes(s);
@@ -329,6 +337,7 @@ export const partTypesForSlot = (slot: Slot): PartType[] =>
  * This is the completeness gate behind the zero-fault promise: no field, no guarantee.
  */
 export const REQUIRED_FIELDS: Record<PartType, string[]> = {
+  rear_shock: ['eyeToEyeMm', 'strokeMm', 'mount'],
   frame: ['headTube.upper', 'headTube.lower', 'seatTubeIdMm', 'rearAxle.kind', 'rearAxle.olnMm', 'rearDropout', 'wheelBsds', 'maxTireWidthMm', 'rearBrakeMounts', 'frontDerailleurMount.type', 'rearDerailleurMount', 'geometry.designForkA2CMm'],
   fork: ['steerer.threaded', 'steerer.upperMm', 'steerer.crownRaceMm', 'axle.kind', 'axle.olnMm', 'wheelBsds', 'maxTireWidthMm', 'brakeMounts', 'axleToCrownMm'],
   headset: ['upperCup', 'lowerCup', 'upperSteererMm', 'crownRaceMm', 'threaded'],
