@@ -1,0 +1,95 @@
+# One command: docker compose up -d --build
+# Then open http://localhost:3000  (workshop UI at /app, API docs at /docs)
+# Settings come from .env if present (see .env.example); every value has a default.
+name: bike0
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: bike0
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-bike0}
+      POSTGRES_DB: bike0
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:${DB_PORT:-5432}:5432"   # localhost only; remove to hide the DB entirely
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bike0 -d bike0"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build: .
+    image: bike0-core:latest
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://bike0:${POSTGRES_PASSWORD:-bike0}@db:5432/bike0
+      PORT: 3000
+      API_KEYS: ${API_KEYS:-}
+      SEED_ON_START: ${SEED_ON_START:-if-empty}
+      DEMO_DATA: ${DEMO_DATA:-false}
+      DEFAULT_CURRENCY: ${DEFAULT_CURRENCY:-USD}
+      MIN_PHOTOS_FOR_LISTING: ${MIN_PHOTOS_FOR_LISTING:-2}
+      AI_PROVIDER: ${AI_PROVIDER:-none}
+      AI_MODEL: ${AI_MODEL:-}
+      AI_AUTO_ACCEPT_CONFIDENCE: ${AI_AUTO_ACCEPT_CONFIDENCE:-0.95}
+      AI_MAX_IMAGES: ${AI_MAX_IMAGES:-4}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-http://host.docker.internal:11434/v1}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-ollama}
+      STORAGE: ${STORAGE:-local}
+      UPLOAD_DIR: /data/uploads
+      MAX_PHOTO_BYTES: ${MAX_PHOTO_BYTES:-8000000}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_REGION: ${S3_REGION:-auto}
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-}
+      S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-true}
+      CANDIDATE_MAX_SCAN: ${CANDIDATE_MAX_SCAN:-50000}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # reach Ollama running on the host
+    volumes:
+      - uploads:/data/uploads
+    ports:
+      - "${APP_PORT:-3000}:3000"
+
+  # Optional S3-compatible photo storage:
+  #   docker compose --profile s3 up -d --build   with STORAGE=s3 S3_ENDPOINT=http://minio:9000 S3_BUCKET=bike0 in .env
+  minio:
+    image: minio/minio
+    profiles: [s3]
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:-bike0}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:-bike0secret}
+    ports: ["127.0.0.1:9000:9000", "127.0.0.1:9001:9001"]
+    volumes: [miniodata:/data]
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      retries: 20
+  minio-init:
+    image: minio/mc
+    profiles: [s3]
+    depends_on:
+      minio: { condition: service_healthy }
+    entrypoint: >
+      sh -c "mc alias set local http://minio:9000 $${MINIO_USER} $${MINIO_PASS} &&
+             mc mb --ignore-existing local/$${BUCKET}"
+    environment:
+      MINIO_USER: ${S3_ACCESS_KEY:-bike0}
+      MINIO_PASS: ${S3_SECRET_KEY:-bike0secret}
+      BUCKET: ${S3_BUCKET:-bike0}
+
+volumes:
+  pgdata:
+  uploads:
+  miniodata:

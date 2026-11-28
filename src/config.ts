@@ -1,0 +1,34 @@
+import 'dotenv/config';
+
+const num = (v: string | undefined, d: number) => (v === undefined || v === '' ? d : Number(v));
+
+export const config = {
+  databaseUrl: process.env.DATABASE_URL ?? 'postgres://bike0:bike0@localhost:5432/bike0',
+  port: num(process.env.PORT, 3000),
+  apiKeys: (process.env.API_KEYS ?? '').split(',').map((s) => s.trim()).filter(Boolean),
+  ai: {
+    provider: (process.env.AI_PROVIDER ?? 'none') as 'none' | 'anthropic' | 'openai',
+    model: process.env.AI_MODEL ?? '',
+    anthropicKey: process.env.ANTHROPIC_API_KEY ?? '',
+    openaiBaseUrl: process.env.OPENAI_BASE_URL ?? 'http://localhost:11434/v1',
+    openaiKey: process.env.OPENAI_API_KEY ?? '',
+    autoAcceptConfidence: num(process.env.AI_AUTO_ACCEPT_CONFIDENCE, 0.95),
+  },
+  /** ISO 4217 code used when a request doesn't name one. Existing rows keep their own currency. */
+  defaultCurrency: (process.env.DEFAULT_CURRENCY ?? 'USD').toUpperCase(),
+  minPhotosForListing: num(process.env.MIN_PHOTOS_FOR_LISTING, 2),
+  storage: {
+    kind: (process.env.STORAGE ?? 'local') as 'local' | 's3',
+    uploadDir: process.env.UPLOAD_DIR ?? './data/uploads',
+    s3: {
+      bucket: process.env.S3_BUCKET ?? '',
+      region: process.env.S3_REGION ?? 'auto',
+      endpoint: process.env.S3_ENDPOINT || undefined,
+      accessKeyId: process.env.S3_ACCESS_KEY ?? '',
+      secretAccessKey: process.env.S3_SECRET_KEY ?? '',
+      forcePathStyle: (process.env.S3_FORCE_PATH_STYLE ?? 'true') === 'true',
+    },
+    maxPhotoBytes: num(process.env.MAX_PHOTO_BYTES, 8_000_000),
+  },
+  aiMaxImages: num(process.env.AI_MAX_IMAGES, 4),
+};

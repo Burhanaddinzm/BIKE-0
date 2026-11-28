@@ -1,0 +1,284 @@
+import type { PartType, Specs } from '../domain/partTypes.js';
+
+/**
+ * Seed catalog.
+ *  trust: true  → definitional / trivially certain (a "27.2mm seatpost" IS its spec). Seeded as verified.
+ *  trust: false → branded or bike-specific data entered from general knowledge. Seeded as needs_review:
+ *                 confirm against the manufacturer spec sheet, then POST /v1/catalog-parts/:id/verify.
+ * Names containing "(verify model)" are placeholders where the exact OEM part number is uncertain.
+ */
+export type SeedPart = { key: string; partType: PartType; brand: string; model: string; modelCode?: string; origin?: 'oem' | 'aftermarket' | 'china_generic'; trust: boolean; specs: Specs };
+
+const G = 'Generic';
+const open100 = { kind: 'open', olnMm: 100 } as const;
+const open135 = { kind: 'open', olnMm: 135 } as const;
+
+export const SEED_PARTS: SeedPart[] = [
+  // ── seatposts / saddles ──
+  ...[25.4, 26.8, 27.2, 30.9, 31.6].map((d): SeedPart => ({ key: `seatpost_${d}`, partType: 'seatpost', brand: G, model: `${d}mm alloy seatpost`, origin: 'china_generic', trust: true, specs: { diameterMm: d, railClamps: ['ROUND_7'] } })),
+  { key: 'saddle_round7', partType: 'saddle', brand: G, model: 'Saddle, 7mm round rails', origin: 'china_generic', trust: true, specs: { railType: 'ROUND_7' } },
+
+  // ── bars / stems ──
+  { key: 'bar_flat_25_4', partType: 'handlebar', brand: G, model: 'Flat bar 25.4 clamp', origin: 'china_generic', trust: true, specs: { clampMm: 25.4, controlDiameterMm: 22.2, style: 'flat' } },
+  { key: 'bar_flat_31_8', partType: 'handlebar', brand: G, model: 'Flat bar 31.8 clamp', origin: 'china_generic', trust: true, specs: { clampMm: 31.8, controlDiameterMm: 22.2, style: 'flat' } },
+  { key: 'bar_riser_31_8', partType: 'handlebar', brand: G, model: 'Riser bar 31.8 clamp', origin: 'china_generic', trust: true, specs: { clampMm: 31.8, controlDiameterMm: 22.2, style: 'riser' } },
+  { key: 'bar_drop_25_4', partType: 'handlebar', brand: G, model: 'Drop bar 25.4 clamp', origin: 'china_generic', trust: true, specs: { clampMm: 25.4, controlDiameterMm: 23.8, style: 'drop' } },
+  { key: 'bar_drop_31_8', partType: 'handlebar', brand: G, model: 'Drop bar 31.8 clamp', origin: 'china_generic', trust: true, specs: { clampMm: 31.8, controlDiameterMm: 23.8, style: 'drop' } },
+  { key: 'stem_tl_286_318', partType: 'stem', brand: G, model: 'Threadless stem 28.6 / 31.8', origin: 'china_generic', trust: true, specs: { type: 'threadless', steererClampMm: 28.6, barClampMm: 31.8 } },
+  { key: 'stem_tl_286_254', partType: 'stem', brand: G, model: 'Threadless stem 28.6 / 25.4', origin: 'china_generic', trust: true, specs: { type: 'threadless', steererClampMm: 28.6, barClampMm: 25.4 } },
+  { key: 'stem_quill_222_254', partType: 'stem', brand: G, model: 'Quill stem 22.2 / 25.4', origin: 'china_generic', trust: true, specs: { type: 'quill', quillDiameterMm: 22.2, barClampMm: 25.4 } },
+  { key: 'stem_quill_254_254', partType: 'stem', brand: G, model: 'Quill stem 25.4 (1-1/8") / 25.4', origin: 'china_generic', trust: true, specs: { type: 'quill', quillDiameterMm: 25.4, barClampMm: 25.4 } },
+
+  // ── headsets ──
+  { key: 'hs_ec34_tl', partType: 'headset', brand: G, model: 'Headset 1-1/8" threadless EC34/EC34', origin: 'china_generic', trust: true, specs: { upperCup: 'EC34', lowerCup: 'EC34', upperSteererMm: 28.6, crownRaceMm: 30, threaded: false } },
+  { key: 'hs_zs44_zs44', partType: 'headset', brand: G, model: 'Headset ZS44/28.6 | ZS44/30', origin: 'china_generic', trust: true, specs: { upperCup: 'ZS44', lowerCup: 'ZS44', upperSteererMm: 28.6, crownRaceMm: 30, threaded: false } },
+  { key: 'hs_zs44_zs56_30', partType: 'headset', brand: G, model: 'Headset ZS44/28.6 | ZS56/30 (straight steerer in tapered head tube)', origin: 'china_generic', trust: true, specs: { upperCup: 'ZS44', lowerCup: 'ZS56', upperSteererMm: 28.6, crownRaceMm: 30, threaded: false } },
+  { key: 'hs_zs44_zs56_40', partType: 'headset', brand: G, model: 'Headset ZS44/28.6 | ZS56/40 (tapered)', origin: 'china_generic', trust: true, specs: { upperCup: 'ZS44', lowerCup: 'ZS56', upperSteererMm: 28.6, crownRaceMm: 39.8, threaded: false } },
+  { key: 'hs_ec34_thr', partType: 'headset', brand: G, model: 'Headset 1-1/8" threaded EC34', origin: 'china_generic', trust: true, specs: { upperCup: 'EC34', lowerCup: 'EC34', upperSteererMm: 28.6, crownRaceMm: 30, threaded: true } },
+  { key: 'hs_1in_jis', partType: 'headset', brand: G, model: 'Headset 1" threaded JIS (30.0 / 26.4)', origin: 'china_generic', trust: true, specs: { upperCup: 'EC30', lowerCup: 'EC30', upperSteererMm: 25.4, crownRaceMm: 26.4, threaded: true } },
+  { key: 'hs_1in_iso', partType: 'headset', brand: G, model: 'Headset 1" threaded ISO (30.2 / 27.0)', origin: 'china_generic', trust: true, specs: { upperCup: 'EC30_ISO', lowerCup: 'EC30_ISO', upperSteererMm: 25.4, crownRaceMm: 27, threaded: true } },
+
+  // ── chains ──
+  { key: 'chain_z83', partType: 'chain', brand: 'KMC', model: 'Z8.3 chain', modelCode: 'Z8.3', origin: 'aftermarket', trust: true, specs: { speeds: 8 } },
+  { key: 'chain_x9', partType: 'chain', brand: 'KMC', model: 'X9 chain', modelCode: 'X9', origin: 'aftermarket', trust: true, specs: { speeds: 9 } },
+  { key: 'chain_x10', partType: 'chain', brand: 'KMC', model: 'X10 chain', modelCode: 'X10', origin: 'aftermarket', trust: true, specs: { speeds: 10 } },
+  { key: 'chain_x11', partType: 'chain', brand: 'KMC', model: 'X11 chain', modelCode: 'X11', origin: 'aftermarket', trust: true, specs: { speeds: 11 } },
+  { key: 'chain_hg40', partType: 'chain', brand: 'Shimano', model: 'CN-HG40 6/7/8-speed chain', modelCode: 'CN-HG40', origin: 'oem', trust: true, specs: { speeds: 8 } },
+
+  // ── cassettes / freewheels ──
+  { key: 'cs_hg31_1132', partType: 'cassette', brand: 'Shimano', model: 'CS-HG31-8 11-32', modelCode: 'CS-HG31-8 11-32', origin: 'oem', trust: true, specs: { speeds: 8, minCog: 11, maxCog: 32, mount: 'HG' } },
+  { key: 'cs_hg31_1134', partType: 'cassette', brand: 'Shimano', model: 'CS-HG31-8 11-34', modelCode: 'CS-HG31-8 11-34', origin: 'oem', trust: true, specs: { speeds: 8, minCog: 11, maxCog: 34, mount: 'HG' } },
+  { key: 'cs_hg200_1136', partType: 'cassette', brand: 'Shimano', model: 'CS-HG200-9 11-36', modelCode: 'CS-HG200-9 11-36', origin: 'oem', trust: true, specs: { speeds: 9, minCog: 11, maxCog: 36, mount: 'HG' } },
+  { key: 'fw_tz500_7', partType: 'cassette', brand: 'Shimano', model: 'MF-TZ500-7 14-28 freewheel', modelCode: 'MF-TZ500-7 14-28', origin: 'oem', trust: true, specs: { speeds: 7, minCog: 14, maxCog: 28, mount: 'FREEWHEEL_THREADED' } },
+  { key: 'fw_tz500_6', partType: 'cassette', brand: 'Shimano', model: 'MF-TZ500-6 14-28 freewheel', modelCode: 'MF-TZ500-6 14-28', origin: 'oem', trust: true, specs: { speeds: 6, minCog: 14, maxCog: 28, mount: 'FREEWHEEL_THREADED' } },
+
+  // ── rear derailleurs (capacities from general knowledge → review) ──
+  { key: 'rd_ty300', partType: 'rear_derailleur', brand: 'Shimano', model: 'Tourney RD-TY300', modelCode: 'RD-TY300', origin: 'oem', trust: false, specs: { speeds: [6, 7], actuation: 'SHIMANO_LEGACY', maxCog: 28, capacityTeeth: 35, mount: 'hanger' } },
+  { key: 'rd_m310', partType: 'rear_derailleur', brand: 'Shimano', model: 'Altus RD-M310', modelCode: 'RD-M310', origin: 'oem', trust: false, specs: { speeds: [7, 8], actuation: 'SHIMANO_LEGACY', maxCog: 34, capacityTeeth: 43, mount: 'hanger' } },
+  { key: 'rd_m2000', partType: 'rear_derailleur', brand: 'Shimano', model: 'Altus RD-M2000 SGS', modelCode: 'RD-M2000', origin: 'oem', trust: false, specs: { speeds: [9], actuation: 'SHIMANO_LEGACY', maxCog: 36, capacityTeeth: 45, mount: 'hanger' } },
+  { key: 'rd_m591', partType: 'rear_derailleur', brand: 'Shimano', model: 'Deore RD-M591 SGS', modelCode: 'RD-M591', origin: 'oem', trust: false, specs: { speeds: [9], actuation: 'SHIMANO_LEGACY', maxCog: 34, minCog: 11, capacityTeeth: 45, mount: 'hanger' } },
+  { key: 'rd_r8_ms', partType: 'rear_derailleur', brand: 'microSHIFT', model: 'R8 8-speed rear derailleur (verify model)', origin: 'aftermarket', trust: false, specs: { speeds: [8], actuation: 'SHIMANO_LEGACY', maxCog: 32, capacityTeeth: 37, mount: 'hanger' } },
+
+  // ── front derailleurs ──
+  { key: 'fd_ty500', partType: 'front_derailleur', brand: 'Shimano', model: 'Tourney FD-TY500 (48T)', modelCode: 'FD-TY500', origin: 'oem', trust: false, specs: { ringCount: 3, actuation: 'SHIMANO_MTB_LEGACY', mount: 'clamp', clampDiametersMm: [28.6, 31.8, 34.9], pull: 'dual', maxChainring: 48, capacityTeeth: 20 } },
+  { key: 'fd_m315', partType: 'front_derailleur', brand: 'Shimano', model: 'Altus FD-M315', modelCode: 'FD-M315', origin: 'oem', trust: false, specs: { ringCount: 3, actuation: 'SHIMANO_MTB_LEGACY', mount: 'clamp', clampDiametersMm: [28.6, 31.8, 34.9], pull: 'dual', maxChainring: 42, capacityTeeth: 20 } },
+  { key: 'fd_altus_2x8', partType: 'front_derailleur', brand: 'Shimano', model: 'Altus 2x8 front derailleur (verify model)', origin: 'oem', trust: false, specs: { ringCount: 2, actuation: 'SHIMANO_MTB_LEGACY', mount: 'clamp', clampDiametersMm: [31.8, 34.9], pull: 'dual', maxChainring: 36, capacityTeeth: 14 } },
+  { key: 'fd_m2020', partType: 'front_derailleur', brand: 'Shimano', model: 'Altus FD-M2020 2x9', modelCode: 'FD-M2020', origin: 'oem', trust: false, specs: { ringCount: 2, actuation: 'SHIMANO_MTB_LEGACY', mount: 'clamp', clampDiametersMm: [31.8, 34.9], pull: 'dual', maxChainring: 36, capacityTeeth: 14 } },
+  { key: 'fd_r8_ms', partType: 'front_derailleur', brand: 'microSHIFT', model: 'R8 2x front derailleur braze-on (verify model)', origin: 'aftermarket', trust: false, specs: { ringCount: 2, actuation: 'SHIMANO_ROAD_LEGACY', mount: 'braze_on', pull: 'bottom', maxChainring: 50, capacityTeeth: 16 } },
+  { key: 'fd_road_clamp_friction', partType: 'front_derailleur', brand: G, model: 'Road double FD, 28.6 clamp (vintage)', origin: 'aftermarket', trust: false, specs: { ringCount: 2, actuation: 'SHIMANO_ROAD_LEGACY', mount: 'clamp', clampDiametersMm: [28.6], pull: 'bottom', maxChainring: 52, capacityTeeth: 14 } },
+
+  // ── shifters / levers ──
+  { key: 'sl_tx50_7r', partType: 'shifter', brand: 'Shimano', model: 'Tourney SL-TX50-7R thumb shifter', modelCode: 'SL-TX50-7R', origin: 'oem', trust: false, specs: { position: 'rear', actuation: 'SHIMANO_LEGACY', speeds: 7, indexing: 'indexed', mount: 'bar', barClampMm: 22.2 } },
+  { key: 'sl_tx50_3l', partType: 'shifter', brand: 'Shimano', model: 'Tourney SL-TX50-3L thumb shifter', modelCode: 'SL-TX50-3L', origin: 'oem', trust: false, specs: { position: 'front', actuation: 'SHIMANO_MTB_LEGACY', positions: 3, indexing: 'indexed', mount: 'bar', barClampMm: 22.2 } },
+  { key: 'sl_m315_8r', partType: 'shifter', brand: 'Shimano', model: 'Altus SL-M315-8R', modelCode: 'SL-M315-8R', origin: 'oem', trust: false, specs: { position: 'rear', actuation: 'SHIMANO_LEGACY', speeds: 8, indexing: 'indexed', mount: 'bar', barClampMm: 22.2 } },
+  { key: 'sl_m315_2l', partType: 'shifter', brand: 'Shimano', model: 'Altus SL-M315-2L', modelCode: 'SL-M315-2L', origin: 'oem', trust: false, specs: { position: 'front', actuation: 'SHIMANO_MTB_LEGACY', positions: 2, indexing: 'indexed', mount: 'bar', barClampMm: 22.2 } },
+  { key: 'sl_m315_3l', partType: 'shifter', brand: 'Shimano', model: 'Altus SL-M315-3L', modelCode: 'SL-M315-3L', origin: 'oem', trust: false, specs: { position: 'front', actuation: 'SHIMANO_MTB_LEGACY', positions: 3, indexing: 'indexed', mount: 'bar', barClampMm: 22.2 } },
+  { key: 'sl_m2010_9r', partType: 'shifter', brand: 'Shimano', model: 'Altus SL-M2010-9R', modelCode: 'SL-M2010-9R', origin: 'oem', trust: false, specs: { position: 'rear', actuation: 'SHIMANO_LEGACY', speeds: 9, indexing: 'indexed', mount: 'bar', barClampMm: 22.2 } },
+  { key: 'sl_m2010_2l', partType: 'shifter', brand: 'Shimano', model: 'Altus SL-M2010-2L', modelCode: 'SL-M2010-2L', origin: 'oem', trust: false, specs: { position: 'front', actuation: 'SHIMANO_MTB_LEGACY', positions: 2, indexing: 'indexed', mount: 'bar', barClampMm: 22.2 } },
+  { key: 'st_ef500_7r', partType: 'integrated_lever', brand: 'Shimano', model: 'ST-EF500 EZ-Fire 7R (V-brake lever)', modelCode: 'ST-EF500-7R', origin: 'oem', trust: false, specs: { position: 'rear', actuation: 'SHIMANO_LEGACY', speeds: 7, indexing: 'indexed', mount: 'bar', brakeActuation: 'mechanical', pull: 'long', barClampMm: 22.2 } },
+  { key: 'st_ef500_3l', partType: 'integrated_lever', brand: 'Shimano', model: 'ST-EF500 EZ-Fire 3L (V-brake lever)', modelCode: 'ST-EF500-3L', origin: 'oem', trust: false, specs: { position: 'front', actuation: 'SHIMANO_MTB_LEGACY', positions: 3, indexing: 'indexed', mount: 'bar', brakeActuation: 'mechanical', pull: 'long', barClampMm: 22.2 } },
+  { key: 'sti_r8_r', partType: 'integrated_lever', brand: 'microSHIFT', model: 'R8 8-speed brake/shift lever right (verify model)', origin: 'aftermarket', trust: false, specs: { position: 'rear', actuation: 'SHIMANO_LEGACY', speeds: 8, indexing: 'indexed', mount: 'bar', brakeActuation: 'mechanical', pull: 'short', barClampMm: 23.8 } },
+  { key: 'sti_r8_l', partType: 'integrated_lever', brand: 'microSHIFT', model: 'R8 2x brake/shift lever left (verify model)', origin: 'aftermarket', trust: false, specs: { position: 'front', actuation: 'SHIMANO_ROAD_LEGACY', positions: 2, indexing: 'indexed', mount: 'bar', brakeActuation: 'mechanical', pull: 'short', barClampMm: 23.8 } },
+  { key: 'dt_friction_r', partType: 'shifter', brand: G, model: 'Down-tube friction shifter, right', origin: 'aftermarket', trust: true, specs: { position: 'rear', indexing: 'friction', mount: 'downtube' } },
+  { key: 'dt_friction_l', partType: 'shifter', brand: G, model: 'Down-tube friction shifter, left', origin: 'aftermarket', trust: true, specs: { position: 'front', indexing: 'friction', mount: 'downtube' } },
+  { key: 'lever_v', partType: 'brake_lever', brand: G, model: 'V-brake lever (long pull), flat bar', origin: 'china_generic', trust: true, specs: { brakeActuation: 'mechanical', pull: 'long', barClampMm: 22.2 } },
+  { key: 'lever_road', partType: 'brake_lever', brand: G, model: 'Road brake lever (short pull), drop bar', origin: 'china_generic', trust: true, specs: { brakeActuation: 'mechanical', pull: 'short', barClampMm: 23.8 } },
+  { key: 'lever_m275', partType: 'brake_lever', brand: 'Tektro', model: 'HD-M275 hydraulic lever', modelCode: 'HD-M275-L', origin: 'aftermarket', trust: false, specs: { brakeActuation: 'hydraulic', fluid: 'mineral', hydraulicSystem: 'tektro', barClampMm: 22.2 } },
+  { key: 'lever_mt200', partType: 'brake_lever', brand: 'Shimano', model: 'BL-MT200 hydraulic lever', modelCode: 'BL-MT200', origin: 'oem', trust: false, specs: { brakeActuation: 'hydraulic', fluid: 'mineral', hydraulicSystem: 'shimano', barClampMm: 22.2 } },
+
+  // ── brakes ──
+  { key: 'brake_v', partType: 'brake', brand: G, model: 'Aluminium V-brake', origin: 'china_generic', trust: true, specs: { brakeType: 'v_brake', pull: 'long' } },
+  { key: 'brake_dp_3949', partType: 'brake', brand: G, model: 'Dual-pivot caliper 39–49mm reach, recessed', origin: 'china_generic', trust: true, specs: { brakeType: 'rim_caliper', reachMinMm: 39, reachMaxMm: 49, rimCaliperMount: 'recessed', pull: 'short' } },
+  { key: 'brake_dp_4757', partType: 'brake', brand: G, model: 'Dual-pivot caliper 47–57mm reach, recessed', origin: 'china_generic', trust: true, specs: { brakeType: 'rim_caliper', reachMinMm: 47, reachMaxMm: 57, rimCaliperMount: 'recessed', pull: 'short' } },
+  { key: 'brake_sp_4757_nut', partType: 'brake', brand: G, model: 'Single-pivot caliper 47–57mm reach, nutted', origin: 'china_generic', trust: true, specs: { brakeType: 'rim_caliper', reachMinMm: 47, reachMaxMm: 57, rimCaliperMount: 'nutted', pull: 'short' } },
+  { key: 'brake_md_m280', partType: 'brake', brand: 'Tektro', model: 'MD-M280 mechanical disc', modelCode: 'MD-M280', origin: 'aftermarket', trust: false, specs: { brakeType: 'disc_mechanical', caliperMount: 'post', pull: 'long', rotorThicknessMm: { min: 1.5, max: 2.0 } } },
+  { key: 'brake_m275', partType: 'brake', brand: 'Tektro', model: 'HD-M275 hydraulic caliper', modelCode: 'HD-M275', origin: 'aftermarket', trust: false, specs: { brakeType: 'disc_hydraulic', caliperMount: 'post', fluid: 'mineral', hydraulicSystem: 'tektro', rotorThicknessMm: { min: 1.5, max: 2.0 } } },
+  { key: 'brake_mt200', partType: 'brake', brand: 'Shimano', model: 'BR-MT200 hydraulic caliper', modelCode: 'BR-MT200', origin: 'oem', trust: false, specs: { brakeType: 'disc_hydraulic', caliperMount: 'post', fluid: 'mineral', hydraulicSystem: 'shimano', rotorThicknessMm: { min: 1.5, max: 2.0 } } },
+
+  // ── rotors ──
+  { key: 'rotor_160_6b', partType: 'rotor', brand: G, model: '160mm 6-bolt rotor', origin: 'china_generic', trust: true, specs: { diameterMm: 160, mount: 'six_bolt', thicknessMm: 1.8, minThicknessMm: 1.5 } },
+  { key: 'rotor_180_6b', partType: 'rotor', brand: G, model: '180mm 6-bolt rotor', origin: 'china_generic', trust: true, specs: { diameterMm: 180, mount: 'six_bolt', thicknessMm: 1.8, minThicknessMm: 1.5 } },
+  { key: 'rotor_160_cl', partType: 'rotor', brand: 'Shimano', model: 'SM-RT10 160mm Center Lock', modelCode: 'SM-RT10 160', origin: 'oem', trust: true, specs: { diameterMm: 160, mount: 'centerlock', thicknessMm: 1.8, minThicknessMm: 1.5 } },
+
+  // ── bottom brackets ──
+  { key: 'bb_un300_68_1225', partType: 'bottom_bracket', brand: 'Shimano', model: 'BB-UN300 68 x 122.5', modelCode: 'BB-UN300 68x122.5', origin: 'oem', trust: true, specs: { shellFamily: 'BSA', shellWidthsMm: [68], crankInterface: 'SQUARE_TAPER_JIS', spindleLengthMm: 122.5 } },
+  { key: 'bb_un300_68_113', partType: 'bottom_bracket', brand: 'Shimano', model: 'BB-UN300 68 x 113', modelCode: 'BB-UN300 68x113', origin: 'oem', trust: true, specs: { shellFamily: 'BSA', shellWidthsMm: [68], crankInterface: 'SQUARE_TAPER_JIS', spindleLengthMm: 113 } },
+  { key: 'bb_un300_73_1225', partType: 'bottom_bracket', brand: 'Shimano', model: 'BB-UN300 73 x 122.5', modelCode: 'BB-UN300 73x122.5', origin: 'oem', trust: true, specs: { shellFamily: 'BSA', shellWidthsMm: [73], crankInterface: 'SQUARE_TAPER_JIS', spindleLengthMm: 122.5 } },
+  { key: 'bb_mt500', partType: 'bottom_bracket', brand: 'Shimano', model: 'BB-MT500 Hollowtech II', modelCode: 'BB-MT500', origin: 'oem', trust: false, specs: { shellFamily: 'BSA', shellWidthsMm: [68, 73], crankInterface: 'HOLLOWTECH_II' } },
+  { key: 'bb_rs500', partType: 'bottom_bracket', brand: 'Shimano', model: 'BB-RS500 Hollowtech II road', modelCode: 'BB-RS500', origin: 'oem', trust: false, specs: { shellFamily: 'BSA', shellWidthsMm: [68], crankInterface: 'HOLLOWTECH_II' } },
+
+  // ── cranksets ──
+  { key: 'fc_ty501_triple', partType: 'crankset', brand: 'Shimano', model: 'Tourney FC-TY501 48/38/28', modelCode: 'FC-TY501 48-38-28', origin: 'oem', trust: false, specs: { spindleInterface: 'SQUARE_TAPER_JIS', chainrings: [28, 38, 48], speeds: [6, 7, 8], recommendedSpindleLengthsMm: [122.5], chainlineMm: 47.5 } },
+  { key: 'fc_ty501_mtb', partType: 'crankset', brand: 'Shimano', model: 'Tourney FC-TY501 42/34/24', modelCode: 'FC-TY501 42-34-24', origin: 'oem', trust: false, specs: { spindleInterface: 'SQUARE_TAPER_JIS', chainrings: [24, 34, 42], speeds: [6, 7, 8], recommendedSpindleLengthsMm: [122.5], chainlineMm: 47.5 } },
+  { key: 'fc_m311', partType: 'crankset', brand: 'Shimano', model: 'Altus FC-M311 42/32/22', modelCode: 'FC-M311', origin: 'oem', trust: false, specs: { spindleInterface: 'SQUARE_TAPER_JIS', chainrings: [22, 32, 42], speeds: [7, 8], recommendedSpindleLengthsMm: [122.5], chainlineMm: 47.5 } },
+  { key: 'fc_2x8_3622', partType: 'crankset', brand: 'Shimano', model: 'Square-taper 36/22 double crank (verify model)', origin: 'oem', trust: false, specs: { spindleInterface: 'SQUARE_TAPER_JIS', chainrings: [22, 36], speeds: [7, 8], recommendedSpindleLengthsMm: [122.5], chainlineMm: 47.5 } },
+  { key: 'fc_mt101_2x', partType: 'crankset', brand: 'Shimano', model: 'FC-MT101 36/22 2x9', modelCode: 'FC-MT101-2', origin: 'oem', trust: false, specs: { spindleInterface: 'HOLLOWTECH_II', chainrings: [22, 36], speeds: [9], designedShellWidthsMm: [68, 73], chainlineMm: 48.8 } },
+  { key: 'fc_pw_5034', partType: 'crankset', brand: 'Prowheel', model: 'Road double 50/34 square taper (verify model)', origin: 'china_generic', trust: false, specs: { spindleInterface: 'SQUARE_TAPER_JIS', chainrings: [34, 50], speeds: [7, 8], recommendedSpindleLengthsMm: [113], chainlineMm: 43.5 } },
+  { key: 'fc_road_5242', partType: 'crankset', brand: G, model: 'Vintage road double 52/42 square taper', origin: 'aftermarket', trust: false, specs: { spindleInterface: 'SQUARE_TAPER_JIS', chainrings: [42, 52], speeds: [5, 6, 7], recommendedSpindleLengthsMm: [113], chainlineMm: 43.5 } },
+
+  // ── wheels (definitional: size/axle/brake/freehub are the identity; rim widths typical → trust) ──
+  { key: 'wh_26_rim_f', partType: 'wheel', brand: G, model: '26" rim-brake front, QR 100, 19mm inner', origin: 'china_generic', trust: true, specs: { position: 'front', bsd: 559, rimInnerWidthMm: 19, rimType: 'hooked', axle: open100, brakeSurface: 'rim', discMount: 'none' } },
+  { key: 'wh_26_rim_r_fw', partType: 'wheel', brand: G, model: '26" rim-brake rear, freewheel, QR 135', origin: 'china_generic', trust: true, specs: { position: 'rear', bsd: 559, rimInnerWidthMm: 19, rimType: 'hooked', axle: open135, brakeSurface: 'rim', discMount: 'none', hubGearing: 'derailleur', freehub: 'FREEWHEEL_THREADED' } },
+  { key: 'wh_26_rim_r_hg', partType: 'wheel', brand: G, model: '26" rim-brake rear, HG 8-10 cassette, QR 135', origin: 'china_generic', trust: true, specs: { position: 'rear', bsd: 559, rimInnerWidthMm: 19, rimType: 'hooked', axle: open135, brakeSurface: 'rim', discMount: 'none', freehub: 'HG_8_10' } },
+  { key: 'wh_29_disc_f', partType: 'wheel', brand: G, model: '29" disc front, 6-bolt, QR 100, 21mm inner', origin: 'china_generic', trust: true, specs: { position: 'front', bsd: 622, rimInnerWidthMm: 21, rimType: 'hooked', axle: open100, brakeSurface: 'disc', discMount: 'six_bolt' } },
+  { key: 'wh_29_disc_r', partType: 'wheel', brand: G, model: '29" disc rear, 6-bolt, HG 8-10, QR 135, 21mm inner', origin: 'china_generic', trust: true, specs: { position: 'rear', bsd: 622, rimInnerWidthMm: 21, rimType: 'hooked', axle: open135, brakeSurface: 'disc', discMount: 'six_bolt', freehub: 'HG_8_10' } },
+  { key: 'wh_700_hyb_f', partType: 'wheel', brand: G, model: '700c hybrid rim-brake front, QR 100, 19mm inner', origin: 'china_generic', trust: true, specs: { position: 'front', bsd: 622, rimInnerWidthMm: 19, rimType: 'hooked', axle: open100, brakeSurface: 'rim', discMount: 'none' } },
+  { key: 'wh_700_hyb_r_fw', partType: 'wheel', brand: G, model: '700c hybrid rim-brake rear, freewheel, QR 135', origin: 'china_generic', trust: true, specs: { position: 'rear', bsd: 622, rimInnerWidthMm: 19, rimType: 'hooked', axle: open135, brakeSurface: 'rim', discMount: 'none', hubGearing: 'derailleur', freehub: 'FREEWHEEL_THREADED' } },
+  { key: 'wh_700_road_f', partType: 'wheel', brand: G, model: '700c road rim-brake front, QR 100, 15mm inner', origin: 'china_generic', trust: true, specs: { position: 'front', bsd: 622, rimInnerWidthMm: 15, rimType: 'hooked', axle: open100, brakeSurface: 'rim', discMount: 'none' } },
+  { key: 'wh_700_road_r', partType: 'wheel', brand: G, model: '700c road rim-brake rear, HG 8-10, QR 130, 15mm inner', origin: 'china_generic', trust: true, specs: { position: 'rear', bsd: 622, rimInnerWidthMm: 15, rimType: 'hooked', axle: { kind: 'open', olnMm: 130 }, brakeSurface: 'rim', discMount: 'none', freehub: 'HG_8_10' } },
+  { key: 'wh_27_road_f', partType: 'wheel', brand: G, model: '27" road front, QR 100', origin: 'aftermarket', trust: true, specs: { position: 'front', bsd: 630, rimInnerWidthMm: 15, rimType: 'hooked', axle: open100, brakeSurface: 'rim', discMount: 'none' } },
+  { key: 'wh_27_road_r_126', partType: 'wheel', brand: G, model: '27" road rear, freewheel, 126mm', origin: 'aftermarket', trust: true, specs: { position: 'rear', bsd: 630, rimInnerWidthMm: 15, rimType: 'hooked', axle: { kind: 'open', olnMm: 126 }, brakeSurface: 'rim', discMount: 'none', hubGearing: 'derailleur', freehub: 'FREEWHEEL_THREADED' } },
+
+  // ── tyres (ETRTO is the identity) ──
+  ...([[50, 559], [54, 559], [56, 622], [38, 622], [28, 622], [25, 622], [32, 630]] as const).map(([w, b]): SeedPart => ({
+    key: `tire_${w}_${b}`, partType: 'tire', brand: G, model: `Tyre ${w}-${b}`, origin: 'china_generic', trust: true, specs: { bsd: b, widthMm: w, tubeless: false },
+  })),
+
+  // ── single speed / fixed / internal hub / coaster ──
+  { key: 'chain_z410', partType: 'chain', brand: 'KMC', model: 'Z410 1/8" single-speed chain', modelCode: 'Z410', origin: 'aftermarket', trust: true, specs: { speeds: 1, widthIn: '1/8' } },
+  { key: 'cog_nexus_20', partType: 'cassette', brand: 'Shimano', model: 'Nexus/Alfine sprocket 20T 1/8"', modelCode: 'CS-S500 20T', origin: 'oem', trust: true, specs: { speeds: 1, minCog: 20, maxCog: 20, mount: 'NEXUS_SPROCKET', cogWidthIn: '1/8' } },
+  { key: 'cog_track_16', partType: 'cassette', brand: G, model: 'Track cog 16T 1/8"', origin: 'aftermarket', trust: true, specs: { speeds: 1, minCog: 16, maxCog: 16, mount: 'TRACK_COG', cogWidthIn: '1/8' } },
+  { key: 'fw_ss_18', partType: 'cassette', brand: G, model: 'Single-speed freewheel 18T 1/8"', origin: 'china_generic', trust: true, specs: { speeds: 1, minCog: 18, maxCog: 18, mount: 'FREEWHEEL_THREADED', cogWidthIn: '1/8' } },
+  { key: 'fc_ss_38', partType: 'crankset', brand: G, model: 'Single 38T city crank, 1/8", square taper (verify model)', origin: 'china_generic', trust: false, specs: { spindleInterface: 'SQUARE_TAPER_JIS', chainrings: [38], speeds: [1], ringWidthIn: '1/8', recommendedSpindleLengthsMm: [122.5], chainlineMm: 43.5 } },
+  { key: 'fc_track_46', partType: 'crankset', brand: G, model: 'Track crank 46T 1/8", square taper (verify model)', origin: 'china_generic', trust: false, specs: { spindleInterface: 'SQUARE_TAPER_JIS', chainrings: [46], speeds: [1], ringWidthIn: '1/8', recommendedSpindleLengthsMm: [113], chainlineMm: 42 } },
+  { key: 'wh_nexus3_coaster', partType: 'wheel', brand: 'Shimano', model: 'Nexus 3 coaster-brake rear wheel 28" (verify model)', origin: 'oem', trust: false, specs: { position: 'rear', bsd: 622, rimInnerWidthMm: 19, rimType: 'hooked', axle: { kind: 'open', olnMm: 120 }, brakeSurface: 'none', discMount: 'none', freehub: 'IGH_NEXUS', hubGearing: 'internal', internalGears: 3, ighActuation: 'SHIMANO_NEXUS_3', coasterBrake: true, cogChainlineMm: 43.5 } },
+  { key: 'wh_flipflop_r', partType: 'wheel', brand: G, model: '700c flip-flop rear (fixed/free), 120mm', origin: 'china_generic', trust: true, specs: { position: 'rear', bsd: 622, rimInnerWidthMm: 15, rimType: 'hooked', axle: { kind: 'open', olnMm: 120 }, brakeSurface: 'rim', discMount: 'none', freehub: 'TRACK_FIXED', hubGearing: 'fixed', cogChainlineMm: 42 } },
+  { key: 'sl_nexus3', partType: 'shifter', brand: 'Shimano', model: 'Nexus 3 grip shifter (verify model)', origin: 'oem', trust: false, specs: { position: 'rear', actuation: 'SHIMANO_NEXUS_3', speeds: 3, indexing: 'indexed', mount: 'bar', barClampMm: 22.2 } },
+  { key: 'bar_cruiser_25_4', partType: 'handlebar', brand: G, model: 'City / cruiser bar 25.4 clamp', origin: 'china_generic', trust: true, specs: { clampMm: 25.4, controlDiameterMm: 22.2, style: 'cruiser' } },
+  { key: 'tire_40_622', partType: 'tire', brand: G, model: 'Tyre 40-622', origin: 'china_generic', trust: true, specs: { bsd: 622, widthMm: 40, tubeless: false } },
+
+  // ── droppers ──
+  { key: 'dropper_309_ext', partType: 'seatpost', brand: G, model: '30.9 cable dropper, external, 100mm travel (verify model)', origin: 'china_generic', trust: false, specs: { diameterMm: 30.9, railClamps: ['ROUND_7'], lengthMm: 395, minInsertionMm: 100, dropper: true, dropperActuation: 'cable', dropperRouting: 'external', insertionLengthMm: 200, strokeMm: 100 } },
+  { key: 'dropper_lever_cable', partType: 'dropper_remote', brand: G, model: 'Dropper lever, cable, 22.2 clamp', origin: 'china_generic', trust: true, specs: { actuation: 'cable', mount: 'bar', barClampMm: 22.2 } },
+
+  // ── e-bike conversion ──
+  { key: 'du_bbs02', partType: 'drive_unit', brand: 'Bafang', model: 'BBS02B 36V 500W mid-drive kit', modelCode: 'BBS02B', origin: 'china_generic', trust: false, specs: { system: 'BAFANG', voltage: 36, mount: 'BB_SHELL_KIT', crankInterface: 'SQUARE_TAPER_JIS', bbShellFamily: 'BSA', bbShellWidthsMm: [68, 73], powerW: 500, controllerMaxA: 25, chainlineMm: 50 } },
+  { key: 'fc_bbs_arms_44', partType: 'crankset', brand: 'Bafang', model: 'BBS crank arms + 44T kit ring (verify model)', origin: 'china_generic', trust: false, specs: { spindleInterface: 'SQUARE_TAPER_JIS', chainrings: [44], speeds: [7, 8, 9, 10], chainlineMm: 50 } },
+  { key: 'bat_hailong_36', partType: 'battery', brand: G, model: 'Hailong-style 36V 13Ah down-tube battery', origin: 'china_generic', trust: false, specs: { system: 'GENERIC', voltage: 36, capacityWh: 468, mount: 'BOTTLE_CAGE', maxDischargeA: 30 } },
+  { key: 'disp_dpc18', partType: 'ebike_display', brand: 'Bafang', model: 'DPC-18 colour display (verify model)', origin: 'china_generic', trust: false, specs: { system: 'BAFANG', barClampMm: 22.2 } },
+
+  // ── frames & forks (bike-specific → review) ──
+
+  { key: 'frame_arch_rigid26', partType: 'frame', brand: 'Archetype', model: '1990s rigid steel MTB frame, 26", 1-1/8" threaded', trust: false, specs: { material: 'steel', bbShell: { family: 'BSA', widthMm: 68 }, headTube: { upper: 'EC34', lower: 'EC34' }, seatTubeIdMm: 26.8, rearAxle: open135, wheelBsds: [559], maxTireWidthMm: 54, rearBrakeMounts: [{ type: 'CANTI_POSTS' }], frontDerailleurMount: { type: 'clamp', clampDiameterMm: 28.6 }, fdCablePull: 'top', rearDerailleurMount: 'hanger', downtubeShifterBosses: false, rearDropout: 'vertical', geometry: { designForkA2CMm: 395, standoverMm: 760, seatTubeLengthMm: 480 } } },
+  { key: 'fork_arch_rigid26', partType: 'fork', brand: 'Archetype', model: 'Rigid steel 26" fork, 1-1/8" threaded, canti', trust: false, specs: { steerer: { threaded: true, upperMm: 28.6, crownRaceMm: 30, quillBoreMm: 25.4 }, axle: open100, wheelBsds: [559], maxTireWidthMm: 54, brakeMounts: [{ type: 'CANTI_POSTS' }], suspension: 'rigid', axleToCrownMm: 395 } },
+  { key: 'frame_arch_ht26', partType: 'frame', brand: 'Archetype', model: '2000s alloy hardtail frame, 26", V-brake', trust: false, specs: { material: 'aluminium', bbShell: { family: 'BSA', widthMm: 68 }, headTube: { upper: 'EC34', lower: 'EC34' }, seatTubeIdMm: 30.9, rearAxle: open135, wheelBsds: [559], maxTireWidthMm: 54, rearBrakeMounts: [{ type: 'CANTI_POSTS' }], frontDerailleurMount: { type: 'clamp', clampDiameterMm: 31.8 }, fdCablePull: 'top', rearDerailleurMount: 'hanger', downtubeShifterBosses: false, downtubeBottleBosses: true, rearDropout: 'vertical', geometry: { designForkA2CMm: 440, maxForkTravelMm: 100, standoverMm: 760, seatTubeLengthMm: 457 } } },
+  { key: 'fork_xct26', partType: 'fork', brand: 'SR Suntour', model: 'XCT 26" V-brake (verify model)', trust: false, specs: { steerer: { threaded: false, upperMm: 28.6, crownRaceMm: 30 }, axle: open100, wheelBsds: [559], maxTireWidthMm: 54, brakeMounts: [{ type: 'CANTI_POSTS' }], suspension: 'coil', travelMm: 75, axleToCrownMm: 440 } },
+  { key: 'frame_arch_29qr', partType: 'frame', brand: 'Archetype', model: '2010s alloy 29er hardtail frame, QR, IS disc', trust: false, specs: { material: 'aluminium', bbShell: { family: 'BSA', widthMm: 73 }, headTube: { upper: 'ZS44', lower: 'ZS44' }, seatTubeIdMm: 30.9, rearAxle: open135, wheelBsds: [622], maxTireWidthMm: 57, rearBrakeMounts: [{ type: 'DISC_IS', baseRotorMm: 160, maxRotorMm: 180 }], frontDerailleurMount: { type: 'clamp', clampDiameterMm: 34.9 }, fdCablePull: 'top', rearDerailleurMount: 'hanger', downtubeShifterBosses: false, downtubeBottleBosses: true, seatpostRouting: ['external'], maxInsertionMm: 250, rearDropout: 'vertical', geometry: { designForkA2CMm: 488, maxForkTravelMm: 120, standoverMm: 780, seatTubeLengthMm: 470 } } },
+  { key: 'fork_xcm29', partType: 'fork', brand: 'SR Suntour', model: 'XCM 29" QR post-mount (verify model)', trust: false, specs: { steerer: { threaded: false, upperMm: 28.6, crownRaceMm: 30 }, axle: open100, wheelBsds: [622], maxTireWidthMm: 57, brakeMounts: [{ type: 'DISC_POST', baseRotorMm: 160, maxRotorMm: 180 }], suspension: 'coil', travelMm: 100, axleToCrownMm: 488 } },
+  { key: 'frame_arch_road27', partType: 'frame', brand: 'Archetype', model: '1980s steel road frame, 27", 1" threaded JIS', trust: false, specs: { material: 'steel', bbShell: { family: 'BSA', widthMm: 68 }, headTube: { upper: 'EC30', lower: 'EC30' }, seatTubeIdMm: 26.8, rearAxle: { kind: 'open', olnMm: 126 }, wheelBsds: [630], maxTireWidthMm: 32, rearBrakeMounts: [{ type: 'RIM_CALIPER', requiredReachMm: 52, caliperMount: 'nutted' }], frontDerailleurMount: { type: 'clamp', clampDiameterMm: 28.6 }, fdCablePull: 'bottom', rearDerailleurMount: 'hanger', downtubeShifterBosses: true, rearDropout: 'horizontal', geometry: { designForkA2CMm: 370, standoverMm: 820, seatTubeLengthMm: 560 } } },
+  { key: 'fork_arch_road27', partType: 'fork', brand: 'Archetype', model: 'Steel road fork 27", 1" threaded JIS', trust: false, specs: { steerer: { threaded: true, upperMm: 25.4, crownRaceMm: 26.4, quillBoreMm: 22.2 }, axle: open100, wheelBsds: [630], maxTireWidthMm: 32, brakeMounts: [{ type: 'RIM_CALIPER', requiredReachMm: 52, caliperMount: 'nutted' }], suspension: 'rigid', axleToCrownMm: 370 } },
+
+  { key: 'frame_marlin5_g2', partType: 'frame', brand: 'Trek', model: 'Marlin 5 Gen 2 frame (29" sizes)', trust: false, specs: { material: 'aluminium', bbShell: { family: 'BSA', widthMm: 73 }, headTube: { upper: 'ZS44', lower: 'ZS56' }, seatTubeIdMm: 31.6, rearAxle: open135, wheelBsds: [622], maxTireWidthMm: 60, rearBrakeMounts: [{ type: 'DISC_POST', baseRotorMm: 160, maxRotorMm: 180 }], frontDerailleurMount: { type: 'clamp', clampDiameterMm: 34.9 }, fdCablePull: 'top', rearDerailleurMount: 'hanger', downtubeShifterBosses: false, downtubeBottleBosses: true, seatpostRouting: ['external'], maxInsertionMm: 220, rearDropout: 'vertical', geometry: { designForkA2CMm: 478, maxForkTravelMm: 100, standoverMm: 790, seatTubeLengthMm: 470 } } },
+  { key: 'fork_xce28_29', partType: 'fork', brand: 'SR Suntour', model: 'XCE 28 29" QR (verify model)', trust: false, specs: { steerer: { threaded: false, upperMm: 28.6, crownRaceMm: 30 }, axle: open100, wheelBsds: [622], maxTireWidthMm: 60, brakeMounts: [{ type: 'DISC_POST', baseRotorMm: 160, maxRotorMm: 180 }], suspension: 'coil', travelMm: 100, axleToCrownMm: 478 } },
+  { key: 'frame_escape3', partType: 'frame', brand: 'Giant', model: 'Escape 3 frame (V-brake)', trust: false, specs: { material: 'aluminium', bbShell: { family: 'BSA', widthMm: 68 }, headTube: { upper: 'EC34', lower: 'EC34' }, seatTubeIdMm: 30.9, rearAxle: open135, wheelBsds: [622], maxTireWidthMm: 45, rearBrakeMounts: [{ type: 'CANTI_POSTS' }], frontDerailleurMount: { type: 'clamp', clampDiameterMm: 31.8 }, fdCablePull: 'both', rearDerailleurMount: 'hanger', downtubeShifterBosses: false, rearDropout: 'vertical', geometry: { designForkA2CMm: 400, standoverMm: 780, seatTubeLengthMm: 465 } } },
+  { key: 'fork_escape3', partType: 'fork', brand: 'Giant', model: 'Escape 3 rigid fork (V-brake)', trust: false, specs: { steerer: { threaded: false, upperMm: 28.6, crownRaceMm: 30 }, axle: open100, wheelBsds: [622], maxTireWidthMm: 45, brakeMounts: [{ type: 'CANTI_POSTS' }], suspension: 'rigid', axleToCrownMm: 400 } },
+  { key: 'frame_rc120', partType: 'frame', brand: 'Decathlon', model: 'Triban RC 120 frame', trust: false, specs: { material: 'aluminium', bbShell: { family: 'BSA', widthMm: 68 }, headTube: { upper: 'EC34', lower: 'EC34' }, seatTubeIdMm: 27.2, rearAxle: { kind: 'open', olnMm: 130 }, wheelBsds: [622], maxTireWidthMm: 28, rearBrakeMounts: [{ type: 'RIM_CALIPER', requiredReachMm: 50, caliperMount: 'recessed' }], frontDerailleurMount: { type: 'braze_on' }, fdCablePull: 'bottom', rearDerailleurMount: 'hanger', downtubeShifterBosses: false, rearDropout: 'vertical', geometry: { designForkA2CMm: 368, standoverMm: 800, seatTubeLengthMm: 530 } } },
+  { key: 'fork_rc120', partType: 'fork', brand: 'Decathlon', model: 'Triban RC 120 fork', trust: false, specs: { steerer: { threaded: false, upperMm: 28.6, crownRaceMm: 30 }, axle: open100, wheelBsds: [622], maxTireWidthMm: 28, brakeMounts: [{ type: 'RIM_CALIPER', requiredReachMm: 50, caliperMount: 'recessed' }], suspension: 'rigid', axleToCrownMm: 368 } },
+  { key: 'frame_arch_city', partType: 'frame', brand: 'Archetype', model: 'Dutch-style steel city frame, 28", step-through, coaster', trust: false, specs: { material: 'steel', bbShell: { family: 'BSA', widthMm: 68 }, headTube: { upper: 'EC34', lower: 'EC34' }, seatTubeIdMm: 25.4, rearAxle: { kind: 'open', olnMm: 120 }, rearDropout: 'horizontal', coasterArmMount: true, wheelBsds: [622], maxTireWidthMm: 50, rearBrakeMounts: [{ type: 'NONE' }], frontDerailleurMount: { type: 'none' }, rearDerailleurMount: 'none', downtubeShifterBosses: false, downtubeBottleBosses: false, geometry: { designForkA2CMm: 390, standoverMm: 450, seatTubeLengthMm: 500 } } },
+  { key: 'fork_arch_city', partType: 'fork', brand: 'Archetype', model: 'Steel city fork 28", 1-1/8" threaded, V-brake', trust: false, specs: { steerer: { threaded: true, upperMm: 28.6, crownRaceMm: 30, quillBoreMm: 25.4 }, axle: open100, wheelBsds: [622], maxTireWidthMm: 50, brakeMounts: [{ type: 'CANTI_POSTS' }], suspension: 'rigid', axleToCrownMm: 390 } },
+  { key: 'frame_arch_track', partType: 'frame', brand: 'Archetype', model: 'Steel single-speed / track frame 700c, track ends', trust: false, specs: { material: 'steel', bbShell: { family: 'BSA', widthMm: 68 }, headTube: { upper: 'EC34', lower: 'EC34' }, seatTubeIdMm: 27.2, rearAxle: { kind: 'open', olnMm: 120 }, rearDropout: 'track', wheelBsds: [622], maxTireWidthMm: 28, rearBrakeMounts: [{ type: 'RIM_CALIPER', requiredReachMm: 50, caliperMount: 'recessed' }], frontDerailleurMount: { type: 'none' }, rearDerailleurMount: 'none', downtubeShifterBosses: false, geometry: { designForkA2CMm: 370, standoverMm: 800, seatTubeLengthMm: 540 } } },
+  { key: 'fork_arch_track', partType: 'fork', brand: 'Archetype', model: 'Steel track fork 700c, threadless', trust: false, specs: { steerer: { threaded: false, upperMm: 28.6, crownRaceMm: 30 }, axle: open100, wheelBsds: [622], maxTireWidthMm: 28, brakeMounts: [{ type: 'RIM_CALIPER', requiredReachMm: 50, caliperMount: 'recessed' }], suspension: 'rigid', axleToCrownMm: 370 } },
+];
+
+
+export type SeedBike = { brand: string; model: string; yearFrom?: number; yearTo?: number; category: string; kind: 'retail' | 'archetype'; notes: string; components: Record<string, string> };
+
+const REVIEW = 'Specs entered from general knowledge. Verify each component against the manufacturer spec sheet for the exact year/size before relying on it.';
+
+export const SEED_BIKES: SeedBike[] = [
+  {
+    brand: 'Archetype', model: '1990s rigid steel MTB 26" (3x7, V-brake, threaded)', category: 'mtb', kind: 'archetype',
+    notes: 'Typical end-of-life donor bike. Use as an intake template when the exact model is unknown.',
+    components: {
+      frame: 'frame_arch_rigid26', fork: 'fork_arch_rigid26', headset: 'hs_ec34_thr', stem: 'stem_quill_254_254', handlebar: 'bar_flat_25_4',
+      seatpost: 'seatpost_26.8', saddle: 'saddle_round7', bottom_bracket: 'bb_un300_68_1225', crankset: 'fc_ty501_mtb', chain: 'chain_z83',
+      cassette: 'fw_tz500_7', rear_derailleur: 'rd_ty300', front_derailleur: 'fd_ty500', shifter_rear: 'sl_tx50_7r', shifter_front: 'sl_tx50_3l',
+      brake_lever_front: 'lever_v', brake_lever_rear: 'lever_v', brake_front: 'brake_v', brake_rear: 'brake_v',
+      wheel_front: 'wh_26_rim_f', wheel_rear: 'wh_26_rim_r_fw', tire_front: 'tire_50_559', tire_rear: 'tire_50_559',
+    },
+  },
+  {
+    brand: 'Archetype', model: '2000s alloy hardtail 26" (3x8 Altus, V-brake)', category: 'mtb', kind: 'archetype',
+    notes: 'Most common donor in second-hand markets.',
+    components: {
+      frame: 'frame_arch_ht26', fork: 'fork_xct26', headset: 'hs_ec34_tl', stem: 'stem_tl_286_254', handlebar: 'bar_flat_25_4',
+      seatpost: 'seatpost_30.9', saddle: 'saddle_round7', bottom_bracket: 'bb_un300_68_1225', crankset: 'fc_m311', chain: 'chain_z83',
+      cassette: 'cs_hg31_1132', rear_derailleur: 'rd_m310', front_derailleur: 'fd_m315', shifter_rear: 'sl_m315_8r', shifter_front: 'sl_m315_3l',
+      brake_lever_front: 'lever_v', brake_lever_rear: 'lever_v', brake_front: 'brake_v', brake_rear: 'brake_v',
+      wheel_front: 'wh_26_rim_f', wheel_rear: 'wh_26_rim_r_hg', tire_front: 'tire_54_559', tire_rear: 'tire_54_559',
+    },
+  },
+  {
+    brand: 'Archetype', model: '2010s alloy 29er hardtail (2x9, mech disc, QR)', category: 'mtb', kind: 'archetype',
+    notes: 'Entry 29er. Rear IS mount needs an IS-to-post adapter for the post-mount caliper (shows as conditional).',
+    components: {
+      frame: 'frame_arch_29qr', fork: 'fork_xcm29', headset: 'hs_zs44_zs44', stem: 'stem_tl_286_318', handlebar: 'bar_riser_31_8',
+      seatpost: 'seatpost_30.9', saddle: 'saddle_round7', bottom_bracket: 'bb_mt500', crankset: 'fc_mt101_2x', chain: 'chain_x9',
+      cassette: 'cs_hg200_1136', rear_derailleur: 'rd_m2000', front_derailleur: 'fd_m2020', shifter_rear: 'sl_m2010_9r', shifter_front: 'sl_m2010_2l',
+      brake_lever_front: 'lever_v', brake_lever_rear: 'lever_v', brake_front: 'brake_md_m280', brake_rear: 'brake_md_m280',
+      rotor_front: 'rotor_160_6b', rotor_rear: 'rotor_160_6b', wheel_front: 'wh_29_disc_f', wheel_rear: 'wh_29_disc_r', tire_front: 'tire_56_622', tire_rear: 'tire_56_622',
+    },
+  },
+  {
+    brand: 'Archetype', model: '1980s steel road bike 27" (2x6, friction, 1" JIS)', category: 'road', kind: 'archetype',
+    notes: 'Classic garage find. Watch JIS vs ISO 1" headsets and 26.8 vs 27.0 seatposts.',
+    components: {
+      frame: 'frame_arch_road27', fork: 'fork_arch_road27', headset: 'hs_1in_jis', stem: 'stem_quill_222_254', handlebar: 'bar_drop_25_4',
+      seatpost: 'seatpost_26.8', saddle: 'saddle_round7', bottom_bracket: 'bb_un300_68_113', crankset: 'fc_road_5242', chain: 'chain_z83',
+      cassette: 'fw_tz500_6', rear_derailleur: 'rd_ty300', front_derailleur: 'fd_road_clamp_friction', shifter_rear: 'dt_friction_r', shifter_front: 'dt_friction_l',
+      brake_lever_front: 'lever_road', brake_lever_rear: 'lever_road', brake_front: 'brake_sp_4757_nut', brake_rear: 'brake_sp_4757_nut',
+      wheel_front: 'wh_27_road_f', wheel_rear: 'wh_27_road_r_126', tire_front: 'tire_32_630', tire_rear: 'tire_32_630',
+    },
+  },
+  {
+    brand: 'Archetype', model: 'Dutch-style city bike 28" (Nexus 3, coaster brake)', category: 'city', kind: 'archetype',
+    notes: 'Internal-gear hub with coaster brake: no rear brake or derailleur, chain tensioned by horizontal dropouts.',
+    components: {
+      frame: 'frame_arch_city', fork: 'fork_arch_city', headset: 'hs_ec34_thr', stem: 'stem_quill_254_254', handlebar: 'bar_cruiser_25_4',
+      seatpost: 'seatpost_25.4', saddle: 'saddle_round7', bottom_bracket: 'bb_un300_68_1225', crankset: 'fc_ss_38', chain: 'chain_z410',
+      cassette: 'cog_nexus_20', shifter_rear: 'sl_nexus3', brake_front: 'brake_v', brake_lever_front: 'lever_v',
+      wheel_front: 'wh_700_hyb_f', wheel_rear: 'wh_nexus3_coaster', tire_front: 'tire_40_622', tire_rear: 'tire_40_622',
+    },
+  },
+  {
+    brand: 'Archetype', model: 'Fixed-gear / single-speed 700c (track ends)', category: 'road', kind: 'archetype',
+    notes: 'Flip-flop hub: fixed cog fitted. Swap to the single-speed freewheel for free-wheeling.',
+    components: {
+      frame: 'frame_arch_track', fork: 'fork_arch_track', headset: 'hs_ec34_tl', stem: 'stem_tl_286_318', handlebar: 'bar_drop_31_8',
+      seatpost: 'seatpost_27.2', saddle: 'saddle_round7', bottom_bracket: 'bb_un300_68_113', crankset: 'fc_track_46', chain: 'chain_z410',
+      cassette: 'cog_track_16', brake_front: 'brake_dp_4757', brake_rear: 'brake_dp_4757', brake_lever_front: 'lever_road', brake_lever_rear: 'lever_road',
+      wheel_front: 'wh_700_road_f', wheel_rear: 'wh_flipflop_r', tire_front: 'tire_25_622', tire_rear: 'tire_25_622',
+    },
+  },
+  {
+    brand: 'Trek', model: 'Marlin 5 (Gen 2, 29")',
+ yearFrom: 2021, yearTo: 2022, category: 'mtb', kind: 'retail', notes: REVIEW,
+    components: {
+      frame: 'frame_marlin5_g2', fork: 'fork_xce28_29', headset: 'hs_zs44_zs56_30', stem: 'stem_tl_286_318', handlebar: 'bar_riser_31_8',
+      seatpost: 'seatpost_31.6', saddle: 'saddle_round7', bottom_bracket: 'bb_un300_73_1225', crankset: 'fc_2x8_3622', chain: 'chain_z83',
+      cassette: 'cs_hg31_1134', rear_derailleur: 'rd_m310', front_derailleur: 'fd_altus_2x8', shifter_rear: 'sl_m315_8r', shifter_front: 'sl_m315_2l',
+      brake_lever_front: 'lever_m275', brake_lever_rear: 'lever_m275', brake_front: 'brake_m275', brake_rear: 'brake_m275',
+      rotor_front: 'rotor_160_6b', rotor_rear: 'rotor_160_6b', wheel_front: 'wh_29_disc_f', wheel_rear: 'wh_29_disc_r', tire_front: 'tire_56_622', tire_rear: 'tire_56_622',
+    },
+  },
+  {
+    brand: 'Giant', model: 'Escape 3', yearFrom: 2019, yearTo: 2021, category: 'hybrid', kind: 'retail', notes: REVIEW,
+    components: {
+      frame: 'frame_escape3', fork: 'fork_escape3', headset: 'hs_ec34_tl', stem: 'stem_tl_286_318', handlebar: 'bar_flat_31_8',
+      seatpost: 'seatpost_30.9', saddle: 'saddle_round7', bottom_bracket: 'bb_un300_68_1225', crankset: 'fc_ty501_triple', chain: 'chain_z83',
+      cassette: 'fw_tz500_7', rear_derailleur: 'rd_ty300', front_derailleur: 'fd_ty500', shifter_rear: 'st_ef500_7r', shifter_front: 'st_ef500_3l',
+      brake_lever_rear: 'st_ef500_7r', brake_lever_front: 'st_ef500_3l', brake_front: 'brake_v', brake_rear: 'brake_v',
+      wheel_front: 'wh_700_hyb_f', wheel_rear: 'wh_700_hyb_r_fw', tire_front: 'tire_38_622', tire_rear: 'tire_38_622',
+    },
+  },
+  {
+    brand: 'Decathlon', model: 'Triban RC 120', yearFrom: 2019, category: 'road', kind: 'retail', notes: REVIEW,
+    components: {
+      frame: 'frame_rc120', fork: 'fork_rc120', headset: 'hs_ec34_tl', stem: 'stem_tl_286_318', handlebar: 'bar_drop_31_8',
+      seatpost: 'seatpost_27.2', saddle: 'saddle_round7', bottom_bracket: 'bb_un300_68_113', crankset: 'fc_pw_5034', chain: 'chain_z83',
+      cassette: 'cs_hg31_1132', rear_derailleur: 'rd_r8_ms', front_derailleur: 'fd_r8_ms', shifter_rear: 'sti_r8_r', shifter_front: 'sti_r8_l',
+      brake_lever_rear: 'sti_r8_r', brake_lever_front: 'sti_r8_l', brake_front: 'brake_dp_4757', brake_rear: 'brake_dp_4757',
+      wheel_front: 'wh_700_road_f', wheel_rear: 'wh_700_road_r', tire_front: 'tire_28_622', tire_rear: 'tire_28_622',
+    },
+  },
+];

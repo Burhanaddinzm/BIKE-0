@@ -1,0 +1,25 @@
+# dependencies
+node_modules/
+web/node_modules/
+
+# build output
+web/dist/
+coverage/
+*.tsbuildinfo
+
+# local data (photo uploads)
+data/
+
+# environment — never commit real secrets; .env.example is the template
+.env
+.env.*
+!.env.example
+
+# logs & OS/editor noise
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json

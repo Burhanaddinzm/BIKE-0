@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Typecheck, tests, UI build
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: bike0
+          POSTGRES_PASSWORD: bike0
+          POSTGRES_DB: bike0_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U bike0 -d bike0_test"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgres://bike0:bike0@localhost:5432/bike0_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            web/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm --prefix web ci
+      - run: npm --prefix web run build
+      - name: Audit production dependencies
+        run: |
+          npm audit --omit=dev --audit-level=high
+          npm --prefix web audit --omit=dev --audit-level=high
+
+  docker:
+    name: docker compose up --build (smoke test)
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and start the stack
+        run: docker compose up -d --build --wait --wait-timeout 240
+      - name: Smoke test
+        run: |
+          curl -fsS http://localhost:3000/health
+          curl -fsS -o /dev/null http://localhost:3000/app/
+          curl -fsS -o /dev/null http://localhost:3000/docs/json
+          test "$(curl -fsS http://localhost:3000/v1/registry | jq -r .currency)" = "USD"
+          test "$(curl -fsS 'http://localhost:3000/v1/catalog-parts?limit=1' | jq .total)" -gt 100
+      - name: Restart keeps data and skips seeding
+        run: |
+          docker compose restart api
+          docker compose up -d --wait --wait-timeout 120
+          docker compose logs api | grep -q "seed skipped"
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs
+      - name: Tear down
+        if: always()
+        run: docker compose down -v
