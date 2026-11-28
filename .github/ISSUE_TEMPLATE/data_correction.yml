@@ -1,0 +1,22 @@
+name: Catalog data correction
+description: A seeded part or bike has a wrong or missing spec
+labels: [data]
+body:
+  - type: input
+    id: part
+    attributes:
+      label: Part or bike
+      placeholder: "Shimano Altus RD-M310"
+    validations: { required: true }
+  - type: textarea
+    id: fix
+    attributes:
+      label: What's wrong and the correct value
+      placeholder: "capacityTeeth is 43, should be 41"
+    validations: { required: true }
+  - type: input
+    id: source
+    attributes:
+      label: Source
+      description: Manufacturer spec sheet, dealer manual or tech doc link. Required.
+    validations: { required: true }

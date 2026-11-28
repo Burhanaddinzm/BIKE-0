@@ -1,0 +1,31 @@
+name: Wrong compatibility verdict
+description: The engine says parts fit when they don't, or the other way round
+labels: [compatibility, bug]
+body:
+  - type: markdown
+    attributes:
+      value: "A false **fits** is the most serious bug this project can have. Thanks for reporting it."
+  - type: textarea
+    id: parts
+    attributes:
+      label: The parts
+      description: Brands, models, part numbers, or the specs JSON you checked.
+    validations: { required: true }
+  - type: dropdown
+    id: got
+    attributes:
+      label: Verdict you got
+      options: [Fits, Fits with kit, Data missing, Does not fit]
+    validations: { required: true }
+  - type: dropdown
+    id: expected
+    attributes:
+      label: Verdict you expected
+      options: [Fits, Fits with kit, Data missing, Does not fit]
+    validations: { required: true }
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: What physically happens when you try it, and a source (spec sheet, dealer manual) if you have one.
+    validations: { required: true }

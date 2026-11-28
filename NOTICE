@@ -1,0 +1,15 @@
+Bike[0] — Core Inventory & Compatibility Graph API
+Copyright 2026 Burhanaddin Mirsadizada and contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Third-party components bundled in the built web UI:
+  Barlow and Barlow Semi Condensed typefaces, Copyright 2017 The Barlow Project Authors,
+  licensed under the SIL Open Font License 1.1 (https://openfontlicense.org), via @fontsource.
+
+All other dependencies are installed from npm under their own licenses
+(MIT and Apache-2.0); see each package in node_modules.
+
+Compatibility data in src/seed/ marked needs_review was entered from general
+knowledge and is provided without warranty. Verify against manufacturer
+specifications before relying on it.

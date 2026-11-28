@@ -1,0 +1,26 @@
+name: New compatibility rule
+description: A fitment the engine doesn't check yet
+labels: [compatibility, enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What should be checked
+      placeholder: "Rear shock eye-to-eye, stroke and mount type against the frame"
+    validations: { required: true }
+  - type: textarea
+    id: rules
+    attributes:
+      label: When does it fit, need a kit, or not fit?
+      description: The physical rules, with the measurements involved.
+    validations: { required: true }
+  - type: textarea
+    id: sources
+    attributes:
+      label: Sources
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Contribution
+      options:
+        - label: I'd like to implement this (see docs/adding-a-rule.md)

@@ -197,3 +197,11 @@ Send `x-api-key` when `API_KEYS` is set and `x-actor` for the audit trail. Price
 * **Untested against live services:** the vision path is tested with a fake model, not a live one, and the S3 path is written but not tested against a real bucket (local storage is tested).
 * **Not modelled yet:** full-suspension rear shocks (eye-to-eye/stroke/mounts), electronic shifting (Di2/AXS), pedals and cleats, rack/fender/kickstand mounts, tubeless valves, spoke/hub internals. Each is a schema field plus a connection rule; the engine and graph pick it up automatically.
 * **Candidate search** evaluates every graph-prefiltered row up to `CANDIDATE_MAX_SCAN` (default 50k) and reports `truncated` if it stops.
+
+## Contributing
+
+Contributions are welcome, from new compatibility rules to catalog corrections with a source. Start with [CONTRIBUTING.md](CONTRIBUTING.md) and the step-by-step guide to [adding a rule](docs/adding-a-rule.md); open work is listed in [docs/ROADMAP.md](docs/ROADMAP.md) and on issues labelled `good first issue`. Please report security issues privately (see [SECURITY.md](SECURITY.md)).
+
+## License
+
+[Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for attribution and bundled third-party components.
