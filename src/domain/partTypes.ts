@@ -343,7 +343,7 @@ export const REQUIRED_FIELDS: Record<PartType, string[]> = {
   headset: ['upperCup', 'lowerCup', 'upperSteererMm', 'crownRaceMm', 'threaded'],
   stem: ['type', 'barClampMm'],
   handlebar: ['clampMm', 'controlDiameterMm', 'style'],
-  seatpost: ['diameterMm', 'railClamps'],
+  seatpost: ['diameterMm', 'railClamps', 'dropper'],
   saddle: ['railType'],
   bottom_bracket: ['shellFamily', 'shellWidthsMm', 'crankInterface'],
   crankset: ['spindleInterface', 'chainrings', 'speeds', 'chainlineMm'],
@@ -403,7 +403,7 @@ const conditionalRequired = (type: PartType, s: Specs): string[] => {
   if (type === 'wheel') {
     thru('axle', s.axle);
     if (s.brakeSurface === 'disc' || s.brakeSurface === 'both') out.push('discMount');
-    if (s.position === 'rear') out.push('freehub', 'hubGearing');
+    if (s.position === 'rear') out.push('freehub', 'hubGearing', 'coasterBrake');
     if (s.position === 'rear' && s.hubGearing && s.hubGearing !== 'derailleur') out.push('cogChainlineMm');
     if (s.hubGearing === 'internal') out.push('internalGears', 'ighActuation');
     if (s.rimType === 'hookless') out.push('tubelessReady');

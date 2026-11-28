@@ -37,7 +37,7 @@ const SideEditor = ({ title, side, onChange }: { title: string; side: Side; onCh
 
 export const CompatTool = () => {
   const [a, setA] = useState<Side>({ ...blank('frame', 'frame'), specText: '{\n  "seatTubeIdMm": 27.2\n}', specs: { seatTubeIdMm: 27.2 } });
-  const [b, setB] = useState<Side>({ ...blank('seatpost', 'seatpost'), specText: '{\n  "diameterMm": 27.0\n}', specs: { diameterMm: 27.0 } });
+  const [b, setB] = useState<Side>({ ...blank('seatpost', 'seatpost'), specText: '{\n  "diameterMm": 27.0,\n  "dropper": false\n}', specs: { diameterMm: 27.0, dropper: false } });
   const [res, setRes] = useState<any>(null);
   const [err, setErr] = useState<unknown>(null);
   return (

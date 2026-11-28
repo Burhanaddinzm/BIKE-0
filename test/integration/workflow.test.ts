@@ -47,7 +47,7 @@ describe('registry & stateless checks', () => {
   it('checks a pair without touching the DB', async () => {
     const r = await call('POST', '/v1/compat/check', {
       a: { slot: 'frame', partType: 'frame', specs: { seatTubeIdMm: 27.2 } },
-      b: { slot: 'seatpost', partType: 'seatpost', specs: { diameterMm: 27.0 } },
+      b: { slot: 'seatpost', partType: 'seatpost', specs: { diameterMm: 27.0, dropper: false } },
     });
     expect(r.body.results[0].verdict).toBe('conditional');
   });

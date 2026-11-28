@@ -32,9 +32,10 @@ describe('pairwise rules', () => {
   });
 
   it('seatpost: exact ok, smaller needs shim, larger fails', () => {
-    expect(verdictOf('frame', { seatTubeIdMm: 27.2 }, 'seatpost', { diameterMm: 27.2 })).toEqual(['compatible']);
-    expect(verdictOf('frame', { seatTubeIdMm: 31.6 }, 'seatpost', { diameterMm: 27.2 })).toEqual(['conditional']);
-    expect(verdictOf('frame', { seatTubeIdMm: 27.2 }, 'seatpost', { diameterMm: 30.9 })).toEqual(['incompatible']);
+    expect(verdictOf('frame', { seatTubeIdMm: 27.2 }, 'seatpost', { diameterMm: 27.2, dropper: false })).toEqual(['compatible']);
+    expect(verdictOf('frame', { seatTubeIdMm: 31.6 }, 'seatpost', { diameterMm: 27.2, dropper: false })).toEqual(['conditional']);
+    expect(verdictOf('frame', { seatTubeIdMm: 27.2 }, 'seatpost', { diameterMm: 30.9, dropper: false })).toEqual(['incompatible']);
+    expect(verdictOf('frame', { seatTubeIdMm: 27.2 }, 'seatpost', { diameterMm: 27.2 })).toEqual(['unknown']); // dropper or not must be stated
   });
 
   it('MTB lever does not fit drop bar', () => {
@@ -103,7 +104,7 @@ describe('spec validation', () => {
   });
   it('completeness gate lists conditional requirements', () => {
     expect(missingFields('brake', { brakeType: 'rim_caliper' })).toEqual(expect.arrayContaining(['reachMinMm', 'reachMaxMm', 'pull']));
-    expect(missingFields('wheel', { position: 'rear', bsd: 622, rimInnerWidthMm: 17, rimType: 'hooked', axle: { kind: 'open', olnMm: 130 }, brakeSurface: 'rim' })).toEqual(['freehub', 'hubGearing']);
+    expect(missingFields('wheel', { position: 'rear', bsd: 622, rimInnerWidthMm: 17, rimType: 'hooked', axle: { kind: 'open', olnMm: 130 }, brakeSurface: 'rim' })).toEqual(['freehub', 'hubGearing', 'coasterBrake']);
   });
 });
 

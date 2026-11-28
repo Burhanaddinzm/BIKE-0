@@ -93,7 +93,9 @@ const frameCrank: RuleFn = (frame, crank) => {
     const big = Math.max(...crank.chainrings);
     out.push(big <= frame.maxChainringTeeth ? ok('RING_CLEARANCE', `${big}T ≤ frame max ${frame.maxChainringTeeth}T`) : bad('RING_CLEARANCE', `${big}T chainring hits the chainstay (frame max ${frame.maxChainringTeeth}T)`));
   }
-  if (hasMotorMount(frame) || !crank.spindleInterface || SPINDLE_ON_BB.has(crank.spindleInterface) || crank.spindleInterface === 'ASHTABULA') return out;
+  if (hasMotorMount(frame)) return out;
+  if (!crank.spindleInterface) return [...out, unknown('CRANK_SHELL_WIDTH', 'Missing data: crank.spindleInterface')];
+  if (SPINDLE_ON_BB.has(crank.spindleInterface) || crank.spindleInterface === 'ASHTABULA') return out;
   const n = need('CRANK_SHELL_WIDTH', [[frame, 'bbShell.widthMm', 'frame'], [crank, 'designedShellWidthsMm', 'crank']]);
   if (n) return [...out, n];
   if (!crank.designedShellWidthsMm.some((w: number) => eq(w, frame.bbShell.widthMm))) return [...out, bad('CRANK_SHELL_WIDTH', `Crank spindle is made for ${crank.designedShellWidthsMm.join('/')}mm shells, frame is ${frame.bbShell.widthMm}mm`)];
@@ -176,13 +178,14 @@ const handlebarDisplay: RuleFn = (bar, disp) => {
 };
 
 const frameDowntubeShifter: RuleFn = (frame, sh) => {
+  if (!sh.mount) return [unknown('DT_BOSSES', 'Missing data: shifter.mount')];
   if (sh.mount !== 'downtube') return [];
   if (frame.downtubeShifterBosses === undefined) return [unknown('DT_BOSSES', 'Missing data: frame.downtubeShifterBosses')];
   return frame.downtubeShifterBosses ? [ok('DT_BOSSES', 'Down-tube bosses present')] : [cond('DT_BOSSES', 'Frame has no down-tube bosses', ['clamp-on down-tube shifter mount'])];
 };
 
 const frameSeatpost: RuleFn = (frame, post) => {
-  const n = need('SEATPOST', [[frame, 'seatTubeIdMm', 'frame'], [post, 'diameterMm', 'seatpost']]);
+  const n = need('SEATPOST', [[frame, 'seatTubeIdMm', 'frame'], [post, 'diameterMm', 'seatpost'], [post, 'dropper', 'seatpost']]);
   if (n) return [n];
   const out: Finding[] = [];
   if (eq(frame.seatTubeIdMm, post.diameterMm)) out.push(ok('SEATPOST', `${post.diameterMm}mm`));
@@ -244,6 +247,7 @@ const holderWheel = (axlePath: string, bsdPath: string, who: string): RuleFn => 
 };
 
 const frameRearHub: RuleFn = (frame, wheel) => {
+  if (wheel.coasterBrake === undefined) return [unknown('COASTER_ARM', 'Missing data: wheel.coasterBrake')];
   if (!wheel.coasterBrake) return [];
   if (frame.coasterArmMount === undefined) return [unknown('COASTER_ARM', 'Missing data: frame.coasterArmMount')];
   return frame.coasterArmMount ? [ok('COASTER_ARM', 'Coaster arm mount present')] : [cond('COASTER_ARM', 'No coaster reaction-arm mount on chainstay', ['coaster arm strap clamp'])];
@@ -417,10 +421,14 @@ const shifterCassette: RuleFn = (sh, cas) => {
 
 /** Internal gear hub ↔ its shifter. */
 const wheelShifter: RuleFn = (wheel, sh) => {
+  if (!wheel.hubGearing) return [unknown('IGH_SHIFTER', 'Missing data: wheel.hubGearing')];
   if (wheel.hubGearing !== 'internal') {
-    if (sh.actuation && IGH_ACTUATIONS.has(sh.actuation)) return [bad('IGH_SHIFTER', `${sh.actuation} shifter needs an internal gear hub`)];
+    if (sh.indexing === 'friction') return [];
+    if (!sh.actuation) return [unknown('IGH_SHIFTER', 'Missing data: shifter.actuation')];
+    if (IGH_ACTUATIONS.has(sh.actuation)) return [bad('IGH_SHIFTER', `${sh.actuation} shifter needs an internal gear hub`)];
     return [];
   }
+  if (sh.indexing === 'friction') return [bad('IGH_SHIFTER', 'Friction shifters cannot index an internal gear hub')];
   const n = need('IGH_SHIFTER', [[wheel, 'ighActuation', 'wheel'], [wheel, 'internalGears', 'wheel'], [sh, 'actuation', 'shifter']]);
   if (n) return [n];
   if (sh.actuation !== wheel.ighActuation) return [bad('IGH_SHIFTER', `Hub needs a ${wheel.ighActuation} shifter, shifter is ${sh.actuation}`)];
@@ -429,7 +437,8 @@ const wheelShifter: RuleFn = (wheel, sh) => {
 };
 
 const wheelRd: RuleFn = (wheel, _rd) => {
-  if (!wheel.hubGearing || wheel.hubGearing === 'derailleur') return [];
+  if (!wheel.hubGearing) return [unknown('RD_HUB', 'Missing data: wheel.hubGearing')];
+  if (wheel.hubGearing === 'derailleur') return [];
   if (wheel.hubGearing === 'fixed') return [bad('RD_HUB', 'Never fit a derailleur/tensioner to a fixed-gear drivetrain')];
   return [cond('RD_HUB', `${wheel.hubGearing} hub: derailleur only acts as a chain tensioner`, ['limit screws locked to the cog line'])];
 };
@@ -516,7 +525,8 @@ const singleBrakeMount = (who: string) => (m: Specs, _holder: Specs, brake: Spec
       const out: Finding[] = [];
       if (m.requiredReachMm < brake.reachMinMm || m.requiredReachMm > brake.reachMaxMm) out.push(bad('CALIPER_REACH', `${who} needs ${m.requiredReachMm}mm reach, caliper covers ${brake.reachMinMm}–${brake.reachMaxMm}mm`));
       else out.push(ok('CALIPER_REACH', `${m.requiredReachMm}mm within ${brake.reachMinMm}–${brake.reachMaxMm}mm`));
-      if (m.caliperMount && brake.rimCaliperMount && m.caliperMount !== brake.rimCaliperMount) out.push(cond('CALIPER_NUT', `${who} is ${m.caliperMount}, caliper is ${brake.rimCaliperMount}`, [`${m.caliperMount} mounting nut/bolt`]));
+      if (!m.caliperMount || !brake.rimCaliperMount) out.push(cond('CALIPER_NUT', `Fixing type unknown (${who}: ${m.caliperMount ?? '?'}, caliper: ${brake.rimCaliperMount ?? '?'})`, ['confirm recessed vs nutted fixing at install']));
+      else if (m.caliperMount !== brake.rimCaliperMount) out.push(cond('CALIPER_NUT', `${who} is ${m.caliperMount}, caliper is ${brake.rimCaliperMount}`, [`${m.caliperMount} mounting nut/bolt`]));
       return out;
     }
     case 'DISC_POST':
