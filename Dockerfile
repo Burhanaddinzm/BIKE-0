@@ -2,7 +2,7 @@
 # glibc (bookworm-slim) rather than alpine: TypeScript 7, esbuild and Vite ship native binaries.
 
 # ── 1. workshop UI ──────────────────────────────────────────────
-FROM node:22-bookworm-slim AS web
+FROM node:26-bookworm-slim AS web
 WORKDIR /web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci --no-audit --no-fund
@@ -10,13 +10,13 @@ COPY web/ ./
 RUN npm run build
 
 # ── 2. API dependencies ─────────────────────────────────────────
-FROM node:22-bookworm-slim AS deps
+FROM node:26-bookworm-slim AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 
 # ── 3. runtime ──────────────────────────────────────────────────
-FROM node:22-bookworm-slim
+FROM node:26-bookworm-slim
 ENV NODE_ENV=production \
     PORT=3000 \
     STORAGE=local \
