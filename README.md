@@ -33,6 +33,8 @@ That builds one image with the API and the workshop UI, starts Postgres, waits f
 | `AI_PROVIDER` | `none` | `anthropic` (+ `ANTHROPIC_API_KEY`) or `openai`; Ollama on the host works via `http://host.docker.internal:11434/v1` |
 | `STORAGE` | `local` | `s3` with `docker compose --profile s3 up -d --build` for bundled MinIO (bucket created automatically) |
 
+**Backups** run automatically: the `backup` service dumps the database and the photo uploads every 24 hours into `./backups` and keeps 14 days (`BACKUP_DIR`, `BACKUP_INTERVAL_HOURS`, `BACKUP_KEEP_DAYS`). Each dump is verified readable before it's kept, and the service turns unhealthy if backups stop succeeding. **Copy `./backups` off the machine** (rsync, rclone, Syncthing): a backup on the same disk doesn't survive the disk. Take one now with `docker compose run --rm backup once`; restore with `scripts/restore.sh backups/bike0-db-….dump [backups/bike0-uploads-….tar.gz]`. CI exercises the full backup-and-restore round trip.
+
 Useful: `docker compose logs -f api`, `docker compose exec api node_modules/.bin/tsx src/seed/demo.ts --if-empty`, `docker compose down` (keeps data) / `down -v` (wipes it). Postgres is bound to `127.0.0.1` only.
 
 ### Develop

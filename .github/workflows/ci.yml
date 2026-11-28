@@ -65,6 +65,13 @@ jobs:
           docker compose restart api
           docker compose up -d --wait --wait-timeout 120
           docker compose logs api | grep -q "seed skipped"
+      - name: Backup and restore round trip
+        run: |
+          docker compose run --rm backup once
+          dump=$(ls backups/bike0-db-*.dump | tail -1)
+          docker compose exec -T db createdb -U bike0 restore_check
+          docker compose exec -T db pg_restore --no-owner -U bike0 -d restore_check < "$dump"
+          test "$(docker compose exec -T db psql -U bike0 -d restore_check -tAc 'select count(*) from catalog_parts')" -gt 100
       - name: Logs on failure
         if: failure()
         run: docker compose logs

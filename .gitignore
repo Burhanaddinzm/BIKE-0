@@ -7,8 +7,9 @@ web/dist/
 coverage/
 *.tsbuildinfo
 
-# local data (photo uploads)
+# local data (photo uploads, backups)
 data/
+backups/
 
 # environment — never commit real secrets; .env.example is the template
 .env
