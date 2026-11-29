@@ -63,6 +63,7 @@ const RunCard = ({ run, onDone }: { run: any; onDone: () => void }) => {
           </dl>
           {s.conflicts?.length > 0 && <p className="small" style={{ color: 'var(--kit-ink)' }}><strong>Parser and AI disagree:</strong> {s.conflicts.map((c: any) => `${c.path} (${JSON.stringify(c.parser)} vs ${JSON.stringify(c.llm)})`).join('; ')}</p>}
           {s.llm?.error && <p className="small" style={{ color: 'var(--no)' }}>AI call failed: {s.llm.error}</p>}
+          {s.llm?.imagesIgnored && <p className="small">{s.llm.imagesIgnored}</p>}
         </div>
         <div>
           <h3 style={{ marginBottom: 6 }}>Extracted specs</h3>

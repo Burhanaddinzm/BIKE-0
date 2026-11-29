@@ -191,14 +191,22 @@ describe('pipeline end to end over HTTP', () => {
     expect(confidence).toBeLessThan(0.95); // never auto-acceptable without a verified catalog match
   });
 
-  it('a type disagreement between parser and model is surfaced, never silently resolved', async () => {
+  it('a type disagreement is flagged; a confidently wrong model does not override the parser', async () => {
     reply = (r) => r.body.tools[0].function.name === 'classify_part'
-      ? fnCall(JSON.stringify({ partType: 'brake', confidence: 0.9 }))
-      : fnCall(JSON.stringify({ brand: 'Avid', model: 'BB7', confidence: 0.7, specs: { brakeType: 'disc_mechanical' } }));
-    const { suggestion } = await runPipeline({ text: '160mm rotor with Avid BB7 caliper' }, noDb, openaiProvider(opts()));
-    expect(suggestion.partType).toBe('brake');
-    expect(suggestion.conflicts).toContainEqual({ path: 'partType', parser: 'rotor', llm: 'brake' });
-    expect(suggestion.specs).not.toHaveProperty('diameterMm'); // the parser's rotor fields are not pasted into a brake
+      ? fnCall(JSON.stringify({ partType: 'rear_derailleur', confidence: 0.95 }))
+      : fnCall(JSON.stringify({ brand: 'SRAM', model: 'X5', confidence: 0.9, specs: { speeds: 9 } }));
+    const { suggestion, confidence } = await runPipeline({ text: 'Sram X5 9 speed trigger shifter right' }, noDb, openaiProvider(opts()));
+    expect(suggestion.partType).toBe('shifter');
+    expect(suggestion.conflicts).toContainEqual({ path: 'partType', parser: 'shifter', llm: 'rear_derailleur' });
+    expect(confidence).toBeLessThanOrEqual(0.5);
+  });
+  it('model agreement on a keyword-only type raises confidence', async () => {
+    reply = (r) => r.body.tools[0].function.name === 'classify_part'
+      ? fnCall(JSON.stringify({ partType: 'shifter', confidence: 0.9 }))
+      : fnCall(JSON.stringify({ brand: 'SRAM', model: 'X5 trigger', confidence: 0.9, specs: {} }));
+    const { suggestion } = await runPipeline({ text: 'Sram X5 9 speed trigger shifter right' }, noDb, openaiProvider(opts()));
+    expect(suggestion.partType).toBe('shifter');
+    expect(suggestion.conflicts).toEqual([]);
   });
 
   it('a model outage degrades to the parser alone and says why', async () => {

@@ -17,7 +17,7 @@ export const categorizeInput = z.object({
 });
 
 /** Drop invalid keys one by one until the remainder validates. Keeps good data, discards bad. */
-const sanitize = (type: PartType, specs: Specs): { specs: Specs; dropped: string[] } => {
+export const sanitize = (type: PartType, specs: Specs): { specs: Specs; dropped: string[] } => {
   const cur = structuredClone(specs ?? {});
   const dropped: string[] = [];
   for (let i = 0; i < 40; i++) {
@@ -40,7 +40,7 @@ const sanitize = (type: PartType, specs: Specs): { specs: Specs; dropped: string
   return { specs: {}, dropped: [...dropped, 'gave up'] };
 };
 
-const flatten = (o: Specs, prefix = ''): Record<string, unknown> =>
+export const flatten = (o: Specs, prefix = ''): Record<string, unknown> =>
   Object.entries(o).reduce<Record<string, unknown>>((acc, [k, v]) => {
     const p = prefix ? `${prefix}.${k}` : k;
     if (v && typeof v === 'object' && !Array.isArray(v)) Object.assign(acc, flatten(v, p));
@@ -85,8 +85,9 @@ export const runPipeline = async (rawInput: z.input<typeof categorizeInput>, db:
   let typeConf = 0;
   let partType: PartType | null = null;
 
-  // Part type. A printed part number (≥0.95) or the operator's hint is decisive. A keyword match is weak
-  // evidence ("rotor" in a brake listing), so the model is asked too and a disagreement is surfaced.
+  // Part type. A printed part number (≥0.95) or the operator's hint is decisive. Otherwise the model is
+  // asked as a second opinion: agreement raises confidence, disagreement is flagged for the reviewer (and
+  // blocks auto-accept) but the deterministic reading stands. A confidently wrong model must not override it.
   if (input.partTypeHint) { partType = input.partTypeHint; typeConf = 1; }
   else if (parsed.partType && parsed.partType.confidence >= 0.95) { partType = parsed.partType.value; typeConf = parsed.partType.confidence; }
   else if (provider) {
@@ -98,7 +99,7 @@ export const runPipeline = async (rawInput: z.input<typeof categorizeInput>, db:
         if (!p || p.value === r.partType) { partType = r.partType; typeConf = p ? Math.max(p.confidence, conf) : conf; }
         else {
           conflicts.push({ path: 'partType', parser: p.value, llm: r.partType });
-          [partType, typeConf] = conf >= 0.8 ? [r.partType, conf] : [p.value, p.confidence];
+          [partType, typeConf] = [p.value, Math.min(p.confidence, 0.5)];
         }
       }
     } catch (e) { llm.error = (e as Error).message; }

@@ -21,9 +21,17 @@ const BRANDS = [
   'ZTTO', 'Deckas', 'Litepro', 'LTWOO', 'Box', 'Sensah', 'Jagwire', 'Zoom', 'Neco', 'Tange', 'Stronglight', 'Sugino', 'Miche', 'Novatec',
 ];
 
-/** Order matters: more specific phrases first. */
+/** Brand names that are also ordinary words ("original box", "giant savings"): only matched when capitalised. */
+const WORD_BRANDS = new Set(['Box', 'Velo', 'Zoom', 'Uno', 'Giant', 'Fox', 'Cube', 'Trek', 'Neco', 'Kross', 'Merida', 'Tange']);
+
+/**
+ * The part a listing is about is the FIRST part noun in it ("disc brake … 160mm rotor" is a brake,
+ * "160mm rotor for disc brake" is a rotor). Ties at the same position go to the earlier entry,
+ * so more specific phrases come first.
+ */
 const TYPE_KEYWORDS: [RegExp, PartType][] = [
   [/\bdropper (lever|remote)\b/i, 'dropper_remote'],
+  [/\b(rear shock|shock absorber|air shock|coil shock|monarch|super deluxe|deluxe (select|ultimate)|float (dps|dpx2|x2|x)|dpx2|dhx2?|vivid|raidon|unair|edge plus)\b/i, 'rear_shock'],
   [/\b(display|bafang dpc|c961|kd\d{2,3})\b/i, 'ebike_display'],
   [/\b(battery|akku|\d{3,4}\s?wh)\b/i, 'battery'],
   [/\b(mid[- ]?drive|bbs0?[12]|bbshd|tsdz\d?|drive unit|e-?bike motor)\b/i, 'drive_unit'],
@@ -32,22 +40,23 @@ const TYPE_KEYWORDS: [RegExp, PartType][] = [
   [/\b(sti|brifters?|dual[- ]control|shift(?:er)?[\/ -]brake lever|ergopower|double ?tap)\b/i, 'integrated_lever'],
   [/\brear (derailleur|mech)\b|\brd\b/i, 'rear_derailleur'],
   [/\bfront (derailleur|mech)\b|\bfd\b/i, 'front_derailleur'],
-  [/\bbrake levers?\b/i, 'brake_lever'],
-  [/\b(rotor|disc rotor|brake disc)\b/i, 'rotor'],
+  [/\b(?:(?:v-?|disc |hydraulic |mechanical )?brake levers?)\b/i, 'brake_lever'],
+  [/\b(disc brake rotors?|disc rotors?|rotors?|brake discs?)\b/i, 'rotor'],
   [/\b(bottom bracket|bb cups?|cartridge bb)\b/i, 'bottom_bracket'],
   [/\b(cranks?(set)?|chainset)\b/i, 'crankset'],
   [/\b(cassette|freewheel|sprockets?)\b/i, 'cassette'],
-  [/\bchain\b(?!ring)/i, 'chain'],
+  [/\bchain\b(?!\s?(rings?|guard|stay|line|tool|checker|keeper|catcher|device))/i, 'chain'],
   [/\b(shifters?|trigger|grip ?shift|thumb ?shifter|shift lever)\b/i, 'shifter'],
   [/\b(v-?brakes?|calipers?|cantilevers?|disc brakes?|brake set|brake caliper)\b/i, 'brake'],
   [/\b(tyres?|tires?)\b/i, 'tire'],
-  [/\b(wheel|wheelset|rim)\b/i, 'wheel'],
+  [/\b(wheel|wheelset|rim)\b(?!\s?(brakes?|tape|strip|magnet|reflector))/i, 'wheel'],
   [/\bfork\b/i, 'fork'],
+  [/\bshock\b(?!\s?(fork|pump))/i, 'rear_shock'],
   [/\bheadset\b/i, 'headset'],
   [/\bstem\b/i, 'stem'],
-  [/\b(handlebars?|bars?|drop bar|riser bar|flat bar)\b/i, 'handlebar'],
+  [/\b(handlebars?|drop bar|riser bar|flat bar|bars?)\b(?!\s?(clamp|ends?|tape|grips?|bore|bag|mount))/i, 'handlebar'],
   [/\b(seat ?post|seatpin)\b/i, 'seatpost'],
-  [/\bsaddle\b/i, 'saddle'],
+  [/\bsaddles?\b/i, 'saddle'],
   [/\bframe(set)?\b/i, 'frame'],
 ];
 
@@ -116,14 +125,15 @@ const SHIMANO_SERIES: Record<string, { group: string; speeds: number; rd: string
 };
 
 /** Non-Shimano drivetrain families: group keyword → rear pull family (+ speeds when the group implies one). */
-const OTHER_GROUPS: { re: RegExp; brand: string; rd: string; speeds?: number; conf: number; note: string }[] = [
+/** needsBrand: the group name is an ordinary word ("red", "force") or a common code, so only trust it when the brand is named. */
+const OTHER_GROUPS: { re: RegExp; brand: string; rd: string; speeds?: number; conf: number; note: string; needsBrand?: boolean }[] = [
   { re: /\b(sx|nx|gx|x01|xx1)\s?eagle\b|\beagle\b/i, brand: 'SRAM', rd: 'SRAM_1_1', speeds: 12, conf: 0.8, note: 'SRAM Eagle (1:1)' },
   { re: /\b(x[3-9]|x0|sx|nx|gx|x01|xx1)\b/i, brand: 'SRAM', rd: 'SRAM_1_1', conf: 0.75, note: 'SRAM MTB (1:1)' },
-  { re: /\b(apex|rival|force|red)\b(?!.*\b(axs|etap)\b)/i, brand: 'SRAM', rd: 'SRAM_EXACT_ROAD', conf: 0.7, note: 'SRAM road mechanical (Exact Actuation)' },
+  { re: /\b(apex|rival|force|red)\b(?!.*\b(axs|etap)\b)/i, brand: 'SRAM', rd: 'SRAM_EXACT_ROAD', conf: 0.7, note: 'SRAM road mechanical (Exact Actuation)', needsBrand: true },
   { re: /\badvent\s?x\b/i, brand: 'microSHIFT', rd: 'MICROSHIFT_ADVENT_X', speeds: 10, conf: 0.85, note: 'microSHIFT Advent X' },
   { re: /\badvent\b/i, brand: 'microSHIFT', rd: 'MICROSHIFT_ADVENT', speeds: 9, conf: 0.85, note: 'microSHIFT Advent' },
   { re: /\bacolyte\b/i, brand: 'microSHIFT', rd: 'MICROSHIFT_ACOLYTE', speeds: 8, conf: 0.85, note: 'microSHIFT Acolyte' },
-  { re: /\b(r8|r9|r10|mezzo|marvo|xle)\b/i, brand: 'microSHIFT', rd: 'SHIMANO_LEGACY', conf: 0.6, note: 'microSHIFT Shimano-compatible line' },
+  { re: /\b(r8|r9|r10|mezzo|marvo|xle)\b/i, brand: 'microSHIFT', rd: 'SHIMANO_LEGACY', conf: 0.6, note: 'microSHIFT Shimano-compatible line', needsBrand: true },
 ];
 
 const IGH: { re: RegExp; act: string; gears: number }[] = [
@@ -135,20 +145,37 @@ const IGH: { re: RegExp; act: string; gears: number }[] = [
 
 const BSD_BY_NAME: [RegExp, number, number][] = [
   [/\b700\s?c\b|\b28["”]|\b29(er|["”])/i, 622, 0.9],
-  [/\b29\b(?=.*\b(wheel|tire|tyre|rim|fork|frame)\b)/i, 622, 0.75],
+  [/\b29\b(?!\s?(mm|t\b|teeth))/i, 622, 0.75], // only consulted for wheels, tyres, forks and frames
+  [/\b(28|29)\s?(inch|in\b|″|'')/i, 622, 0.85],
   [/\b(650\s?b|27\.5)\b/i, 584, 0.9],
-  [/\b26["”]|\b26\s?x\s?\d/i, 559, 0.85],
+  [/\b27["”]|\b27\s?(inch|in\b)|\b27\s?x\s?1\b/i, 630, 0.8],
+  [/\b26["”]|\b26\s?x\s?\d|\b26\s?(inch|in\b)/i, 559, 0.85],
+  [/\b26\b(?!\s?(mm|t\b|teeth))/i, 559, 0.75],
   [/\b650\s?c\b/i, 571, 0.9],
-  [/\b24["”]|\b24\s?x\s?\d/i, 507, 0.8],
-  [/\b20["”]|\b20\s?x\s?\d/i, 406, 0.7],
+  [/\b24["”]|\b24\s?x\s?\d|\b24\s?(inch|in\b)/i, 507, 0.8],
+  [/\b20["”]|\b20\s?x\s?\d|\b20\s?(inch|in\b)/i, 406, 0.7],
 ];
+
+/** Inch tyre widths → the ETRTO width printed on the sidewall. Unlisted inch sizes are approximated with low confidence. */
+const INCH_TYRE_MM: Record<string, number> = {
+  '1': 25, '1.25': 32, '1.375': 37, '1.5': 40, '1.75': 47, '1.95': 50, '2': 50, '2.1': 54, '2.125': 57, '2.2': 56,
+  '2.25': 57, '2.3': 58, '2.35': 60, '2.4': 61, '2.5': 64, '2.6': 66, '2.8': 71, '3': 76,
+};
+const SEATPOST_MM = [25.4, 26.0, 26.2, 26.4, 26.6, 26.8, 27.0, 27.2, 28.6, 29.2, 29.4, 29.6, 30.0, 30.2, 30.4, 30.6, 30.8, 30.9, 31.4, 31.6, 31.8, 33.9, 34.9];
+const BAR_CLAMP_MM = [25.4, 26.0, 31.8, 35.0];
+const FD_CLAMP_MM = [28.6, 31.8, 34.9];
+/** Imperial shock sizes (eye-to-eye x stroke, inches) → metric as published. */
+const IMPERIAL_SHOCK: Record<string, [number, number]> = {
+  '6.5x1.5': [165, 38], '7.5x2': [190, 51], '7.5x2.0': [190, 51], '7.875x2': [200, 51], '7.875x2.0': [200, 51],
+  '7.875x2.25': [200, 57], '8.5x2.5': [216, 63], '8.75x2.75': [222, 70], '9.5x3': [241, 76], '9.5x3.0': [241, 76], '10.5x3.5': [267, 89],
+};
 
 export const parseListing = (raw: string): ParseResult => {
   const text = raw.replace(/\s+/g, ' ').trim();
   const res: ParseResult = { fields: [] };
   const add = (path: string, value: unknown, confidence: number, evidence: string) => res.fields.push({ path, value, confidence, evidence });
 
-  const brand = BRANDS.find((b) => new RegExp(`\\b${b.replace(/ /g, '\\s?')}\\b`, 'i').test(text));
+  const brand = BRANDS.find((b) => new RegExp(`\\b${b.replace(/ /g, '\\s?')}\\b`, WORD_BRANDS.has(b) ? '' : 'i').test(text));
   if (brand) res.brand = { value: brand === 'Suntour' ? 'SR Suntour' : brand, confidence: 0.95 };
 
   // Shimano part numbers: RD-M591, FC-R2000, SM-RT30, ST-2400 …
@@ -187,15 +214,19 @@ export const parseListing = (raw: string): ParseResult => {
     else if (igh && /\b(hub|wheel)\b/i.test(text)) res.partType = { value: 'wheel', confidence: 0.85, evidence: 'internal gear hub' };
   }
   if (!res.partType) {
-    const hit = TYPE_KEYWORDS.find(([re]) => re.test(text));
-    if (hit) res.partType = { value: hit[1], confidence: 0.8, evidence: `keyword ${text.match(hit[0])![0]}` };
+    let best: { at: number; word: string; type: PartType } | null = null;
+    for (const [re, t] of TYPE_KEYWORDS) {
+      const m = re.exec(text);
+      if (m && (!best || m.index < best.at)) best = { at: m.index, word: m[0], type: t };
+    }
+    if (best) res.partType = { value: best.type, confidence: 0.8, evidence: `keyword ${best.word}` };
   }
   const type = res.partType?.value;
   const has = (path: string) => res.fields.some((f) => f.path === path);
 
   // non-Shimano drivetrain families
   if (!res.series && (type === 'rear_derailleur' || type === 'shifter' || type === 'integrated_lever')) {
-    const g = OTHER_GROUPS.find((x) => x.re.test(text) && (!res.brand || res.brand.value.toLowerCase() === x.brand.toLowerCase()));
+    const g = OTHER_GROUPS.find((x) => x.re.test(text) && (res.brand ? res.brand.value.toLowerCase() === x.brand.toLowerCase() : !x.needsBrand));
     if (g) {
       res.brand ??= { value: g.brand, confidence: 0.8 };
       res.series = g.note;
@@ -223,6 +254,28 @@ export const parseListing = (raw: string): ParseResult => {
   if (type === 'cassette' && /\btrack cog\b/i.test(text)) add('mount', 'TRACK_COG', 0.9, 'track cog');
   if (type === 'cassette' && /\b(nexus|alfine) sprocket\b/i.test(text)) add('mount', 'NEXUS_SPROCKET', 0.85, 'Nexus sprocket');
   if (type === 'cassette' && /\b3[- ]?spline\b/i.test(text)) add('mount', 'THREE_SPLINE', 0.85, '3-spline');
+
+  // rear shocks: 210x50, 210 x 52.5mm, 7.875x2.0, "165mm eye to eye 38mm stroke"
+  if (type === 'rear_shock' || type === 'frame') {
+    let e2e: number | undefined, stroke: number | undefined, ev = '';
+    const metric = text.match(/\b(1[2-9]\d|2\d\d)\s?(?:mm)?\s?x\s?(\d{2}(?:[.,]\d)?)\s?(?:mm)?\b/i);
+    const imperial = text.match(/\b(\d{1,2}\.\d{1,3})\s?["”]?\s?x\s?(\d(?:\.\d{1,2})?)\s?["”]?/);
+    const words = [text.match(/\b(1[2-9]\d|2\d\d)\s?mm\s?(?:eye[- ]to[- ]eye|e2e|length)\b/i), text.match(/\b(\d{2}(?:[.,]\d)?)\s?mm\s?stroke\b/i)] as const;
+    if (metric && Number(metric[2]!.replace(',', '.')) >= 20 && Number(metric[2]!.replace(',', '.')) <= 90) { e2e = Number(metric[1]); stroke = Number(metric[2]!.replace(',', '.')); ev = metric[0]; }
+    else if (imperial && IMPERIAL_SHOCK[`${Number(imperial[1])}x${imperial[2]}`]) {
+      [e2e, stroke] = IMPERIAL_SHOCK[`${Number(imperial[1])}x${imperial[2]}`]!; ev = `${imperial[0]} (imperial)`;
+    } else if (words[0] && words[1]) { e2e = Number(words[0][1]); stroke = Number(words[1][1]!.replace(',', '.')); ev = `${words[0][0]}, ${words[1][0]}`; }
+    const trunnion = /\btrunnion\b/i.test(text);
+    const p = type === 'frame' ? 'rearShock.' : '';
+    if (type === 'frame') {
+      if (/\b(full[- ]?sus(p(ension)?)?|full[- ]?suss|dual[- ]suspension|fs frame|softail|soft[- ]tail)\b/i.test(text)) add('rearSuspension', 'full', 0.9, 'full suspension');
+      else if (/\b(hard ?tail|rigid)\b/i.test(text)) add('rearSuspension', 'none', 0.85, 'hardtail/rigid');
+      else if (/\b(road|track|fixie|fixed[- ]gear|city|dutch|touring|step[- ]through|gravel|cyclocross)\b/i.test(text)) add('rearSuspension', 'none', 0.75, 'road/city/track frame');
+    }
+    const full = type === 'rear_shock' || res.fields.some((f) => f.path === 'rearSuspension' && f.value === 'full');
+    if (full && e2e != null && stroke != null) { add(`${p}eyeToEyeMm`, e2e, 0.9, ev); add(`${p}strokeMm`, stroke, 0.9, ev); }
+    if (full && trunnion) add(`${p}mount`, 'trunnion', 0.9, 'trunnion');
+  }
 
   // e-bike
   const volts = text.match(/\b(24|36|48|52)\s?v\b/i);
@@ -274,11 +327,14 @@ export const parseListing = (raw: string): ParseResult => {
   if (rings && type === 'crankset') add('chainrings', rings.slice(1).filter(Boolean).map(Number).sort((a, b) => a - b), 0.85, rings[0]);
 
   // diameters
-  const dia = [...text.matchAll(/\b(2[2-9]|3[0-5])[.,](\d)\s?mm?\b/g)].map((m) => Number(`${m[1]}.${m[2]}`));
-  if (dia.length && type === 'seatpost') add('diameterMm', dia[0], 0.9, `${dia[0]}`);
-  if (dia.length && type === 'handlebar') add('clampMm', dia[0], 0.85, `${dia[0]}`);
-  if (dia.length && type === 'stem') add('barClampMm', dia.find((d) => [25.4, 26, 31.8, 35].includes(d)) ?? dia[0], 0.75, `${dia[0]}`);
-  if (/\b35\s?mm\b/.test(text) && (type === 'handlebar' || type === 'stem')) add(type === 'stem' ? 'barClampMm' : 'clampMm', 35, 0.75, '35mm');
+  // Diameters: only standard sizes count, so "22.2" grips or "27.5" wheels are not read as a clamp or post size.
+  const dia = [...text.matchAll(/\b(2[2-9]|3[0-5])[.,](\d)\s?(?:mm)?(?![\d.])/g)].map((m) => Number(`${m[1]}.${m[2]}`));
+  const std = (list: number[]) => dia.find((d) => list.includes(d));
+  if (type === 'seatpost' && std(SEATPOST_MM)) add('diameterMm', std(SEATPOST_MM), 0.9, `${std(SEATPOST_MM)}`);
+  if (type === 'handlebar' && std(BAR_CLAMP_MM)) add('clampMm', std(BAR_CLAMP_MM), 0.85, `${std(BAR_CLAMP_MM)}`);
+  if (type === 'stem' && std(BAR_CLAMP_MM)) add('barClampMm', std(BAR_CLAMP_MM), 0.8, `${std(BAR_CLAMP_MM)}`);
+  if (type === 'front_derailleur' && std(FD_CLAMP_MM)) { add('mount', 'clamp', 0.85, `${std(FD_CLAMP_MM)} clamp`); add('clampDiametersMm', [std(FD_CLAMP_MM)], 0.85, `${std(FD_CLAMP_MM)}`); }
+  if (/\b35\s?mm\b/.test(text) && (type === 'handlebar' || type === 'stem') && !has(type === 'stem' ? 'barClampMm' : 'clampMm')) add(type === 'stem' ? 'barClampMm' : 'clampMm', 35, 0.75, '35mm');
 
   // wheel size / tyre
   if (type === 'wheel' || type === 'tire' || type === 'fork' || type === 'frame') {
@@ -292,10 +348,15 @@ export const parseListing = (raw: string): ParseResult => {
       if (hit) add(type === 'wheel' || type === 'tire' ? 'bsd' : 'wheelBsds', type === 'wheel' || type === 'tire' ? hit[1] : [hit[1]], hit[2], text.match(hit[0])![0]);
       const w = text.match(/\b(?:700|26|27\.5|29|28)\s?x\s?(\d{2}(?:[.,]\d+)?)\s?(c|mm)?\b/i) ?? text.match(/\bx\s?(\d(?:[.,]\d+)?)["”]?/i);
       if (w && type === 'tire') {
-        const v = Number(w[1]!.replace(',', '.'));
-        if (v < 5) add('widthMm', Math.round(v * 25.4), 0.6, `${w[0]} (inch → mm, approximate)`);
+        const raw = w[1]!.replace(',', '.');
+        const v = Number(raw);
+        const known = INCH_TYRE_MM[String(v)];
+        if (v < 5 && known) add('widthMm', known, 0.75, `${w[0]} (inch size → ETRTO ${known})`);
+        else if (v < 5) add('widthMm', Math.round(v * 25.4), 0.6, `${w[0]} (inch → mm, approximate)`);
         else add('widthMm', v, 0.9, w[0]);
       }
+      const mmw = !w && text.match(/\b(2[3-9]|[3-6]\d|7[0-6])\s?mm\b/);
+      if (mmw && type === 'tire') add('widthMm', Number(mmw[1]), 0.8, mmw[0]);
     }
   }
 
