@@ -110,6 +110,7 @@ A React + TypeScript admin app in `web/` for testing every part of the core:
 
 * **Frame/fork core:** BB shell + width; crank spindle (JIS vs ISO, spindle length → chainline); crank spindle vs shell width; chainring clearance; S.H.I.S. cups; steerer and crown race (1" JIS 26.4 vs ISO 27.0); stems (quill bore, shims); bars and controls (22.2 vs 23.8); seatpost diameter/shim, minimum insertion, dropper routing and insertion depth; saddle rails.
 * **Fork geometry:** axle-to-crown vs the frame's design A2C. Within ±10mm passes; ±20mm is conditional with the approximate head-angle change; beyond that, or over max A2C or max travel, fails. A rigid fork in a suspension frame is caught.
+* **Rear suspension:** every frame states `rearSuspension` (`none` or `full`); unknown is never read as hardtail. Full-suspension frames require a rear shock with matching mount and eye-to-eye; a shorter stroke is conditional (less travel), a longer one fails. Used shocks are measured (eye-to-eye, stroke ±1mm) before verification.
 * **Wheels/tyres:** axle standard + spacing (with end-cap conversions); BSD; tyre clearance; tyre vs inner rim width (replaceable table); **hookless rims only take tubeless-ready (TLE/TLR) tyres**; hub motors need torque arms in open dropouts and are refused in QR suspension forks.
 * **Drivetrains:** derailleur cassettes on HG, HG-11, XD/XDR, Micro Spline and Campagnolo bodies; threaded freewheels; **single-speed** freewheels (they fit flip-flop hubs too); **track cogs**, refused on freewheel hubs ("suicide hub"); **Nexus** and **3-spline** IGH sprockets; single cogs on cassette bodies (needs a spacer kit).
 * **Chain width:** 5–8 speeds are one family; 9/10/11/12 are distinct; **single-speed 1/8" vs 3/32"** across chain, cog and chainring.
@@ -199,7 +200,7 @@ Send `x-api-key` when `API_KEYS` is set and `x-actor` for the audit trail. Price
 * **Tables are only as good as their data.** The cross-compatibility tables list only combinations I'm confident are commonly documented, and they stay `conditional`. The default tyre/rim table matches the ISO points I could confirm, but it **is not the official ETRTO chart**: load yours via the settings endpoint. The chainline-from-spacing table is approximate.
 * **E-bike:** motor-mount and system compatibility is exact-match on proprietary standards. Not checked: firmware/region speed limits, connector pinouts (flagged as a condition for generic batteries), or chainring offsets on conversion kits.
 * **Untested against live services:** the vision path is tested with a fake model, not a live one, and the S3 path is written but not tested against a real bucket (local storage is tested).
-* **Not modelled yet:** full-suspension rear shocks (eye-to-eye/stroke/mounts), electronic shifting (Di2/AXS), pedals and cleats, rack/fender/kickstand mounts, tubeless valves, spoke/hub internals. Each is a schema field plus a connection rule; the engine and graph pick it up automatically.
+* **Not modelled yet:** electronic shifting (Di2/AXS), pedals and cleats, rack/fender/kickstand mounts, tubeless valves, spoke/hub internals. Each is a schema field plus a connection rule; the engine and graph pick it up automatically.
 * **Candidate search** evaluates every graph-prefiltered row up to `CANDIDATE_MAX_SCAN` (default 50k) and reports `truncated` if it stops.
 
 ## Contributing

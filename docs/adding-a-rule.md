@@ -1,6 +1,6 @@
 # Adding a compatibility rule
 
-This walkthrough adds **rear shocks** for full-suspension frames. It's a real open issue, so you can follow it and open a PR. Every snippet below was compiled and tested against the codebase.
+This walkthrough adds **rear shocks** for full-suspension frames. That rule has since landed (#6, then the explicit `rearSuspension` field in rules v6), so read it as a worked example and apply the same steps to your own rule. Every snippet below was compiled and tested against the codebase; the shipped version in `src/domain/rules.ts` adds one lesson on top: **never infer "not applicable" from a missing field**. A frame without `rearShock` data is not necessarily a hardtail, so frames now state `rearSuspension` explicitly and an unknown value yields `unknown`.
 
 A rule touches a handful of files, always in this order:
 

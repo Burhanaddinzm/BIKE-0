@@ -23,18 +23,11 @@ issue() {
   gh issue create --title "$title" --label "$labels" --body "$body" >/dev/null && echo "created: $title"
 }
 
-issue "Rear shocks for full-suspension frames" "good first issue,compatibility" \
-"Check rear shock eye-to-eye, stroke, mount (eyelet/trunnion) and hardware against the frame.
-
-A complete, tested walkthrough is in [docs/adding-a-rule.md](../blob/main/docs/adding-a-rule.md). Follow it step by step and open a PR.
-
-Fits: same eye-to-eye, stroke and mount. Fits with kit: shorter stroke (less travel), different hardware. Does not fit: longer stroke, different length or mount."
-
 issue "Pedal thread check (9/16\" vs 1/2\")" "good first issue,compatibility" \
 "Add a \`pedals\` part type and a crank ↔ pedal rule. Adult cranks use 9/16\" x 20 TPI; many kids', BMX and one-piece cranks use 1/2\" x 20 TPI. Mismatch is incompatible. See docs/adding-a-rule.md."
 
-issue "Parser: read shock sizes (210x55) and pedal threads" "good first issue,parser" \
-"Extend \`src/ai/ruleParser.ts\` to extract shock \`eyeToEyeMm\`/\`strokeMm\` from strings like \`210x55\` or \`7.875x2.0\`, and pedal thread size. Add parser tests in \`test/unit/extended.test.ts\`."
+issue "Parser: read pedal thread sizes" "good first issue,parser" \
+"Once the pedal rule exists, extend \`src/ai/ruleParser.ts\` to read \`9/16\"\` and \`1/2\"\` pedal threads. Add cases to the golden corpus in \`test/unit/parserCorpus.test.ts\`."
 
 issue "Add more Shimano series to the parser" "good first issue,parser,data" \
 "\`SHIMANO_SERIES\` in \`src/ai/ruleParser.ts\` maps series codes to speeds and cable-pull family. Add series you can cite from Shimano's dealer manuals (si.shimano.com), one PR per family is fine."

@@ -139,6 +139,15 @@ const BUILD_RULES: BuildRule[] = [
     },
   },
   {
+    /** Unknown suspension type: we cannot say whether the build is complete without a rear shock. */
+    id: 'rear-suspension',
+    slots: ['frame', 'rear_shock'],
+    run: ({ frame, rear_shock: shock }) => {
+      if (!frame || shock || frame.specs.rearSuspension || frame.specs.rearShock) return null;
+      return [F('unknown', 'REAR_SUSPENSION', 'Missing data: frame.rearSuspension, cannot tell whether this build needs a rear shock')];
+    },
+  },
+  {
     /** All electrical parts on one system/voltage; exactly one motor; no BB with a mid-drive. */
     id: 'ebike-system',
     slots: ['drive_unit', 'battery', 'ebike_display', 'wheel_front', 'wheel_rear', 'bottom_bracket'],
@@ -187,7 +196,7 @@ export const requiredSlots = (as: Assignments): Slot[] => {
   if (isDisc(as.brake_front)) add('rotor_front');
   if (isDisc(as.brake_rear)) add('rotor_rear');
   if (as.seatpost?.specs.dropper) add('dropper_remote');
-  if (as.frame?.specs.rearShock) add('rear_shock');
+  if (as.frame?.specs.rearSuspension === 'full' || as.frame?.specs.rearShock) add('rear_shock');
   const hubMotor = as.wheel_front?.specs.hubMotor || wr?.hubMotor;
   if (as.drive_unit || hubMotor) add('battery', 'ebike_display');
   if (!as.drive_unit) add('bottom_bracket');

@@ -6,9 +6,8 @@ Run `scripts/create-starter-issues.sh` once after pushing to turn this list into
 
 | Issue | Where | Notes |
 |---|---|---|
-| Rear shocks for full-suspension frames | `src/domain/` | Fully worked example in [adding-a-rule.md](adding-a-rule.md) |
 | Pedal thread check (9/16" vs 1/2") | `src/domain/` | Crank arm ↔ pedal; kids' and BMX cranks use 1/2" |
-| Parser: read `210x55` shock sizes and `9/16"` pedal threads | `src/ai/ruleParser.ts` | Pair with the two rules above |
+| Parser: read `9/16"` pedal threads | `src/ai/ruleParser.ts` | Pair with the pedal rule above |
 | More Shimano series in `SHIMANO_SERIES` | `src/ai/ruleParser.ts` | e.g. Deore M4100, Cues FD/shifters; cite the dealer manual |
 | Show the rider-fit result inside a build | `web/src/` | Reuse `/v1/fit/check` on the build's frame + seatpost |
 

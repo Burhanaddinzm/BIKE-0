@@ -94,8 +94,12 @@ export const SPEC_SCHEMAS = {
     motorMount: strIn(S.MOTOR_MOUNT).optional(),
     batteryMounts: z.array(strIn(S.BATTERY_MOUNT)).optional(),
     geometry: geometry.optional(),
+    // Explicit, never inferred from a missing rearShock: a full-suspension frame catalogued without shock data must not look like a hardtail.
+    rearSuspension: z.enum(['none', 'full']).optional(),
     rearShock: z.object({ eyeToEyeMm: mm, strokeMm: mm, mount: strIn(S.SHOCK_MOUNT), hardware: z.string().optional() }).strict().optional(),
-  }).strict(),
+  }).strict().superRefine((f, ctx) => {
+    if (f.rearSuspension === 'none' && f.rearShock) ctx.addIssue({ code: 'custom', path: ['rearShock'], message: 'A hardtail/rigid frame (rearSuspension: none) cannot have a rear shock mount' });
+  }),
 
   rear_shock: z.object({
     eyeToEyeMm: mm.optional(),
@@ -338,7 +342,7 @@ export const partTypesForSlot = (slot: Slot): PartType[] =>
  */
 export const REQUIRED_FIELDS: Record<PartType, string[]> = {
   rear_shock: ['eyeToEyeMm', 'strokeMm', 'mount'],
-  frame: ['headTube.upper', 'headTube.lower', 'seatTubeIdMm', 'rearAxle.kind', 'rearAxle.olnMm', 'rearDropout', 'wheelBsds', 'maxTireWidthMm', 'rearBrakeMounts', 'frontDerailleurMount.type', 'rearDerailleurMount', 'geometry.designForkA2CMm'],
+  frame: ['rearSuspension', 'headTube.upper', 'headTube.lower', 'seatTubeIdMm', 'rearAxle.kind', 'rearAxle.olnMm', 'rearDropout', 'wheelBsds', 'maxTireWidthMm', 'rearBrakeMounts', 'frontDerailleurMount.type', 'rearDerailleurMount', 'geometry.designForkA2CMm'],
   fork: ['steerer.threaded', 'steerer.upperMm', 'steerer.crownRaceMm', 'axle.kind', 'axle.olnMm', 'wheelBsds', 'maxTireWidthMm', 'brakeMounts', 'axleToCrownMm'],
   headset: ['upperCup', 'lowerCup', 'upperSteererMm', 'crownRaceMm', 'threaded'],
   stem: ['type', 'barClampMm'],
@@ -379,6 +383,7 @@ const conditionalRequired = (type: PartType, s: Specs): string[] => {
     if (s.frontDerailleurMount?.type === 'clamp') out.push('frontDerailleurMount.clampDiameterMm');
     if (s.frontDerailleurMount?.type && s.frontDerailleurMount.type !== 'none') out.push('fdCablePull');
     if (s.motorMount && s.motorMount !== 'none') out.push('batteryMounts');
+    if (s.rearSuspension === 'full') out.push('rearShock.eyeToEyeMm', 'rearShock.strokeMm', 'rearShock.mount');
   }
   if (type === 'fork') {
     thru('axle', s.axle);
@@ -473,6 +478,11 @@ export const MEASUREMENT_RULES: Partial<Record<PartType, MeasurementRule[]>> = {
     { key: 'threadLengthMm', label: 'Steerer thread length (threaded only)', kind: 'record', specPath: 'steerer.threadLengthMm', optional: true },
     { key: 'axleToCrownMm', label: 'Axle-to-crown', kind: 'record', specPath: 'axleToCrownMm', optional: true },
     { key: 'olnMm', label: 'Dropout spacing', kind: 'matches', specPath: 'axle.olnMm', toleranceMm: 1 },
+  ],
+  // A used shock may be a different model than claimed: eye-to-eye and stroke must match the catalog within 1mm.
+  rear_shock: [
+    { key: 'eyeToEyeMm', label: 'Eye-to-eye length', kind: 'matches', specPath: 'eyeToEyeMm', toleranceMm: 1 },
+    { key: 'strokeMm', label: 'Stroke (shaft travel)', kind: 'matches', specPath: 'strokeMm', toleranceMm: 1 },
   ],
   seatpost: [{ key: 'diameterMm', label: 'Post diameter', kind: 'matches', specPath: 'diameterMm', toleranceMm: 0.1 }],
   handlebar: [{ key: 'clampMm', label: 'Clamp diameter', kind: 'matches', specPath: 'clampMm', toleranceMm: 0.2 }],

@@ -52,8 +52,12 @@ export const FD_CROSS: Record<string, { verdict: 'conditional' | 'incompatible';
 // ───────────────────────────── frame / fork core ─────────────────────────────
 
 const frameShock: RuleFn = (frame, shock) => {
-  if (!frame.rearShock) return [bad('SHOCK', 'Frame has no rear shock mount (hardtail)')];
-  const n = need('SHOCK', [[shock, 'eyeToEyeMm', 'shock'], [shock, 'strokeMm', 'shock'], [shock, 'mount', 'shock']]);
+  if (frame.rearSuspension === 'none') return [bad('SHOCK', 'Hardtail or rigid frame: no rear shock mount')];
+  if (frame.rearSuspension !== 'full') return [unknown('SHOCK', 'Missing data: frame.rearSuspension (hardtail or full suspension?)')];
+  const n = need('SHOCK', [
+    [frame, 'rearShock.eyeToEyeMm', 'frame'], [frame, 'rearShock.strokeMm', 'frame'], [frame, 'rearShock.mount', 'frame'],
+    [shock, 'eyeToEyeMm', 'shock'], [shock, 'strokeMm', 'shock'], [shock, 'mount', 'shock'],
+  ]);
   if (n) return [n]; // missing data -> unknown, never a fit
   const f = frame.rearShock;
   const out: Finding[] = [];
@@ -726,4 +730,4 @@ export const CONNECTIONS: Connection[] = [
 ];
 
 /** Bump whenever rule logic changes; stored compat edges with an older version are rebuilt. */
-export const RULES_VERSION = 5;
+export const RULES_VERSION = 6;
