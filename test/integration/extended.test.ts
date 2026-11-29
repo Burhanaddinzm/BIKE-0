@@ -69,7 +69,7 @@ describe('vision categorisation', () => {
   it('passes photos to the model and matches the part number it reads off the label', async () => {
     let seen: ImageInput[] = [];
     const fake: LlmProvider = {
-      name: 'fake', model: 'vision-1',
+      name: 'fake', model: 'vision-1', vision: true,
       callTool: async (_s, _u, tool, images = []) => {
         seen = images;
         return tool.name === 'classify_part' ? { partType: 'rear_derailleur', confidence: 0.9 } : { brand: 'Shimano', model: 'Deore', modelCode: 'RD-M591', specs: {}, confidence: 0.8 };

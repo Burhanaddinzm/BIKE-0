@@ -172,7 +172,7 @@ describe('donor bike intake', () => {
 describe('AI pipeline with an LLM', () => {
   it('drops invalid LLM fields, parser wins conflicts, never fabricates verification', async () => {
     const fake: LlmProvider = {
-      name: 'fake', model: 'fake-1',
+      name: 'fake', model: 'fake-1', vision: false,
       callTool: async () => ({ brand: 'Shimano', model: 'Deore RD-M591', modelCode: 'RD-M591', confidence: 0.9, specs: { speeds: [10], actuation: 'SHIMANO_LEGACY', maxCog: 34, capacityTeeth: 45, mount: 'hanger', colour: 'black', minCog: 3 } }),
     };
     const { suggestion, confidence } = await runPipeline({ text: 'Shimano RD-M591 9-speed rear mech' }, getPool(), fake);

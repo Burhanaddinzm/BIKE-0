@@ -11,74 +11,134 @@ export type ImageInput = { mediaType: string; base64: string };
 export interface LlmProvider {
   name: string;
   model: string;
+  /** Whether photos are sent to this model. Text-only models get the text alone. */
+  vision: boolean;
   callTool(system: string, user: string, tool: ToolSpec, images?: ImageInput[]): Promise<unknown>;
 }
 
-const anthropic = (): LlmProvider => {
-  const model = config.ai.model || 'claude-haiku-5-5';
-  return {
-    name: 'anthropic',
-    model,
-    async callTool(system, user, tool, images = []) {
-      const content = images.length
-        ? [...images.map((i) => ({ type: 'image', source: { type: 'base64', media_type: i.mediaType, data: i.base64 } })), { type: 'text', text: user }]
-        : user;
-      const res = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-api-key': config.ai.anthropicKey, 'anthropic-version': '2023-06-01' },
-        body: JSON.stringify({
-          model,
-          max_tokens: 1500,
-          system,
-          tools: [{ name: tool.name, description: tool.description, input_schema: tool.schema }],
-          tool_choice: { type: 'tool', name: tool.name },
-          messages: [{ role: 'user', content }],
-        }),
-      });
-      if (!res.ok) throw new Error(`Anthropic ${res.status}: ${(await res.text()).slice(0, 500)}`);
-      const body: any = await res.json();
-      const block = body.content?.find((c: any) => c.type === 'tool_use');
-      if (!block) throw new Error('Anthropic returned no tool_use block');
-      return block.input;
-    },
-  };
+export type ProviderOptions = { model: string; baseUrl: string; apiKey: string; timeoutMs: number; vision: boolean };
+
+export class LlmError extends Error {
+  constructor(message: string, readonly status?: number) { super(message); }
+}
+
+const post = async (url: string, headers: Record<string, string>, body: unknown, timeoutMs: number) => {
+  let res: Response;
+  try {
+    res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body), signal: AbortSignal.timeout(timeoutMs) });
+  } catch (e) {
+    const err = e as Error;
+    throw new LlmError(err.name === 'TimeoutError' ? `timed out after ${timeoutMs}ms` : `unreachable: ${err.message}`);
+  }
+  if (!res.ok) throw new LlmError(`HTTP ${res.status}: ${(await res.text()).slice(0, 500)}`, res.status);
+  return res.json() as Promise<any>;
 };
+
+/** Local models sometimes ignore tool_choice and answer in plain text: take the first JSON object in it. */
+export const jsonFromText = (text: string): unknown => {
+  const t = text.replace(/```(?:json)?/g, '').trim();
+  try { return JSON.parse(t); } catch { /* fall through */ }
+  const start = t.indexOf('{');
+  if (start < 0) throw new LlmError('model answered without a tool call or JSON');
+  let depth = 0, inStr = false, esc = false;
+  for (let i = start; i < t.length; i++) {
+    const c = t[i];
+    if (inStr) { if (esc) esc = false; else if (c === '\\') esc = true; else if (c === '"') inStr = false; continue; }
+    if (c === '"') inStr = true;
+    else if (c === '{') depth++;
+    else if (c === '}' && --depth === 0) return JSON.parse(t.slice(start, i + 1));
+  }
+  throw new LlmError('model answered with incomplete JSON');
+};
+
+export const anthropicProvider = (o: ProviderOptions): LlmProvider => ({
+  name: 'anthropic',
+  model: o.model,
+  vision: o.vision,
+  async callTool(system, user, tool, images = []) {
+    const imgs = o.vision ? images : [];
+    const content = imgs.length
+      ? [...imgs.map((i) => ({ type: 'image', source: { type: 'base64', media_type: i.mediaType, data: i.base64 } })), { type: 'text', text: user }]
+      : user;
+    const body = await post(`${o.baseUrl.replace(/\/$/, '')}/v1/messages`, { 'x-api-key': o.apiKey, 'anthropic-version': '2023-06-01' }, {
+      model: o.model,
+      max_tokens: 4096,
+      temperature: 0,
+      system,
+      tools: [{ name: tool.name, description: tool.description, input_schema: tool.schema }],
+      tool_choice: { type: 'tool', name: tool.name },
+      messages: [{ role: 'user', content }],
+    }, o.timeoutMs);
+    // A tool call cut off by max_tokens is partial JSON. Partial specs look valid and are not: refuse them.
+    if (body.stop_reason === 'max_tokens') throw new LlmError('answer truncated (max_tokens)');
+    const block = body.content?.find((c: any) => c.type === 'tool_use' && c.name === tool.name);
+    if (!block) throw new LlmError('no tool_use block in the answer');
+    return block.input;
+  },
+});
 
 /** Any OpenAI-compatible endpoint: OpenAI, Ollama (/v1), LM Studio, vLLM, OpenRouter. */
-const openaiCompatible = (): LlmProvider => {
-  const model = config.ai.model || 'qwen2.5:7b-instruct';
-  return {
-    name: 'openai',
-    model,
-    async callTool(system, user, tool, images = []) {
-      const content = images.length
-        ? [{ type: 'text', text: user }, ...images.map((i) => ({ type: 'image_url', image_url: { url: `data:${i.mediaType};base64,${i.base64}` } }))]
-        : user;
-      const res = await fetch(`${config.ai.openaiBaseUrl.replace(/\/$/, '')}/chat/completions`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', authorization: `Bearer ${config.ai.openaiKey}` },
-        body: JSON.stringify({
-          model,
-          temperature: 0,
-          messages: [{ role: 'system', content: system }, { role: 'user', content }],
-          tools: [{ type: 'function', function: { name: tool.name, description: tool.description, parameters: tool.schema } }],
-          tool_choice: { type: 'function', function: { name: tool.name } },
-        }),
-      });
-      if (!res.ok) throw new Error(`LLM ${res.status}: ${(await res.text()).slice(0, 500)}`);
-      const body: any = await res.json();
-      const msg = body.choices?.[0]?.message;
-      const args = msg?.tool_calls?.[0]?.function?.arguments ?? msg?.content;
-      if (!args) throw new Error('LLM returned no tool call');
-      return typeof args === 'string' ? JSON.parse(args.replace(/^```(json)?|```$/g, '').trim()) : args;
-    },
-  };
-};
+export const openaiProvider = (o: ProviderOptions): LlmProvider => ({
+  name: 'openai',
+  model: o.model,
+  vision: o.vision,
+  async callTool(system, user, tool, images = []) {
+    const imgs = o.vision ? images : [];
+    const content = imgs.length
+      ? [{ type: 'text', text: user }, ...imgs.map((i) => ({ type: 'image_url', image_url: { url: `data:${i.mediaType};base64,${i.base64}` } }))]
+      : user;
+    const reasoning = /^(o\d|gpt-5)/i.test(o.model); // these reject a temperature setting
+    const body = await post(`${o.baseUrl.replace(/\/$/, '')}/chat/completions`, { authorization: `Bearer ${o.apiKey}` }, {
+      model: o.model,
+      ...(reasoning ? {} : { temperature: 0 }),
+      messages: [{ role: 'system', content: system }, { role: 'user', content }],
+      tools: [{ type: 'function', function: { name: tool.name, description: tool.description, parameters: tool.schema } }],
+      tool_choice: { type: 'function', function: { name: tool.name } },
+    }, o.timeoutMs);
+    const choice = body.choices?.[0];
+    if (choice?.finish_reason === 'length') throw new LlmError('answer truncated (length)');
+    const msg = choice?.message;
+    const args = msg?.tool_calls?.[0]?.function?.arguments;
+    if (args != null) {
+      if (typeof args !== 'string') return args;
+      try { return JSON.parse(args); } catch { return jsonFromText(args); }
+    }
+    if (typeof msg?.content === 'string' && msg.content.trim()) return jsonFromText(msg.content);
+    throw new LlmError('no tool call in the answer');
+  },
+});
+
+/** Model families known to accept images. Anything else is treated as text-only unless AI_VISION=on. */
+const VISION_MODEL = /claude|gpt-4o|gpt-4\.1|gpt-5|vision|[-_.:]vl\b|qwen2\.5vl|qwen2\.5-vl|llava|bakllava|minicpm-v|gemma3|llama3\.2-vision|llama4|moondream|pixtral|mistral-small3\.[12]/i;
+export const modelSupportsVision = (provider: string, model: string): boolean => provider === 'anthropic' || VISION_MODEL.test(model);
 
 export const getProvider = (): LlmProvider | null => {
-  if (config.ai.provider === 'anthropic' && config.ai.anthropicKey) return anthropic();
-  if (config.ai.provider === 'openai') return openaiCompatible();
+  const a = config.ai;
+  const vision = (provider: string, model: string) => (a.vision === 'on' ? true : a.vision === 'off' ? false : modelSupportsVision(provider, model));
+  if (a.provider === 'anthropic' && a.anthropicKey) {
+    const model = a.model || 'claude-haiku-5-5';
+    return anthropicProvider({ model, baseUrl: a.anthropicBaseUrl, apiKey: a.anthropicKey, timeoutMs: a.timeoutMs, vision: vision('anthropic', model) });
+  }
+  if (a.provider === 'openai') {
+    const model = a.model || 'qwen2.5:7b-instruct';
+    return openaiProvider({ model, baseUrl: a.openaiBaseUrl, apiKey: a.openaiKey, timeoutMs: a.timeoutMs, vision: vision('openai', model) });
+  }
   return null;
+};
+
+/**
+ * Call with photos; if the endpoint rejects the request (typically a text-only model sent images),
+ * retry once with text only so the description is still used. Returns which happened.
+ */
+export const callWithImageFallback = async (p: LlmProvider, system: string, user: string, tool: ToolSpec, images: ImageInput[]) => {
+  const imgs = p.vision ? images : [];
+  try {
+    return { out: await p.callTool(system, user, tool, imgs), imagesSent: imgs.length, imageError: undefined as string | undefined };
+  } catch (e) {
+    const err = e as LlmError;
+    if (!imgs.length || !err.status || err.status < 400 || err.status === 401 || err.status === 403 || err.status === 429) throw e;
+    return { out: await p.callTool(system, user, tool, []), imagesSent: 0, imageError: err.message };
+  }
 };
 
 // ───────────────────────────── prompts & tools ─────────────────────────────

@@ -1,10 +1,10 @@
 import { z } from 'zod';
 import { config } from '../config.js';
 import { isPartType, missingFields, PART_TYPES, SPEC_SCHEMAS, validateSpecs, type PartType, type Specs } from '../domain/partTypes.js';
-import { classifyTool, extractTool, getProvider, SYSTEM_PROMPT, type ImageInput, type LlmProvider } from '../ai/llm.js';
+import { callWithImageFallback, classifyTool, extractTool, getProvider, SYSTEM_PROMPT, type ImageInput, type LlmProvider } from '../ai/llm.js';
 import { itemImages } from './photos.js';
 import { fieldsToSpecs, parseListing } from '../ai/ruleParser.js';
-import { audit, tx, type Db } from '../db/pool.js';
+import { audit, getPool, tx, type Db } from '../db/pool.js';
 import { badRequest, conflict, notFound } from '../lib/errors.js';
 import { createCatalogPart, findCatalogByCode, toCatalogDto } from './catalog.js';
 import { linkCatalogPart } from './inventory.js';
@@ -60,25 +60,47 @@ export type Suggestion = {
   dropped: string[];
   catalogMatches: (ReturnType<typeof toCatalogDto> & { exactCodeMatch: boolean })[];
   recommendation: 'link_existing' | 'choose_variant' | 'create_new' | 'manual';
-  llm: { used: boolean; images?: number; provider?: string; model?: string; error?: string; notes?: string };
+  llm: { used: boolean; images?: number; imagesIgnored?: string; provider?: string; model?: string; error?: string; notes?: string };
 };
 
 export const runPipeline = async (rawInput: z.input<typeof categorizeInput>, db: Db, provider: LlmProvider | null = getProvider(), images: ImageInput[] = []) => {
   const input = categorizeInput.parse(rawInput);
-  if (input.text.trim().length < 3 && !(images.length && provider)) throw badRequest('Need a text description (≥3 chars), or photos with an AI provider configured');
+  if (input.text.trim().length < 3 && !(images.length && provider?.vision)) {
+    throw badRequest(images.length && provider ? `Model ${provider.model} cannot read photos (set AI_VISION=on if it can): add a text description` : 'Need a text description (≥3 chars), or photos with a vision-capable AI provider configured');
+  }
   const parsed = parseListing(input.text);
-  const llm: Suggestion['llm'] = { used: false, images: images.length };
+  const llm: Suggestion['llm'] = { used: false, images: 0 };
+  const conflicts: Suggestion['conflicts'] = [];
+  const call = async (prompt: string, tool: Parameters<typeof callWithImageFallback>[3]) => {
+    const r = await callWithImageFallback(provider!, SYSTEM_PROMPT, prompt, tool, images);
+    llm.used = true;
+    llm.provider = provider!.name;
+    llm.model = provider!.model;
+    llm.images = Math.max(llm.images ?? 0, r.imagesSent);
+    if (r.imageError) llm.imagesIgnored = `Photos rejected by the model, text used instead: ${r.imageError}`;
+    else if (images.length && !provider!.vision) llm.imagesIgnored = `Model ${provider!.model} is text-only, photos not sent (AI_VISION=on to override)`;
+    return r.out;
+  };
   const desc = input.text.trim() ? `Part description: """${input.text}"""` : 'No text description — identify the part from the attached photos.';
   let typeConf = 0;
   let partType: PartType | null = null;
 
+  // Part type. A printed part number (≥0.95) or the operator's hint is decisive. A keyword match is weak
+  // evidence ("rotor" in a brake listing), so the model is asked too and a disagreement is surfaced.
   if (input.partTypeHint) { partType = input.partTypeHint; typeConf = 1; }
-  else if (parsed.partType && parsed.partType.confidence >= 0.75) { partType = parsed.partType.value; typeConf = parsed.partType.confidence; }
-
-  if (!partType && provider) {
+  else if (parsed.partType && parsed.partType.confidence >= 0.95) { partType = parsed.partType.value; typeConf = parsed.partType.confidence; }
+  else if (provider) {
     try {
-      const r: any = await provider.callTool(SYSTEM_PROMPT, desc, classifyTool, images);
-      if (isPartType(r?.partType)) { partType = r.partType; typeConf = Math.min(Number(r.confidence) || 0.5, 0.9); llm.used = true; }
+      const r: any = await call(desc, classifyTool);
+      if (isPartType(r?.partType)) {
+        const conf = Math.min(Math.max(Number(r.confidence) || 0.5, 0), 0.9);
+        const p = parsed.partType;
+        if (!p || p.value === r.partType) { partType = r.partType; typeConf = p ? Math.max(p.confidence, conf) : conf; }
+        else {
+          conflicts.push({ path: 'partType', parser: p.value, llm: r.partType });
+          [partType, typeConf] = conf >= 0.8 ? [r.partType, conf] : [p.value, p.confidence];
+        }
+      }
     } catch (e) { llm.error = (e as Error).message; }
   }
   if (!partType && parsed.partType) { partType = parsed.partType.value; typeConf = parsed.partType.confidence; }
@@ -88,23 +110,20 @@ export const runPipeline = async (rawInput: z.input<typeof categorizeInput>, db:
   let llmOut: any = null;
   if (partType && provider) {
     try {
-      llmOut = await provider.callTool(SYSTEM_PROMPT,
-        `${desc}${input.brandHint ? `\nBrand hint: ${input.brandHint}` : ''}\nAlready extracted (verify, do not contradict without cause): ${JSON.stringify({ brand: parsed.brand?.value, modelCode: parsed.modelCode, specs: parserSpecs })}`,
-        extractTool(partType), images);
-      llm.used = true;
-      llm.provider = provider.name;
-      llm.model = provider.model;
+      // Only hand the parser's specs over when they were read for this part type.
+      const prior = parsed.partType?.value === partType ? { brand: parsed.brand?.value, modelCode: parsed.modelCode, specs: parserSpecs } : { brand: parsed.brand?.value, modelCode: parsed.modelCode };
+      llmOut = await call(`${desc}\nPart type: ${partType}${input.brandHint ? `\nBrand hint: ${input.brandHint}` : ''}\nAlready extracted (verify, do not contradict without cause): ${JSON.stringify(prior)}`, extractTool(partType));
       llm.notes = typeof llmOut?.notes === 'string' ? llmOut.notes : undefined;
     } catch (e) { llm.error = (e as Error).message; }
   }
 
   // Merge: parser wins on conflicts (deterministic, evidence-backed), conflicts are surfaced for review.
-  const conflicts: Suggestion['conflicts'] = [];
+  // Parser fields are only used when the parser read the text as the same part type.
   let merged: Specs = {};
   let dropped: string[] = [];
   if (partType) {
     const llmSpecs = llmOut?.specs && typeof llmOut.specs === 'object' ? sanitize(partType, llmOut.specs) : { specs: {}, dropped: [] };
-    const p = sanitize(partType, parserSpecs);
+    const p = parsed.partType?.value === partType ? sanitize(partType, parserSpecs) : { specs: {}, dropped: [] };
     dropped = [...llmSpecs.dropped.map((d) => `llm ${d}`), ...p.dropped.map((d) => `parser ${d}`)];
     const fl = flatten(llmSpecs.specs), fp = flatten(p.specs);
     for (const [k, v] of Object.entries(fp)) if (k in fl && JSON.stringify(fl[k]) !== JSON.stringify(v)) conflicts.push({ path: k, parser: v, llm: fl[k] });
@@ -146,31 +165,40 @@ const toRunDto = (r: any) => r && ({
   reviewedBy: r.reviewed_by, reviewedAt: r.reviewed_at, createdAt: r.created_at,
 });
 
+const checkCategorizable = async (db: Db, itemId: string, lock = false) => {
+  const it = (await db.query(`select status from inventory_items where id = $1${lock ? ' for update' : ''}`, [itemId])).rows[0];
+  if (!it) throw notFound('Inventory item', itemId);
+  if (!['intake', 'categorized'].includes(it.status)) throw badRequest(`Item already past categorisation (${it.status})`);
+};
+
 /**
  * Categorise free text, optionally for an inventory item. Auto-accept ONLY links to an existing,
  * human-verified catalog part matched by exact part number. AI never creates verified data.
+ *
+ * The model call runs OUTSIDE a transaction: a slow or hung model must not hold a pooled connection
+ * and row locks. The item's status is re-checked under lock before anything is written.
  */
-export const categorize = (input: z.input<typeof categorizeInput>, itemId?: string, actor?: string) => tx(async (db) => {
-  if (itemId) {
-    const it = (await db.query('select status from inventory_items where id = $1', [itemId])).rows[0];
-    if (!it) throw notFound('Inventory item', itemId);
-    if (!['intake', 'categorized'].includes(it.status)) throw badRequest(`Item already past categorisation (${it.status})`);
-  }
+export const categorize = async (input: z.input<typeof categorizeInput>, itemId?: string, actor?: string) => {
+  const pool = getPool();
+  if (itemId) await checkCategorizable(pool, itemId);
   const provider = getProvider();
-  const images = itemId && provider && input.useImages !== false ? await itemImages(db, itemId) : [];
-  const { suggestion, confidence } = await runPipeline(input, db, provider, images);
-  const match = suggestion.catalogMatches[0];
-  const auto = !!itemId && !!match && match.exactCodeMatch && match.specStatus === 'verified' && confidence >= config.ai.autoAcceptConfidence && suggestion.conflicts.length === 0;
-  const r = await db.query(
-    `insert into categorization_runs (inventory_item_id, input, provider, model, output, confidence, status, catalog_part_id, reviewed_by, reviewed_at)
-     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) returning *`,
-    [itemId ?? null, input, suggestion.llm.provider ?? 'rules', suggestion.llm.model ?? null, suggestion, confidence,
-      auto ? 'auto_accepted' : 'pending_review', auto ? match!.id : null, auto ? 'auto' : null, auto ? new Date() : null],
-  );
-  if (auto) await linkCatalogPart(db, itemId!, match!.id, 'auto-categorizer');
-  await audit(db, 'categorization_run', r.rows[0].id, auto ? 'auto_accept' : 'create', { confidence }, actor);
-  return toRunDto(r.rows[0]);
-});
+  const images = itemId && provider && input.useImages !== false ? await itemImages(pool, itemId) : [];
+  const { suggestion, confidence } = await runPipeline(input, pool, provider, images);
+  return tx(async (db) => {
+    if (itemId) await checkCategorizable(db, itemId, true);
+    const match = suggestion.catalogMatches[0];
+    const auto = !!itemId && !!match && match.exactCodeMatch && match.specStatus === 'verified' && confidence >= config.ai.autoAcceptConfidence && suggestion.conflicts.length === 0;
+    const r = await db.query(
+      `insert into categorization_runs (inventory_item_id, input, provider, model, output, confidence, status, catalog_part_id, reviewed_by, reviewed_at)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) returning *`,
+      [itemId ?? null, input, suggestion.llm.provider ?? 'rules', suggestion.llm.model ?? null, suggestion, confidence,
+        auto ? 'auto_accepted' : 'pending_review', auto ? match!.id : null, auto ? 'auto' : null, auto ? new Date() : null],
+    );
+    if (auto) await linkCatalogPart(db, itemId!, match!.id, 'auto-categorizer');
+    await audit(db, 'categorization_run', r.rows[0].id, auto ? 'auto_accept' : 'create', { confidence }, actor);
+    return toRunDto(r.rows[0]);
+  });
+};
 
 export const listRuns = async (db: Db, status = 'pending_review', limit = 50) =>
   (await db.query('select * from categorization_runs where status = $1 order by created_at limit $2', [status, limit])).rows.map(toRunDto);

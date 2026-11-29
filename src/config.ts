@@ -10,8 +10,13 @@ export const config = {
     provider: (process.env.AI_PROVIDER ?? 'none') as 'none' | 'anthropic' | 'openai',
     model: process.env.AI_MODEL ?? '',
     anthropicKey: process.env.ANTHROPIC_API_KEY ?? '',
+    anthropicBaseUrl: process.env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com',
     openaiBaseUrl: process.env.OPENAI_BASE_URL ?? 'http://localhost:11434/v1',
     openaiKey: process.env.OPENAI_API_KEY ?? '',
+    /** Per request. A hung model must not hold an intake open forever. */
+    timeoutMs: num(process.env.AI_TIMEOUT_MS, 45_000),
+    /** Send photos to the model: auto (by provider/model name), on, off. */
+    vision: (process.env.AI_VISION ?? 'auto') as 'auto' | 'on' | 'off',
     autoAcceptConfidence: num(process.env.AI_AUTO_ACCEPT_CONFIDENCE, 0.95),
   },
   /** ISO 4217 code used when a request doesn't name one. Existing rows keep their own currency. */
