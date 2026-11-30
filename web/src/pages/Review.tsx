@@ -87,6 +87,7 @@ const RunCard = ({ run, onDone }: { run: any; onDone: () => void }) => {
                       {m.modelCode}{m.exactCodeMatch ? ', exact part number' : m.strong ? ', strong match' : ', possible match'}
                       {s.catalogPick?.id === m.id && <span className="match-note">, {pickedBy[s.catalogPick.by]}</span>}
                       {!m.exactCodeMatch && m.reasons?.length > 0 && <div>Why: {m.reasons.join('; ')}</div>}
+                      {!m.exactCodeMatch && m.identified === false && m.missing?.length > 0 && <div>The listing does not say: {m.missing.join(', ')}</div>}
                     </div>
                   </td>
                   <td><StatusPill s={m.specStatus} /></td>

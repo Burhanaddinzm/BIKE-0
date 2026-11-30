@@ -68,7 +68,7 @@ export type Suggestion = {
 };
 
 export type CatalogMatch = Pick<ReturnType<typeof toCatalogDto>, 'id' | 'partType' | 'brand' | 'model' | 'modelCode' | 'specs' | 'specStatus'> & {
-  exactCodeMatch: boolean; score?: number; strong?: boolean; reasons?: string[];
+  exactCodeMatch: boolean; score?: number; strong?: boolean; identified?: boolean; missing?: string[]; reasons?: string[];
 };
 
 const candidatePrompt = (cands: Candidate[]) => cands.map((c, i) => {
@@ -123,13 +123,16 @@ export const runPipeline = async (rawInput: z.input<typeof categorizeInput>, db:
   let pick: { cand: Candidate; by: 'retrieval' | 'model'; confidence: number } | null = null;
   const [c1, c2] = candidates;
   if (c1?.strong && (!c2 || !c2.strong || c1.score - c2.score >= 0.15)) pick = { cand: c1, by: 'retrieval', confidence: Math.min(0.85, c1.score) };
-  else if (provider && candidates.length) {
+  else if (provider && candidates.some((c) => c.identified)) {
+    // Only candidates the listing names completely are offered. A series name alone ("Deore") leaves the variant
+    // open, and qwen2.5:7b picked RD-M591 for "shimano deore rear mech 9 speed" in the catalog eval.
+    const offer = candidates.filter((c) => c.identified);
     try {
-      const ids = candidates.map((_, i) => `c${i + 1}`);
-      const r: any = await call(`${desc}\n\nCatalog candidates:\n${candidatePrompt(candidates)}`, selectTool(ids));
+      const ids = offer.map((_, i) => `c${i + 1}`);
+      const r: any = await call(`${desc}\n\nCatalog candidates:\n${candidatePrompt(offer)}`, selectTool(ids));
       const i = ids.indexOf(String(r?.choice));
       const conf = Math.min(Math.max(Number(r?.confidence) || 0.5, 0), 0.9);
-      if (i >= 0 && conf >= 0.5) pick = { cand: candidates[i]!, by: 'model', confidence: conf };
+      if (i >= 0 && conf >= 0.5) pick = { cand: offer[i]!, by: 'model', confidence: conf };
     } catch (e) { llm.error = (e as Error).message; }
   }
   if (pick && !partType) { partType = pick.cand.partType; typeConf = Math.min(pick.confidence, parsed.partType?.value === pick.cand.partType ? 0.85 : 0.7); }
@@ -199,7 +202,7 @@ export const runPipeline = async (rawInput: z.input<typeof categorizeInput>, db:
   const exact: CatalogMatch[] = modelCode ? await findCatalogByCode(db, modelCode, partType ?? undefined) : [];
   // exact part numbers first, then the pick, then the other candidates
   const seen = new Set<string>();
-  const asMatch = (c: Candidate): CatalogMatch => ({ id: c.id, partType: c.partType, brand: c.brand, model: c.model, modelCode: c.modelCode, specs: c.specs, specStatus: c.specStatus, exactCodeMatch: false, score: c.score, strong: c.strong, reasons: c.reasons });
+  const asMatch = (c: Candidate): CatalogMatch => ({ id: c.id, partType: c.partType, brand: c.brand, model: c.model, modelCode: c.modelCode, specs: c.specs, specStatus: c.specStatus, exactCodeMatch: false, score: c.score, strong: c.strong, identified: c.identified, missing: c.missing, reasons: c.reasons });
   const catalogMatches = [...exact, ...(pick ? [asMatch(pick.cand)] : []), ...candidates.map(asMatch)]
     .filter((m) => (partType ? m.partType === partType : true) && !seen.has(m.id) && !!seen.add(m.id));
   const exactHit = catalogMatches.find((m) => m.exactCodeMatch);

@@ -18,7 +18,12 @@ import type { PartType, Specs } from '../domain/partTypes.js';
 export type CatalogEntry = {
   id: string; partType: PartType; brand: string; model: string; modelCode: string | null; specs: Specs; specStatus: string;
 };
-export type Candidate = CatalogEntry & { score: number; strong: boolean; reasons: string[]; fullCode?: boolean };
+/**
+ * identified: the listing names this exact part: a part or model number, or EVERY word and number of the
+ * catalog model name ("giant escape 3" names "Escape 3"; "shimano deore" does not name "Deore RD-M591 SGS",
+ * whose cage variant it leaves open). Only identified candidates are offered to a model to pick from.
+ */
+export type Candidate = CatalogEntry & { score: number; strong: boolean; identified: boolean; missing: string[]; reasons: string[]; fullCode?: boolean };
 /** Returns the pool to rank: every part of the type when it is known, otherwise the nearest by name. */
 export type CatalogSource = (q: { text: string; partType: PartType | null }) => Promise<CatalogEntry[]>;
 
@@ -31,7 +36,7 @@ const STOP = new Set([
   'shifter', 'bar', 'handlebar', 'crank', 'crankset', 'headset', 'battery', 'display', 'caliper', 'bracket', 'bottom', 'freewheel', 'hub',
 ]);
 const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
-const stem = (t: string) => (t.length > 4 ? t.replace(/s$/, '') : t);
+const stem = (t: string) => (t.length > 4 ? t.replace(/(?<![us])s$/, '') : t); // levers → lever; not nexus, altus, brass
 const tokens = (s: string) => s.toLowerCase().split(/[^a-z0-9.]+/).map(stem).filter((t) => t.length >= 2 && !STOP.has(t));
 
 const flat = (o: Specs, p = ''): Record<string, unknown> =>
@@ -99,8 +104,12 @@ export const rankCatalog = (q: { text: string; parsed: ParseResult; partType: Pa
     if (brandHit) reasons.push(`brand ${e.brand}`);
 
     // model words: the name without brand, numbers and part-number fragments (the part number is scored on its own)
+    // the name without notes in brackets ("(verify model)", "(29\" sizes)") and without the part number
+    const name = e.model.replace(/\([^)]*\)/g, ' ');
     const codeBits = new Set(tokens(e.modelCode ?? '').flatMap((t) => [t, ...t.split(/(?<=\D)(?=\d)/)]));
-    const modelTokens = [...new Set(tokens(e.model))].filter((t) => !e.brand.toLowerCase().split(' ').includes(t) && !/\d/.test(t) && !codeBits.has(t));
+    const modelTokens = [...new Set(tokens(name))].filter((t) => !e.brand.toLowerCase().split(' ').includes(t) && !/\d/.test(t) && !codeBits.has(t));
+    const nameNums = [...new Set(name.match(/\d+(?:\.\d+)?/g) ?? [])].filter((n) => !squash(e.modelCode ?? '').includes(n));
+    const qNums = new Set(text.match(/\d+(?:\.\d+)?/g) ?? []);
     const hitTokens = modelTokens.filter((t) => qTokens.has(t));
     const tokenRatio = modelTokens.length ? hitTokens.length / modelTokens.length : 0;
     if (hitTokens.length) reasons.push(`words ${hitTokens.join(', ')}`);
@@ -115,7 +124,9 @@ export const rankCatalog = (q: { text: string; parsed: ParseResult; partType: Pa
     // apart from its siblings. Brand + model words ("Shimano Deore") is a candidate, not strong: one series has
     // several variants (cage length, speeds) that a name does not separate.
     const strong = code || coreHit || (dist.length > 0 && covered.length === dist.length && (generic || brandHit));
-    if (score >= 0.25) out.push({ ...e, score: Math.round(score * 100) / 100, strong, reasons, fullCode: code });
+    const missing = [...modelTokens.filter((t) => !qTokens.has(t)), ...nameNums.filter((n) => !qNums.has(n))];
+    const identified = generic ? strong : code || coreHit || !!nameNumber || (modelTokens.length > 0 && missing.length === 0);
+    if (score >= 0.25) out.push({ ...e, score: Math.round(score * 100) / 100, strong, identified, missing, reasons, fullCode: code });
   }
   // A full part number beats a shared segment: "SL-M315-8R" is not also "SL-M315-2L" because both contain M315.
   if (out.some((c) => c.fullCode)) for (const c of out) if (!c.fullCode && c.reasons.some((r) => r.startsWith('part number'))) c.strong = false;

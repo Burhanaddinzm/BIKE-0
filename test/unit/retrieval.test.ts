@@ -31,7 +31,14 @@ describe('catalog retrieval', () => {
   });
   it('brand and model words make a candidate, not a decision (series have variants)', () => {
     const r = rank('shimano deore rear mech 9 speed');
-    expect(r[0]).toMatchObject({ id: 'rd_m591', strong: false });
+    expect(r[0]).toMatchObject({ id: 'rd_m591', strong: false, identified: false, missing: ['sgs'] });
+  });
+  it('identified = the listing names every word and number of the model name, or its part/model number', () => {
+    expect(top('giant escape 3 frame')).toMatchObject({ id: 'frame_escape3', identified: true, strong: false });
+    expect(top('giant escape 2 frame')).toMatchObject({ id: 'frame_escape3', identified: false, missing: ['3'] });
+    expect(top('trek marlin 5 gen 2 frame')).toMatchObject({ identified: true });
+    expect(top('nexus 3 grip shifter')).toMatchObject({ id: 'sl_nexus3', identified: true });
+    expect(top('shimano hg50 cassette 11-34')).toMatchObject({ id: 'cs_hg31_1134', identified: false });
   });
   it('never offers a part that contradicts the listing', () => {
     expect(rank('deore rear derailleur 10 speed').map((c) => c.id)).not.toContain('rd_m591'); // 9-speed part
@@ -79,29 +86,39 @@ describe('model picks among candidates', () => {
   it('an ambiguous listing: one short closed-choice call, and a pick skips extraction', async () => {
     calls.length = 0;
     answer = (b) => {
-      expect(b.messages[1].content).toContain('c1: Shimano Deore RD-M591');
-      expect(b.response_format.json_schema.schema.properties.choice.enum).toContain('none');
+      expect(b.messages[1].content).toContain('c1: Giant Escape 3 frame');
+      expect(b.response_format.json_schema.schema.properties.choice.enum).toEqual(['c1', 'none']);
       return { choice: 'c1', confidence: 0.8 };
     };
-    const { suggestion } = await run('shimano deore rear mech 9 speed');
-    expect(suggestion.catalogPick).toEqual({ id: 'rd_m591', by: 'model', confidence: 0.8 });
-    expect(suggestion.catalogMatches[0]!.id).toBe('rd_m591');
+    const { suggestion } = await run('giant escape 3 frame');
+    expect(suggestion.catalogPick).toEqual({ id: 'frame_escape3', by: 'model', confidence: 0.8 });
+    expect(suggestion.catalogMatches[0]!.id).toBe('frame_escape3');
     expect(calls).toEqual(['select_catalog_part']);
+  });
+  it('a series name alone is never offered to the model (the eval trap qwen2.5:7b fell for)', async () => {
+    calls.length = 0;
+    answer = (b) => (b.response_format.json_schema.name === 'select_catalog_part' ? { choice: 'c1', confidence: 0.9 }
+      : b.response_format.json_schema.name === 'classify_part' ? { partType: 'rear_derailleur', confidence: 0.9 }
+      : { brand: 'Shimano', model: 'Deore', confidence: 0.6, specs: {} });
+    const { suggestion } = await run('shimano deore rear mech 9 speed');
+    expect(suggestion.catalogPick).toBeNull();
+    expect(calls).not.toContain('select_catalog_part');
+    expect(suggestion.catalogMatches[0]).toMatchObject({ id: 'rd_m591', identified: false }); // still shown to the reviewer
   });
   it('"none" falls through to classification and extraction', async () => {
     calls.length = 0;
     answer = (b) => (b.response_format.json_schema.name === 'select_catalog_part' ? { choice: 'none', confidence: 0.9 }
       : b.response_format.json_schema.name === 'classify_part' ? { partType: 'rear_derailleur', confidence: 0.9 }
       : { brand: 'Shimano', model: 'Deore', confidence: 0.6, specs: {} });
-    const { suggestion } = await run('shimano deore rear mech 9 speed');
+    const { suggestion } = await run('giant escape 3 frame');
     expect(suggestion.catalogPick).toBeNull();
     expect(calls).toEqual(['select_catalog_part', 'classify_part', 'record_part']);
   });
   it('a choice outside the candidates, or a low confidence, is no pick', async () => {
     answer = (b) => (b.response_format.json_schema.name === 'select_catalog_part' ? { choice: 'c9', confidence: 0.9 } : { partType: 'rear_derailleur', confidence: 0.9 });
-    expect((await run('shimano deore rear mech 9 speed')).suggestion.catalogPick).toBeNull();
-    answer = (b) => (b.response_format.json_schema.name === 'select_catalog_part' ? { choice: 'c1', confidence: 0.3 } : { partType: 'rear_derailleur', confidence: 0.9 });
-    expect((await run('shimano deore rear mech 9 speed')).suggestion.catalogPick).toBeNull();
+    expect((await run('giant escape 3 frame')).suggestion.catalogPick).toBeNull();
+    answer = (b) => (b.response_format.json_schema.name === 'select_catalog_part' ? { choice: 'c1', confidence: 0.3 } : { partType: 'frame', confidence: 0.9 });
+    expect((await run('giant escape 3 frame')).suggestion.catalogPick).toBeNull();
   });
   it('a decisive match needs no model at all', async () => {
     calls.length = 0;
