@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { config } from '../config.js';
-import { PART_TYPES, SPEC_SCHEMAS, type PartType } from '../domain/partTypes.js';
+import { isPartType, PART_TYPES, SPEC_SCHEMAS, type PartType } from '../domain/partTypes.js';
 
 /**
  * LLM providers behind one tiny interface. Tool/function calling forces structured JSON that we then
@@ -49,6 +49,40 @@ export const jsonFromText = (text: string): unknown => {
     else if (c === '}' && --depth === 0) return JSON.parse(t.slice(start, i + 1));
   }
   throw new LlmError('model answered with incomplete JSON');
+};
+
+/**
+ * Small local models (Qwen via Ollama) often return the tool-call envelope itself, in the arguments or as
+ * text: {"name": "classify_part", "arguments": {...}}. Unwrap it so the real arguments are validated.
+ */
+export const unwrapToolArgs = (out: unknown, toolName: string): unknown => {
+  const ENVELOPE_KEYS = ['name', 'arguments', 'parameters', 'type', 'id'];
+  let v: any = out;
+  for (let i = 0; i < 3; i++) {
+    if (!v || typeof v !== 'object' || Array.isArray(v)) break;
+    const env = v.function && typeof v.function === 'object' ? v.function : v;
+    const isEnvelope = ('arguments' in env || 'parameters' in env) && (env.name === undefined || env.name === toolName)
+      && Object.keys(env).every((k) => ENVELOPE_KEYS.includes(k));
+    if (!isEnvelope) break;
+    const args = env.arguments ?? env.parameters;
+    v = typeof args === 'string' ? jsonFromText(args) : args;
+  }
+  return v;
+};
+
+const PART_TYPE_ALIASES: Record<string, PartType> = {
+  tyre: 'tire', tyres: 'tire', tires: 'tire', seat_post: 'seatpost', dropper_post: 'seatpost', derailleur: 'rear_derailleur',
+  shock: 'rear_shock', rear_shock_absorber: 'rear_shock', handlebars: 'handlebar', bar: 'handlebar', wheelset: 'wheel',
+  disc_rotor: 'rotor', brake_rotor: 'rotor', shifter_lever: 'shifter', motor: 'drive_unit', mid_drive: 'drive_unit',
+};
+/** "Rear Derailleur", "rear-derailleur", "tyre" → canonical part type, or null. */
+export const normalizePartType = (v: unknown): PartType | null => {
+  if (typeof v !== 'string') return null;
+  const k = v.trim().toLowerCase().replace(/[\s-]+/g, '_');
+  if (isPartType(k)) return k;
+  if (PART_TYPE_ALIASES[k]) return PART_TYPE_ALIASES[k]!;
+  const singular = k.replace(/s$/, '');
+  return isPartType(singular) ? singular : null;
 };
 
 export const anthropicProvider = (o: ProviderOptions): LlmProvider => ({
@@ -100,10 +134,12 @@ export const openaiProvider = (o: ProviderOptions): LlmProvider => ({
     const msg = choice?.message;
     const args = msg?.tool_calls?.[0]?.function?.arguments;
     if (args != null) {
-      if (typeof args !== 'string') return args;
-      try { return JSON.parse(args); } catch { return jsonFromText(args); }
+      if (typeof args !== 'string') return unwrapToolArgs(args, tool.name);
+      let parsed: unknown;
+      try { parsed = JSON.parse(args); } catch { parsed = jsonFromText(args); }
+      return unwrapToolArgs(parsed, tool.name);
     }
-    if (typeof msg?.content === 'string' && msg.content.trim()) return jsonFromText(msg.content);
+    if (typeof msg?.content === 'string' && msg.content.trim()) return unwrapToolArgs(jsonFromText(msg.content), tool.name);
     throw new LlmError('no tool call in the answer');
   },
 });

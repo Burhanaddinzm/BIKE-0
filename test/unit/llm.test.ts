@@ -3,7 +3,8 @@ import type { AddressInfo } from 'node:net';
 import { Ajv } from 'ajv';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
-  anthropicProvider, callWithImageFallback, classifyTool, extractTool, jsonFromText, modelSupportsVision, openaiProvider,
+  anthropicProvider, callWithImageFallback, classifyTool, extractTool, jsonFromText, modelSupportsVision, normalizePartType, openaiProvider,
+  unwrapToolArgs,
   type ProviderOptions,
 } from '../../src/ai/llm.js';
 import { PART_TYPES } from '../../src/domain/partTypes.js';
@@ -124,6 +125,34 @@ describe('OpenAI-compatible provider (OpenAI, Ollama, LM Studio)', () => {
   });
 });
 
+// Shapes qwen2.5:7b-instruct returned through Ollama during npm run ai:eval (every classify call failed).
+describe('local model answer shapes', () => {
+  const env = { name: 'classify_part', arguments: { partType: 'rear_derailleur', confidence: 0.9 } };
+  it('unwraps the tool envelope returned as the arguments', async () => {
+    reply = () => fnCall(JSON.stringify(env));
+    expect(await openaiProvider(opts()).callTool('s', 'u', classifyTool)).toEqual({ partType: 'rear_derailleur', confidence: 0.9 });
+  });
+  it('unwraps an envelope with stringified arguments, in plain text, in <tool_call> tags', async () => {
+    reply = () => ({ body: { choices: [{ finish_reason: 'stop', message: { content: `<tool_call>\n${JSON.stringify({ name: 'classify_part', arguments: JSON.stringify(env.arguments) })}\n</tool_call>` } }] } });
+    expect(await openaiProvider(opts()).callTool('s', 'u', classifyTool)).toEqual(env.arguments);
+  });
+  it('unwraps function/parameters variants but never real arguments', () => {
+    expect(unwrapToolArgs({ function: { name: 'classify_part', arguments: '{"partType":"chain"}' } }, 'classify_part')).toEqual({ partType: 'chain' });
+    expect(unwrapToolArgs({ name: 'classify_part', parameters: { partType: 'chain' } }, 'classify_part')).toEqual({ partType: 'chain' });
+    expect(unwrapToolArgs({ partType: 'chain', confidence: 1 }, 'classify_part')).toEqual({ partType: 'chain', confidence: 1 });
+    expect(unwrapToolArgs({ name: 'other_tool', arguments: {} }, 'classify_part')).toEqual({ name: 'other_tool', arguments: {} });
+  });
+  it('normalises part type spellings', () => {
+    expect(normalizePartType('Rear Derailleur')).toBe('rear_derailleur');
+    expect(normalizePartType('rear-derailleur')).toBe('rear_derailleur');
+    expect(normalizePartType('Tyre')).toBe('tire');
+    expect(normalizePartType('saddles')).toBe('saddle');
+    expect(normalizePartType('Bottom Bracket')).toBe('bottom_bracket');
+    expect(normalizePartType('spaceship')).toBeNull();
+    expect(normalizePartType(undefined)).toBeNull();
+  });
+});
+
 describe('photos', () => {
   it('a text-only model that rejects images gets a text-only retry', async () => {
     reply = (r) => (Array.isArray(r.body.messages[1].content) ? { status: 500, body: { error: 'this model is missing data required for image input' } } : fnCall('{"brand":"Shimano"}'));
@@ -209,6 +238,22 @@ describe('pipeline end to end over HTTP', () => {
     expect(suggestion.conflicts).toEqual([]);
   });
 
+  it('replays the qwen run: no placeholder brand, no guessed actuation, no grip-size clamp', async () => {
+    reply = (r) => r.body.tools[0].function.name === 'classify_part'
+      ? fnCall(JSON.stringify({ name: 'classify_part', arguments: { partType: 'Rear Derailleur', confidence: 0.9 } }))
+      : fnCall(JSON.stringify({ brand: 'UNBRANDED', model: 'RD', modelCode: 'RD-M360', confidence: 0.8, specs: { speeds: [9], actuation: 'SHIMANO_LEGACY' } }));
+    const { suggestion } = await runPipeline({ text: 'Red anodised rear derailleur 9 speed long cage' }, noDb, openaiProvider(opts()));
+    expect(suggestion).toMatchObject({ partType: 'rear_derailleur', brand: null, modelCode: null, specs: { speeds: [9] } });
+    expect(suggestion.specs).not.toHaveProperty('actuation');
+    expect(suggestion.dropped.join('\n')).toMatch(/actuation.*not supported[\s\S]*|modelCode.*not in the text/);
+    expect(suggestion.llm.error).toBeUndefined();
+  });
+  it('an unusable classification is reported, not silently ignored', async () => {
+    reply = (r) => r.body.tools[0].function.name === 'classify_part' ? fnCall(JSON.stringify({ partType: 'spaceship' })) : fnCall('{"brand":"X","model":"Y","confidence":0.5,"specs":{}}');
+    const { suggestion } = await runPipeline({ text: 'Shimano Deore rear derailleur' }, noDb, openaiProvider(opts()));
+    expect(suggestion.llm.error).toMatch(/no valid part type.*spaceship/);
+    expect(suggestion.partType).toBe('rear_derailleur'); // the parser still answers
+  });
   it('a model outage degrades to the parser alone and says why', async () => {
     reply = () => ({ status: 503, body: { error: 'overloaded' } });
     const { suggestion } = await runPipeline({ text: 'Shimano Deore RD-M591 9 speed rear derailleur' }, noDb, openaiProvider(opts()));

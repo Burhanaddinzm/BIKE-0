@@ -13,10 +13,11 @@
  */
 import { writeFileSync } from 'node:fs';
 import { CORPUS, type CorpusCase } from './corpus.js';
-import { classifyTool, extractTool, getProvider, SYSTEM_PROMPT, type LlmProvider } from './llm.js';
+import { classifyTool, extractTool, getProvider, normalizePartType, SYSTEM_PROMPT, type LlmProvider } from './llm.js';
+import { cleanBrand } from './grounding.js';
 import { fieldsToSpecs, parseListing } from './ruleParser.js';
 import { flatten, runPipeline, sanitize } from '../services/categorize.js';
-import { isPartType, type PartType, type Specs } from '../domain/partTypes.js';
+import type { PartType, Specs } from '../domain/partTypes.js';
 import type { Db } from '../db/pool.js';
 
 type Mode = 'parser' | 'model' | 'pipeline';
@@ -40,9 +41,11 @@ const readModel = async (p: LlmProvider, text: string): Promise<Read> => {
   const t = Date.now();
   try {
     const c: any = await p.callTool(SYSTEM_PROMPT, `Part description: """${text}"""`, classifyTool);
-    if (!isPartType(c?.partType)) return { partType: null, specs: {}, brand: null, ms: Date.now() - t, error: 'invalid partType' };
-    const e: any = await p.callTool(SYSTEM_PROMPT, `Part description: """${text}"""\nPart type: ${c.partType}`, extractTool(c.partType));
-    return { partType: c.partType, specs: sanitize(c.partType, e?.specs ?? {}).specs, brand: typeof e?.brand === 'string' && e.brand ? e.brand : null, ms: Date.now() - t };
+    const type = normalizePartType(c?.partType);
+    if (!type) return { partType: null, specs: {}, brand: null, ms: Date.now() - t, error: `invalid partType, got ${JSON.stringify(c).slice(0, 160)}` };
+    const e: any = await p.callTool(SYSTEM_PROMPT, `Part description: """${text}"""\nPart type: ${type}`, extractTool(type));
+    const specs = e?.specs && typeof e.specs === 'object' && !Array.isArray(e.specs) ? e.specs : {};
+    return { partType: type, specs: sanitize(type, specs).specs, brand: cleanBrand(e?.brand), ms: Date.now() - t };
   } catch (err) {
     return { partType: null, specs: {}, brand: null, ms: Date.now() - t, error: (err as Error).message };
   }

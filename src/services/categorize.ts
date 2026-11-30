@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { config } from '../config.js';
 import { isPartType, missingFields, PART_TYPES, SPEC_SCHEMAS, validateSpecs, type PartType, type Specs } from '../domain/partTypes.js';
-import { callWithImageFallback, classifyTool, extractTool, getProvider, SYSTEM_PROMPT, type ImageInput, type LlmProvider } from '../ai/llm.js';
+import { callWithImageFallback, classifyTool, extractTool, getProvider, normalizePartType, SYSTEM_PROMPT, type ImageInput, type LlmProvider } from '../ai/llm.js';
+import { groundIdentity, groundSpecs } from '../ai/grounding.js';
 import { itemImages } from './photos.js';
 import { fieldsToSpecs, parseListing } from '../ai/ruleParser.js';
 import { audit, getPool, tx, type Db } from '../db/pool.js';
@@ -93,12 +94,14 @@ export const runPipeline = async (rawInput: z.input<typeof categorizeInput>, db:
   else if (provider) {
     try {
       const r: any = await call(desc, classifyTool);
-      if (isPartType(r?.partType)) {
+      const llmType = normalizePartType(r?.partType);
+      if (!llmType) llm.error = `model returned no valid part type: ${JSON.stringify(r).slice(0, 200)}`;
+      else {
         const conf = Math.min(Math.max(Number(r.confidence) || 0.5, 0), 0.9);
         const p = parsed.partType;
-        if (!p || p.value === r.partType) { partType = r.partType; typeConf = p ? Math.max(p.confidence, conf) : conf; }
+        if (!p || p.value === llmType) { partType = llmType; typeConf = p ? Math.max(p.confidence, conf) : conf; }
         else {
-          conflicts.push({ path: 'partType', parser: p.value, llm: r.partType });
+          conflicts.push({ path: 'partType', parser: p.value, llm: llmType });
           [partType, typeConf] = [p.value, Math.min(p.confidence, 0.5)];
         }
       }
@@ -115,25 +118,37 @@ export const runPipeline = async (rawInput: z.input<typeof categorizeInput>, db:
       const prior = parsed.partType?.value === partType ? { brand: parsed.brand?.value, modelCode: parsed.modelCode, specs: parserSpecs } : { brand: parsed.brand?.value, modelCode: parsed.modelCode };
       llmOut = await call(`${desc}\nPart type: ${partType}${input.brandHint ? `\nBrand hint: ${input.brandHint}` : ''}\nAlready extracted (verify, do not contradict without cause): ${JSON.stringify(prior)}`, extractTool(partType));
       llm.notes = typeof llmOut?.notes === 'string' ? llmOut.notes : undefined;
-    } catch (e) { llm.error = (e as Error).message; }
+    } catch (e) { llm.error = [llm.error, (e as Error).message].filter(Boolean).join('; '); }
   }
+
+  // Ground the model's identity against the input (photos allow transcribed brands and part numbers).
+  const photos = (llm.images ?? 0) > 0;
+  const id = groundIdentity(input.text, photos, llmOut?.brand, llmOut?.modelCode);
+  const groundingDropped = [
+    ...(id.droppedBrand ? [`llm brand=${JSON.stringify(id.droppedBrand)}: not in the text`] : []),
+    ...(id.droppedCode ? [`llm modelCode=${JSON.stringify(id.droppedCode)}: not in the text`] : []),
+  ];
+  const brand = parsed.brand?.value ?? input.brandHint ?? id.brand;
+  const modelCode = parsed.modelCode ?? id.modelCode;
 
   // Merge: parser wins on conflicts (deterministic, evidence-backed), conflicts are surfaced for review.
   // Parser fields are only used when the parser read the text as the same part type.
   let merged: Specs = {};
   let dropped: string[] = [];
   if (partType) {
-    const llmSpecs = llmOut?.specs && typeof llmOut.specs === 'object' ? sanitize(partType, llmOut.specs) : { specs: {}, dropped: [] };
+    const raw = llmOut?.specs && typeof llmOut.specs === 'object' && !Array.isArray(llmOut.specs) ? llmOut.specs : {};
+    const grounded = groundSpecs(raw, { text: input.text, photos, brand, modelCode });
+    groundingDropped.push(...grounded.dropped.map((d) => `llm ${d}`));
+    const llmSpecs = sanitize(partType, grounded.specs);
     const p = parsed.partType?.value === partType ? sanitize(partType, parserSpecs) : { specs: {}, dropped: [] };
-    dropped = [...llmSpecs.dropped.map((d) => `llm ${d}`), ...p.dropped.map((d) => `parser ${d}`)];
+    dropped = [...groundingDropped, ...llmSpecs.dropped.map((d) => `llm ${d}`), ...p.dropped.map((d) => `parser ${d}`)];
     const fl = flatten(llmSpecs.specs), fp = flatten(p.specs);
     for (const [k, v] of Object.entries(fp)) if (k in fl && JSON.stringify(fl[k]) !== JSON.stringify(v)) conflicts.push({ path: k, parser: v, llm: fl[k] });
     Object.keys(fl).forEach((k) => (evidence[k] ??= `llm (${provider?.model})`));
     merged = sanitize(partType, deepAssign(llmSpecs.specs, p.specs)).specs;
   }
 
-  const brand = parsed.brand?.value ?? input.brandHint ?? (typeof llmOut?.brand === 'string' ? llmOut.brand : null);
-  const modelCode = parsed.modelCode ?? (typeof llmOut?.modelCode === 'string' && llmOut.modelCode ? llmOut.modelCode : null);
+  if (!partType) dropped = groundingDropped;
   const model = typeof llmOut?.model === 'string' ? llmOut.model : parsed.series ? `${parsed.series} ${partType?.replace(/_/g, ' ')}` : modelCode ?? (input.text.trim().slice(0, 120) || null);
   const catalogMatches = modelCode ? await findCatalogByCode(db, modelCode, partType ?? undefined) : [];
 
