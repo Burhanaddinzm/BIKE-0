@@ -11,6 +11,8 @@ export type ParseResult = {
   modelCode?: string;
   series?: string;
   fields: ParsedField[];
+  /** Typos and trade slang rewritten before parsing, e.g. "derailer → derailleur". */
+  corrections?: string[];
 };
 
 const BRANDS = [
@@ -81,6 +83,9 @@ const SHIMANO_SERIES: Record<string, { group: string; speeds: number; rd: string
   M4000: { group: 'Alivio', speeds: 9, rd: 'SHIMANO_LEGACY', fd: 'SHIMANO_MTB_LEGACY' },
   M590: { group: 'Deore', speeds: 9, rd: 'SHIMANO_LEGACY', fd: 'SHIMANO_MTB_LEGACY' },
   M591: { group: 'Deore', speeds: 9, rd: 'SHIMANO_LEGACY', fd: 'SHIMANO_MTB_LEGACY' },
+  M771: { group: 'Deore XT', speeds: 9, rd: 'SHIMANO_LEGACY', fd: 'SHIMANO_MTB_LEGACY' },
+  M772: { group: 'Deore XT', speeds: 9, rd: 'SHIMANO_LEGACY', fd: 'SHIMANO_MTB_LEGACY' },
+  M773: { group: 'Deore XT', speeds: 9, rd: 'SHIMANO_LEGACY', fd: 'SHIMANO_MTB_LEGACY' },
   M592: { group: 'Deore', speeds: 9, rd: 'SHIMANO_LEGACY', fd: 'SHIMANO_MTB_LEGACY' },
   M660: { group: 'SLX', speeds: 9, rd: 'SHIMANO_LEGACY', fd: 'SHIMANO_MTB_LEGACY' },
   M770: { group: 'Deore XT', speeds: 9, rd: 'SHIMANO_LEGACY', fd: 'SHIMANO_MTB_LEGACY' },
@@ -144,7 +149,7 @@ const IGH: { re: RegExp; act: string; gears: number }[] = [
 ];
 
 const BSD_BY_NAME: [RegExp, number, number][] = [
-  [/\b700\s?c\b|\b28["”]|\b29(er|["”])/i, 622, 0.9],
+  [/\b700\s?c\b|\b700\s?x\s?\d{2}|\b28["”]|\b29(er|["”])/i, 622, 0.9],
   [/\b29\b(?!\s?(mm|t\b|teeth))/i, 622, 0.75], // only consulted for wheels, tyres, forks and frames
   [/\b(28|29)\s?(inch|in\b|″|'')/i, 622, 0.85],
   [/\b(650\s?b|27\.5)\b/i, 584, 0.9],
@@ -170,9 +175,87 @@ const IMPERIAL_SHOCK: Record<string, [number, number]> = {
   '7.875x2.25': [200, 57], '8.5x2.5': [216, 63], '8.75x2.75': [222, 70], '9.5x3': [241, 76], '9.5x3.0': [241, 76], '10.5x3.5': [267, 89],
 };
 
+// ───────────────────────── typo tolerance and trade slang ─────────────────────────
+
+/** Part vocabulary that typos are corrected towards. */
+const VOCAB = [
+  'derailleur', 'cassette', 'sprocket', 'sprockets', 'freewheel', 'shifter', 'shifters', 'lever', 'levers', 'crankset', 'chainset',
+  'chainring', 'bracket', 'handlebar', 'handlebars', 'seatpost', 'saddle', 'caliper', 'calipers', 'cantilever', 'cantilevers',
+  'rotor', 'rotors', 'brake', 'brakes', 'tyre', 'tyres', 'tire', 'tires', 'wheel', 'wheelset', 'suspension', 'hydraulic',
+  'mechanical', 'threadless', 'threaded', 'dropper', 'droppers', 'battery', 'display', 'centerlock', 'headset', 'travel', 'trigger', 'hardtail',
+  'saddles', 'wheels', 'wheelsets', 'chainrings', 'derailleurs', 'cassettes', 'seatposts', 'headsets', 'batteries', 'triggers',
+];
+/** Real words a correction must never touch, though they are one edit away from a part word. */
+const PROTECT = new Set([
+  'level', 'levels', 'liver', 'lover', 'lovers', 'tired', 'tiles', 'wheat', 'cable', 'cables', 'clamp', 'brand', 'brace', 'braked',
+  'travels', 'triggered', 'motor', 'motors', 'rotary', 'rotate', 'single', 'triple', 'double', 'folding', 'silver', 'black', 'white',
+  'shifted', 'shifting', 'handle', 'handles', 'saddled', 'battered', 'dropped', 'drops', 'flame', 'blame', 'frames',
+]);
+
+/** Optimal string alignment distance (Levenshtein + adjacent transpositions). */
+const editDistance = (a: string, b: string): number => {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)] as number[]);
+  for (let j = 1; j <= b.length; j++) d[0]![j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      d[i]![j] = Math.min(d[i - 1]![j]! + 1, d[i]![j - 1]! + 1, d[i - 1]![j - 1]! + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i]![j] = Math.min(d[i]![j]!, d[i - 2]![j - 2]! + 1);
+    }
+  }
+  return d[a.length]![b.length]!;
+};
+
+/** One unambiguous part word within 1 edit (2 for long words), same first letter; otherwise no correction. */
+export const correctWord = (word: string): string | null => {
+  const w = word.toLowerCase();
+  if (w.length < 5 || VOCAB.includes(w) || PROTECT.has(w)) return null;
+  const max = w.length >= 8 ? 2 : 1;
+  let best: { word: string; d: number } | null = null, tie = false;
+  for (const v of VOCAB) {
+    if (v[0] !== w[0] || Math.abs(v.length - w.length) > max) continue;
+    const d = editDistance(w, v);
+    if (d > max) continue;
+    if (!best || d < best.d) { best = { word: v, d }; tie = false; }
+    else if (d === best.d && v !== best.word && v.replace(/s$/, '') !== best.word.replace(/s$/, '')) tie = true;
+  }
+  return best && !tie ? best.word : null;
+};
+
+/** Trade slang and abbreviations rewritten to the terms the parser reads. */
+const SLANG: [RegExp, string][] = [
+  [/\bback wheel\b/gi, 'rear wheel'],
+  [/\bRH\b/g, 'right'], [/\bright[- ]hand\b/gi, 'right'],
+  [/\bLH\b/g, 'left'], [/\bleft[- ]hand\b/gi, 'left'],
+  [/\bbb\b(?!-?[a-z]{0,3}\d)/gi, 'bottom bracket'], // not "BB-UN55" / "BB-7900" (part numbers)
+  [/\bmid[- ]?motor\b/gi, 'mid drive'],
+  [/\bv brakes?\b/gi, 'v-brake'],
+  [/\badjustable[- ]height\s+seat ?post\b/gi, 'dropper seatpost'],
+  [/\b(\d{1,2})\s?sp\b/gi, '$1 speed'],
+  [/\bderailleur,?\s+rear\b/gi, 'rear derailleur'], [/\bderailleur,?\s+front\b/gi, 'front derailleur'],
+];
+
+export const normalizeListing = (raw: string): { text: string; corrections: string[] } => {
+  const corrections: string[] = [];
+  let text = raw.replace(/\s+/g, ' ').trim().replace(/\b[a-zA-Z]{5,}\b/g, (w) => {
+    const c = correctWord(w);
+    if (c) corrections.push(`${w} → ${c}`);
+    return c ?? w;
+  });
+  for (const [re, to] of SLANG) text = text.replace(re, (m, ...g) => {
+    const out = to.replace(/\$(\d)/g, (_, i) => String(g[Number(i) - 1]));
+    if (out.toLowerCase() !== m.toLowerCase()) corrections.push(`${m} → ${out}`);
+    return out;
+  });
+  return { text, corrections };
+};
+
+/** Tyre makers: a size like "26in 2.1" next to one of these is a tyre even without the word. */
+const TYRE_BRANDS = /\b(schwalbe|continental|maxxis|kenda|wtb|michelin|vittoria|panaracer|cst|hutchinson|pirelli|vee)\b/i;
+
 export const parseListing = (raw: string): ParseResult => {
-  const text = raw.replace(/\s+/g, ' ').trim();
-  const res: ParseResult = { fields: [] };
+  const { text, corrections } = normalizeListing(raw);
+  const res: ParseResult = { fields: [], ...(corrections.length ? { corrections } : {}) };
   const add = (path: string, value: unknown, confidence: number, evidence: string) => res.fields.push({ path, value, confidence, evidence });
 
   const brand = BRANDS.find((b) => new RegExp(`\\b${b.replace(/ /g, '\\s?')}\\b`, WORD_BRANDS.has(b) ? '' : 'i').test(text));
@@ -219,7 +302,15 @@ export const parseListing = (raw: string): ParseResult => {
       const m = re.exec(text);
       if (m && (!best || m.index < best.at)) best = { at: m.index, word: m[0], type: t };
     }
-    if (best) res.partType = { value: best.type, confidence: 0.8, evidence: `keyword ${best.word}` };
+    if (best) {
+      const corrected = corrections.some((c) => c.toLowerCase().endsWith(`→ ${best!.word.toLowerCase()}`) || c.toLowerCase().includes(`→ ${best!.word.toLowerCase().split(' ').pop()}`));
+      res.partType = { value: best.type, confidence: corrected ? 0.75 : 0.8, evidence: `keyword ${best.word}${corrected ? ' (typo corrected)' : ''}` };
+    }
+  }
+  // "kenda 26in 2.1 knobby": a tyre size next to a tyre maker or tread word, without the word "tyre"
+  if (!res.partType && (TYRE_BRANDS.test(text) || /\b(knobby|knobbly|slick|tread)\b/i.test(text))
+    && /\b(1[2468]|20|24|26|27\.5|28|29)\s?(?:in|inch|["”])?\s?x?\s?[12][.,]\d{1,3}\b|\b700\s?x\s?\d{2}\s?c?\b/i.test(text)) {
+    res.partType = { value: 'tire', confidence: 0.7, evidence: 'tyre size next to a tyre maker or tread word' };
   }
   const type = res.partType?.value;
   const has = (path: string) => res.fields.some((f) => f.path === path);
@@ -237,6 +328,13 @@ export const parseListing = (raw: string): ParseResult => {
         if (g.speeds) add('speeds', type === 'rear_derailleur' ? [g.speeds] : g.speeds, g.conf, g.note);
       }
     }
+  }
+
+  // shifter side, when a part number did not already say it; "left right pair" says nothing
+  if ((type === 'shifter' || type === 'integrated_lever') && !has('position')) {
+    const left = /\b(left|front)\b/i.test(text), right = /\b(right|rear)\b/i.test(text);
+    if (left && !right) add('position', 'front', 0.85, 'left/front in text');
+    else if (right && !left) add('position', 'rear', 0.85, 'right/rear in text');
   }
 
   // internal gear hubs, coaster brakes, single speed / fixed
@@ -318,13 +416,27 @@ export const parseListing = (raw: string): ParseResult => {
     }
   }
 
-  // cog range 11-34
-  const cogs = text.match(/\b(1[0-4]|9)\s?-\s?(2[1-9]|[3-5]\d)\s?t?\b/i);
+  // Shimano 6- to 9-speed rear shifting shares one cable pull (road and MTB): certain from brand + speeds.
+  const spd = res.fields.find((f) => f.path === 'speeds')?.value;
+  const nSpd = Array.isArray(spd) ? spd[0] : spd;
+  const rearSide = type === 'rear_derailleur' || ((type === 'shifter' || type === 'integrated_lever') && res.fields.some((f) => f.path === 'position' && f.value === 'rear'));
+  if (res.brand?.value === 'Shimano' && rearSide && !has('actuation') && typeof nSpd === 'number' && nSpd >= 6 && nSpd <= 9) {
+    add('actuation', 'SHIMANO_LEGACY', 0.8, `Shimano ${nSpd}-speed = legacy pull`);
+  }
+
+  // cog range 11-34, 11t-34t
+  const cogs = text.match(/\b(1[0-4]|9)\s?t?\s?-\s?(2[1-9]|[3-5]\d)\s?t?\b/i);
   if (cogs && type === 'cassette') { add('minCog', Number(cogs[1]), 0.9, cogs[0]); add('maxCog', Number(cogs[2]), 0.9, cogs[0]); }
 
   // chainrings 50/34, 42/32/22, 1x 32T
-  const rings = text.match(/\b(\d{2})\s?\/\s?(\d{2})(?:\s?\/\s?(\d{2}))?\s?t?\b/);
-  if (rings && type === 'crankset') add('chainrings', rings.slice(1).filter(Boolean).map(Number).sort((a, b) => a - b), 0.85, rings[0]);
+  const rings = text.match(/\b([2-5]\d)\s?[\/-]\s?([2-5]\d)(?:\s?[\/-]\s?([2-5]\d))?\s?t?\b/);
+  if (rings && type === 'crankset') {
+    const r = rings.slice(1).filter(Boolean).map(Number);
+    if (new Set(r).size === r.length) add('chainrings', r.sort((a, b) => a - b), 0.85, rings[0]);
+  }
+  // crank arm length: only the standard lengths, so a chainring or spindle number is never read as one
+  const arm = type === 'crankset' && text.match(/\b(152|155|160|162\.5|165|167\.5|170|172\.5|175|177\.5|180)\s?(?:mm)?(?![\d.\/-])/);
+  if (arm) add('armLengthMm', Number(arm[1]), 0.8, arm[0]);
 
   // diameters
   // Diameters: only standard sizes count, so "22.2" grips or "27.5" wheels are not read as a clamp or post size.
@@ -346,7 +458,8 @@ export const parseListing = (raw: string): ParseResult => {
     } else {
       const hit = BSD_BY_NAME.find(([re]) => re.test(text));
       if (hit) add(type === 'wheel' || type === 'tire' ? 'bsd' : 'wheelBsds', type === 'wheel' || type === 'tire' ? hit[1] : [hit[1]], hit[2], text.match(hit[0])![0]);
-      const w = text.match(/\b(?:700|26|27\.5|29|28)\s?x\s?(\d{2}(?:[.,]\d+)?)\s?(c|mm)?\b/i) ?? text.match(/\bx\s?(\d(?:[.,]\d+)?)["”]?/i);
+      const w = text.match(/\b(?:700|26|27\.5|29|28)\s?x\s?(\d{2}(?:[.,]\d+)?)\s?(c|mm)?\b/i) ?? text.match(/\bx\s?(\d(?:[.,]\d+)?)["”]?/i)
+        ?? text.match(/\b(?:20|24|26|27\.5|28|29)\s?(?:in|inch|["”])\s?([12][.,]\d{1,3})\b/i);
       if (w && type === 'tire') {
         const raw = w[1]!.replace(',', '.');
         const v = Number(raw);
@@ -384,12 +497,39 @@ export const parseListing = (raw: string): ParseResult => {
       else if (/\bitalian\b/i.test(text)) add('shellFamily', 'ITALIAN', 0.9, 'Italian');
       else if (/\b(bb86|bb92|bb89)/i.test(text)) add('shellFamily', 'PF41', 0.9, 'press-fit 41');
       else if (/\bt47\b/i.test(text)) add('shellFamily', 'T47', 0.9, 'T47');
-      const sl = text.match(/\b(1[01]\d|12\d)(?:[.,](\d))?\s?mm\b/);
+      const sxs = text.match(/\b(68|73|83|100)\s?(?:mm)?\s?x\s?(1[01]\d|12\d)(?:[.,](\d))?\b/);
+      if (sxs) { add('shellWidthsMm', [Number(sxs[1])], 0.85, sxs[0]); add('spindleLengthMm', Number(`${sxs[2]}${sxs[3] ? `.${sxs[3]}` : ''}`), 0.85, sxs[0]); }
+      const sl = !sxs && text.match(/\b(1[01]\d|12\d)(?:[.,](\d))?\s?mm\b/);
       if (sl) add('spindleLengthMm', Number(`${sl[1]}${sl[2] ? `.${sl[2]}` : ''}`), 0.85, sl[0]);
-      const sw = text.match(/\b(68|73|83)\s?(?:\/\s?(68|73))?\s?mm\b/);
+      const sw = !sxs && text.match(/\b(68|73|83)\s?(?:\/\s?(68|73))?\s?mm\b/);
       if (sw) add('shellWidthsMm', sw.slice(1).filter(Boolean).map(Number), 0.85, sw[0]);
     }
   }
+
+  // lengths
+  if (type === 'fork') {
+    const tr = text.match(/\b(\d{2,3})\s?mm\s?(?:of\s)?travel\b/i);
+    if (tr && Number(tr[1]) >= 50 && Number(tr[1]) <= 200) add('travelMm', Number(tr[1]), 0.9, tr[0]);
+  }
+  if (type === 'seatpost' && !has('lengthMm')) {
+    const len = text.match(/\bx\s?(2[5-9]\d|[34]\d\d|500)\s?(?:mm)?\b/i) ?? text.match(/\b(2[5-9]\d|[34]\d\d|500)\s?mm\b/i);
+    if (len) add('lengthMm', Number(len[1]), 0.8, len[0]);
+  }
+  if (type === 'stem') {
+    const len = text.match(/\b(3[5-9]|[4-9]\d|1[0-4]\d|150)\s?mm\b/i);
+    if (len) add('lengthMm', Number(len[1]), 0.8, len[0]);
+  }
+  if (type === 'handlebar') {
+    const wd = text.match(/\b([5-8]\d\d)\s?(?:mm|wide|width)?\b/i);
+    if (wd) add('widthMm', Number(wd[1]), 0.8, wd[0]);
+  }
+
+  // hydraulic brake fluid is fixed by the maker: Shimano and Magura use mineral oil, SRAM / Avid / Hayes / Formula DOT
+  if ((type === 'brake' || type === 'brake_lever' || type === 'integrated_lever') && /\bhydraulic\b/i.test(text) && !/\b(mineral|dot)\b/i.test(text)) {
+    if (res.brand && ['Shimano', 'Magura'].includes(res.brand.value)) add('fluid', 'mineral', 0.85, `${res.brand.value} hydraulics use mineral oil`);
+    else if (res.brand && ['SRAM', 'Avid', 'Hayes', 'Formula'].includes(res.brand.value)) add('fluid', 'dot', 0.85, `${res.brand.value} hydraulics use DOT fluid`);
+  }
+  if (type === 'brake_lever' && /\bv-?brake/i.test(text)) add('pull', 'long', 0.85, 'V-brake levers = long pull');
 
   // brakes
   if (type === 'brake') {
@@ -407,7 +547,7 @@ export const parseListing = (raw: string): ParseResult => {
     if (/\bdot\b/i.test(text)) add('fluid', 'dot', 0.9, 'DOT');
   }
   if (type === 'rotor') {
-    const d = text.match(/\b(140|160|180|203|200|220)\s?mm?\b/);
+    const d = text.match(/\b(140|160|180|183|203|200|220)(?:\s?mm)?\b/);
     if (d) add('diameterMm', Number(d[1]), 0.9, d[0]);
     if (/center\s?lock|centre\s?lock/i.test(text)) add('mount', 'centerlock', 0.95, 'center lock');
     else if (/6[- ]?bolt|six[- ]bolt/i.test(text)) add('mount', 'six_bolt', 0.95, '6-bolt');
