@@ -1,0 +1,106 @@
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { SEED_PARTS } from '../../src/seed/catalog.js';
+import { parseListing } from '../../src/ai/ruleParser.js';
+import { memoryCatalog, rankCatalog, type CatalogEntry } from '../../src/services/retrieval.js';
+import { runPipeline } from '../../src/services/categorize.js';
+import { openaiProvider } from '../../src/ai/llm.js';
+import type { Db } from '../../src/db/pool.js';
+
+const POOL: CatalogEntry[] = SEED_PARTS.map((p) => ({
+  id: p.key, partType: p.partType, brand: p.brand, model: p.model, modelCode: p.modelCode ?? null, specs: p.specs, specStatus: p.trust ? 'verified' : 'needs_review',
+}));
+const rank = (text: string) => {
+  const parsed = parseListing(text);
+  return rankCatalog({ text, parsed, partType: parsed.partType?.value ?? null }, POOL);
+};
+const top = (text: string) => rank(text)[0];
+
+describe('catalog retrieval', () => {
+  it('a part number is decisive, with or without its prefix', () => {
+    expect(top('rd-m591 derailleur')).toMatchObject({ id: 'rd_m591', strong: true });
+    expect(top('used shimano altus m310 rear mech')).toMatchObject({ id: 'rd_m310', strong: true });
+    expect(top('shimano hg31 cassette 11-34')).toMatchObject({ id: 'cs_hg31_1134', strong: true });
+    expect(top('kmc x9 chain silver')).toMatchObject({ id: 'chain_x9', strong: true });
+    expect(top('tektro mdm280 brake')).toMatchObject({ id: 'brake_md_m280', strong: true });
+  });
+  it('a generic part is identified by the specs that tell it apart from other generics', () => {
+    expect(top('tyre 38-622')).toMatchObject({ id: 'tire_38_622', strong: true });
+    expect(top('180 rotor 6-bolt')).toMatchObject({ id: 'rotor_180_6b', strong: true });
+  });
+  it('brand and model words make a candidate, not a decision (series have variants)', () => {
+    const r = rank('shimano deore rear mech 9 speed');
+    expect(r[0]).toMatchObject({ id: 'rd_m591', strong: false });
+  });
+  it('never offers a part that contradicts the listing', () => {
+    expect(rank('deore rear derailleur 10 speed').map((c) => c.id)).not.toContain('rd_m591'); // 9-speed part
+    expect(rank('schwalbe tyre 37-622')).toEqual([]);                                         // no 37-622 tyre catalogued
+    expect(rank('sram rear derailleur 9 speed').every((c) => c.brand === 'SRAM' || c.brand === 'Generic')).toBe(true);
+    expect(rank('shimano 9 speed chain').map((c) => c.id)).not.toContain('chain_hg40');       // 6/7/8-speed chain
+  });
+  it('a similar part number is not the part number', () => {
+    expect(rank('tektro hd-m285 brake').some((c) => c.id === 'brake_m275' && c.strong)).toBe(false);
+    expect(rank('shimano deore xt rd-m771 rear derailleur').some((c) => c.strong)).toBe(false);
+  });
+});
+
+describe('model picks among candidates', () => {
+  let server: Server, base = '';
+  let answer: (body: any) => unknown = () => ({});
+  const calls: string[] = [];
+  beforeAll(async () => {
+    server = createServer(async (req, res) => {
+      let raw = ''; for await (const c of req) raw += c;
+      const b = JSON.parse(raw);
+      calls.push(b.response_format.json_schema.name);
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(answer(b)) } }] }));
+    });
+    await new Promise<void>((ok) => server.listen(0, '127.0.0.1', ok));
+    base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  });
+  afterAll(() => new Promise<void>((ok) => { server.closeAllConnections(); server.close(() => ok()); }));
+
+  const noDb = { query: async () => ({ rows: [] }) } as unknown as Db;
+  const provider = () => openaiProvider({ model: 'm', baseUrl: base, apiKey: 'k', timeoutMs: 2000, vision: false, output: 'json' });
+  const run = (text: string) => runPipeline({ text }, noDb, provider(), [], memoryCatalog(POOL));
+
+  it('an ambiguous listing: one short closed-choice call, and a pick skips extraction', async () => {
+    calls.length = 0;
+    answer = (b) => {
+      expect(b.messages[1].content).toContain('c1: Shimano Deore RD-M591');
+      expect(b.response_format.json_schema.schema.properties.choice.enum).toContain('none');
+      return { choice: 'c1', confidence: 0.8 };
+    };
+    const { suggestion } = await run('shimano deore rear mech 9 speed');
+    expect(suggestion.catalogPick).toEqual({ id: 'rd_m591', by: 'model', confidence: 0.8 });
+    expect(suggestion.catalogMatches[0]!.id).toBe('rd_m591');
+    expect(calls).toEqual(['select_catalog_part']);
+  });
+  it('"none" falls through to classification and extraction', async () => {
+    calls.length = 0;
+    answer = (b) => (b.response_format.json_schema.name === 'select_catalog_part' ? { choice: 'none', confidence: 0.9 }
+      : b.response_format.json_schema.name === 'classify_part' ? { partType: 'rear_derailleur', confidence: 0.9 }
+      : { brand: 'Shimano', model: 'Deore', confidence: 0.6, specs: {} });
+    const { suggestion } = await run('shimano deore rear mech 9 speed');
+    expect(suggestion.catalogPick).toBeNull();
+    expect(calls).toEqual(['select_catalog_part', 'classify_part', 'record_part']);
+  });
+  it('a choice outside the candidates, or a low confidence, is no pick', async () => {
+    answer = (b) => (b.response_format.json_schema.name === 'select_catalog_part' ? { choice: 'c9', confidence: 0.9 } : { partType: 'rear_derailleur', confidence: 0.9 });
+    expect((await run('shimano deore rear mech 9 speed')).suggestion.catalogPick).toBeNull();
+    answer = (b) => (b.response_format.json_schema.name === 'select_catalog_part' ? { choice: 'c1', confidence: 0.3 } : { partType: 'rear_derailleur', confidence: 0.9 });
+    expect((await run('shimano deore rear mech 9 speed')).suggestion.catalogPick).toBeNull();
+  });
+  it('a decisive match needs no model at all', async () => {
+    calls.length = 0;
+    const { suggestion } = await run('tyre 38-622');
+    expect(suggestion.catalogPick).toMatchObject({ id: 'tire_38_622', by: 'retrieval' });
+    expect(calls).toEqual([]);
+  });
+  it('without a model, retrieval still proposes decisive matches', async () => {
+    const { suggestion } = await runPipeline({ text: 'bb un300 68 x 113' }, noDb, null, [], memoryCatalog(POOL));
+    expect(suggestion).toMatchObject({ partType: 'bottom_bracket', catalogPick: { id: 'bb_un300_68_113', by: 'retrieval' }, recommendation: 'link_existing' });
+  });
+});

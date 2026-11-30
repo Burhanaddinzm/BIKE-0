@@ -245,6 +245,20 @@ export const classifyTool: ToolSpec = {
   },
 };
 
+/** Closed choice among retrieved catalog candidates: the model can pick one or none, it cannot invent a part. */
+export const selectTool = (ids: string[]): ToolSpec => ({
+  name: 'select_catalog_part',
+  description: 'Submit your answer: which catalog candidate, if any, is exactly the part described. Choose "none" unless one candidate is clearly the same part (same model, size and standard); a similar part is "none". Do not repeat the description.',
+  schema: {
+    type: 'object',
+    properties: {
+      choice: { type: 'string', enum: [...ids, 'none'] },
+      confidence: { type: 'number', minimum: 0, maximum: 1 },
+    },
+    required: ['choice', 'confidence'],
+  },
+});
+
 export const extractTool = (partType: PartType): ToolSpec => {
   const specSchema = z.toJSONSchema(SPEC_SCHEMAS[partType], { target: 'draft-7', unrepresentable: 'any', io: 'input' }) as Record<string, unknown>;
   delete specSchema.$schema;

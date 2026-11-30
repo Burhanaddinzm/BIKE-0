@@ -1,10 +1,11 @@
 import { z } from 'zod';
 import { config } from '../config.js';
 import { isPartType, missingFields, PART_TYPES, SPEC_SCHEMAS, validateSpecs, type PartType, type Specs } from '../domain/partTypes.js';
-import { callWithImageFallback, classifyTool, extractTool, getProvider, normalizePartType, SYSTEM_PROMPT, type ImageInput, type LlmProvider } from '../ai/llm.js';
+import { callWithImageFallback, classifyTool, extractTool, getProvider, normalizePartType, selectTool, SYSTEM_PROMPT, type ImageInput, type LlmProvider } from '../ai/llm.js';
 import { groundIdentity, groundSpecs } from '../ai/grounding.js';
 import { itemImages } from './photos.js';
-import { fieldsToSpecs, parseListing } from '../ai/ruleParser.js';
+import { fieldsToSpecs, normalizeListing, parseListing } from '../ai/ruleParser.js';
+import { dbCatalog, rankCatalog, type Candidate, type CatalogSource } from './retrieval.js';
 import { audit, getPool, tx, type Db } from '../db/pool.js';
 import { badRequest, conflict, notFound } from '../lib/errors.js';
 import { createCatalogPart, findCatalogByCode, toCatalogDto } from './catalog.js';
@@ -59,12 +60,32 @@ export type Suggestion = {
   evidence: Record<string, string>;
   conflicts: { path: string; parser: unknown; llm: unknown }[];
   dropped: string[];
-  catalogMatches: (ReturnType<typeof toCatalogDto> & { exactCodeMatch: boolean })[];
+  catalogMatches: CatalogMatch[];
+  /** The catalog part this listing most likely is, and who chose it. Never auto-accepted: a person links it. */
+  catalogPick: { id: string; by: 'part_number' | 'retrieval' | 'model'; confidence: number } | null;
   recommendation: 'link_existing' | 'choose_variant' | 'create_new' | 'manual';
   llm: { used: boolean; images?: number; imagesIgnored?: string; provider?: string; model?: string; error?: string; notes?: string };
 };
 
-export const runPipeline = async (rawInput: z.input<typeof categorizeInput>, db: Db, provider: LlmProvider | null = getProvider(), images: ImageInput[] = []) => {
+export type CatalogMatch = Pick<ReturnType<typeof toCatalogDto>, 'id' | 'partType' | 'brand' | 'model' | 'modelCode' | 'specs' | 'specStatus'> & {
+  exactCodeMatch: boolean; score?: number; strong?: boolean; reasons?: string[];
+};
+
+const candidatePrompt = (cands: Candidate[]) => cands.map((c, i) => {
+  const specs = Object.entries(flatten(c.specs)).slice(0, 8).map(([k, v]) => `${k}=${JSON.stringify(v)}`).join(', ');
+  return `c${i + 1}: ${c.brand} ${c.model}${c.modelCode ? ` [${c.modelCode}]` : ''} (${c.partType.replace(/_/g, ' ')}) ${specs}`;
+}).join('\n');
+
+/**
+ * The categorisation pipeline. Cheapest and safest evidence first:
+ *   1. parser (typo-tolerant, offline)                 → type and specs
+ *   2. catalog retrieval (offline)                       → existing parts it could be; contradicting ones never offered
+ *   3. model picks among those candidates, or none       → one short closed-choice call; a pick skips steps 4-5
+ *   4. model classifies (only if no part number / pick)  → second opinion on type
+ *   5. model extracts specs (only if no pick)            → grounded in the text, parser wins conflicts
+ * A pick is a proposal to link: only an exact, verified part number is ever auto-accepted.
+ */
+export const runPipeline = async (rawInput: z.input<typeof categorizeInput>, db: Db, provider: LlmProvider | null = getProvider(), images: ImageInput[] = [], catalog: CatalogSource = dbCatalog(db)) => {
   const input = categorizeInput.parse(rawInput);
   if (input.text.trim().length < 3 && !(images.length && provider?.vision)) {
     throw badRequest(images.length && provider ? `Model ${provider.model} cannot read photos (set AI_VISION=on if it can): add a text description` : 'Need a text description (≥3 chars), or photos with a vision-capable AI provider configured');
@@ -91,7 +112,30 @@ export const runPipeline = async (rawInput: z.input<typeof categorizeInput>, db:
   // blocks auto-accept) but the deterministic reading stands. A confidently wrong model must not override it.
   if (input.partTypeHint) { partType = input.partTypeHint; typeConf = 1; }
   else if (parsed.partType && parsed.partType.confidence >= 0.95) { partType = parsed.partType.value; typeConf = parsed.partType.confidence; }
-  else if (provider) {
+
+  // 2. catalog retrieval: under the known (or parser-read) type, else across the catalog
+  const normText = normalizeListing(input.text).text;
+  const lookupType = partType ?? parsed.partType?.value ?? null;
+  const candidates = input.text.trim() ? rankCatalog({ text: normText, parsed, partType: lookupType }, await catalog({ text: normText, partType: lookupType })) : [];
+
+  // 3. pick: retrieval alone when one candidate is decisively it (part number, or every distinguishing spec);
+  //    otherwise the model chooses among the candidates (closed choice) or says none
+  let pick: { cand: Candidate; by: 'retrieval' | 'model'; confidence: number } | null = null;
+  const [c1, c2] = candidates;
+  if (c1?.strong && (!c2 || !c2.strong || c1.score - c2.score >= 0.15)) pick = { cand: c1, by: 'retrieval', confidence: Math.min(0.85, c1.score) };
+  else if (provider && candidates.length) {
+    try {
+      const ids = candidates.map((_, i) => `c${i + 1}`);
+      const r: any = await call(`${desc}\n\nCatalog candidates:\n${candidatePrompt(candidates)}`, selectTool(ids));
+      const i = ids.indexOf(String(r?.choice));
+      const conf = Math.min(Math.max(Number(r?.confidence) || 0.5, 0), 0.9);
+      if (i >= 0 && conf >= 0.5) pick = { cand: candidates[i]!, by: 'model', confidence: conf };
+    } catch (e) { llm.error = (e as Error).message; }
+  }
+  if (pick && !partType) { partType = pick.cand.partType; typeConf = Math.min(pick.confidence, parsed.partType?.value === pick.cand.partType ? 0.85 : 0.7); }
+
+  // 4. model second opinion on type (skipped when a part number, the operator or a pick decided)
+  if (!partType && !pick && provider) {
     try {
       const r: any = await call(desc, classifyTool);
       const llmType = normalizePartType(r?.partType);
@@ -112,7 +156,8 @@ export const runPipeline = async (rawInput: z.input<typeof categorizeInput>, db:
   const parserSpecs = fieldsToSpecs(parsed.fields);
   const evidence: Record<string, string> = Object.fromEntries(parsed.fields.map((f) => [f.path, `parser: ${f.evidence}`]));
   let llmOut: any = null;
-  if (partType && provider) {
+  // 5. model extraction, skipped when a catalog part was picked: its specs come from the catalog, not the model
+  if (partType && provider && !pick) {
     try {
       // Only hand the parser's specs over when they were read for this part type.
       const prior = parsed.partType?.value === partType ? { brand: parsed.brand?.value, modelCode: parsed.modelCode, specs: parserSpecs } : { brand: parsed.brand?.value, modelCode: parsed.modelCode };
@@ -128,7 +173,8 @@ export const runPipeline = async (rawInput: z.input<typeof categorizeInput>, db:
     ...(id.droppedBrand ? [`llm brand=${JSON.stringify(id.droppedBrand)}: not in the text`] : []),
     ...(id.droppedCode ? [`llm modelCode=${JSON.stringify(id.droppedCode)}: not in the text`] : []),
   ];
-  const brand = parsed.brand?.value ?? input.brandHint ?? id.brand;
+  const pickBrand = pick && pick.cand.brand.toLowerCase() !== 'generic' ? pick.cand.brand : null;
+  const brand = parsed.brand?.value ?? input.brandHint ?? id.brand ?? pickBrand;
   const modelCode = parsed.modelCode ?? id.modelCode;
 
   // Merge: parser wins on conflicts (deterministic, evidence-backed), conflicts are surfaced for review.
@@ -149,21 +195,29 @@ export const runPipeline = async (rawInput: z.input<typeof categorizeInput>, db:
   }
 
   if (!partType) dropped = groundingDropped;
-  const model = typeof llmOut?.model === 'string' ? llmOut.model : parsed.series ? `${parsed.series} ${partType?.replace(/_/g, ' ')}` : modelCode ?? (input.text.trim().slice(0, 120) || null);
-  const catalogMatches = modelCode ? await findCatalogByCode(db, modelCode, partType ?? undefined) : [];
+  const model = typeof llmOut?.model === 'string' ? llmOut.model : pick ? pick.cand.model : parsed.series ? `${parsed.series} ${partType?.replace(/_/g, ' ')}` : modelCode ?? (input.text.trim().slice(0, 120) || null);
+  const exact: CatalogMatch[] = modelCode ? await findCatalogByCode(db, modelCode, partType ?? undefined) : [];
+  // exact part numbers first, then the pick, then the other candidates
+  const seen = new Set<string>();
+  const asMatch = (c: Candidate): CatalogMatch => ({ id: c.id, partType: c.partType, brand: c.brand, model: c.model, modelCode: c.modelCode, specs: c.specs, specStatus: c.specStatus, exactCodeMatch: false, score: c.score, strong: c.strong, reasons: c.reasons });
+  const catalogMatches = [...exact, ...(pick ? [asMatch(pick.cand)] : []), ...candidates.map(asMatch)]
+    .filter((m) => (partType ? m.partType === partType : true) && !seen.has(m.id) && !!seen.add(m.id));
+  const exactHit = catalogMatches.find((m) => m.exactCodeMatch);
+  const catalogPick: Suggestion['catalogPick'] = exactHit ? { id: exactHit.id, by: 'part_number', confidence: 0.97 } : pick ? { id: pick.cand.id, by: pick.by, confidence: pick.confidence } : null;
 
   const fieldConfs = parsed.fields.map((f) => f.confidence);
   const llmConf = llmOut ? Math.max(0, Math.min(1, Number(llmOut.confidence) || 0.5)) : null;
   let confidence: number;
   if (catalogMatches[0]?.exactCodeMatch && catalogMatches[0].specStatus === 'verified' && parsed.modelCode) confidence = Math.min(0.99, typeConf);
+  else if (pick && !llmOut) confidence = Math.min(typeConf, pick.confidence) * (1 - 0.1 * conflicts.length);
   else confidence = Math.min(typeConf, ...(fieldConfs.length ? [Math.min(...fieldConfs)] : []), ...(llmConf !== null ? [llmConf] : [])) * (1 - 0.1 * conflicts.length);
   if (!partType) confidence = 0;
 
   const suggestion: Suggestion = {
     partType, brand, model, modelCode, specs: merged,
     missingFields: partType ? missingFields(partType, merged) : [],
-    evidence, conflicts, dropped, catalogMatches,
-    recommendation: catalogMatches.some((m) => m.exactCodeMatch) ? 'link_existing' : catalogMatches.length ? 'choose_variant' : partType && brand ? 'create_new' : 'manual',
+    evidence, conflicts, dropped, catalogMatches, catalogPick,
+    recommendation: catalogPick ? 'link_existing' : catalogMatches.length ? 'choose_variant' : partType && brand ? 'create_new' : 'manual',
     llm,
   };
   return { suggestion, confidence: Math.round(Math.max(0, confidence) * 1000) / 1000 };

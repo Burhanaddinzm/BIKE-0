@@ -5,6 +5,7 @@ import { closePool, getPool } from '../../src/db/pool.js';
 import { seed } from '../../src/seed/run.js';
 import { reverifyAudit } from '../../src/services/graph.js';
 import { runPipeline } from '../../src/services/categorize.js';
+import { dbCatalog } from '../../src/services/retrieval.js';
 import type { ImageInput, LlmProvider } from '../../src/ai/llm.js';
 
 let app: FastifyInstance;
@@ -31,6 +32,25 @@ beforeAll(async () => {
   app = await buildApp({ logger: false });
 });
 afterAll(async () => { await app?.close(); await closePool(); });
+
+describe('catalog retrieval on Postgres', () => {
+  it('pg_trgm is installed and the name index exists', async () => {
+    const ext = await getPool().query("select 1 from pg_extension where extname = 'pg_trgm'");
+    expect(ext.rowCount).toBe(1);
+    const idx = await getPool().query("select 1 from pg_indexes where indexname = 'catalog_parts_name_trgm'");
+    expect(idx.rowCount).toBe(1);
+  });
+  it('unknown part type: nearest names by trigram distance', async () => {
+    const pool = await dbCatalog(getPool())({ text: 'tektro mdm280 brake', partType: null });
+    expect(pool.length).toBeGreaterThan(10);
+    expect(pool.slice(0, 20).map((e) => e.model)).toContain('MD-M280 mechanical disc');
+  });
+  it('end to end, no model: a listing without a part type keyword is linked by its part number', async () => {
+    const { suggestion } = await runPipeline({ text: 'tektro mdm280 brake' }, getPool(), null);
+    expect(suggestion).toMatchObject({ partType: 'brake', catalogPick: { by: 'retrieval' }, recommendation: 'link_existing' });
+    expect(suggestion.catalogMatches[0]).toMatchObject({ model: 'MD-M280 mechanical disc', strong: true });
+  });
+});
 
 describe('currency', () => {
   it('new donors and items default to USD (DEFAULT_CURRENCY); explicit currency is kept', async () => {

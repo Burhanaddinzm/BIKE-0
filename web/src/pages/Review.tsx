@@ -34,7 +34,10 @@ const agrees = (extracted: any, catalog: any) => {
 
 const RunCard = ({ run, onDone }: { run: any; onDone: () => void }) => {
   const s = run.suggestion;
-  const best = (s.catalogMatches ?? []).find((m: any) => m.exactCodeMatch) ?? (s.catalogMatches ?? []).find((m: any) => agrees(s.specs, m.specs));
+  const best = (s.catalogMatches ?? []).find((m: any) => m.exactCodeMatch)
+    ?? (s.catalogPick && (s.catalogMatches ?? []).find((m: any) => m.id === s.catalogPick.id))
+    ?? (s.catalogMatches ?? []).find((m: any) => agrees(s.specs, m.specs));
+  const pickedBy: Record<string, string> = { part_number: 'exact part number', retrieval: 'catalog match', model: `AI pick (${s.llm?.model ?? 'model'})` };
   const toast = useToast();
   const [err, setErr] = useState<unknown>(null);
   const [editing, setEditing] = useState(false);
@@ -59,6 +62,7 @@ const RunCard = ({ run, onDone }: { run: any; onDone: () => void }) => {
             <dt>Model</dt><dd>{s.model ?? '—'}</dd>
             <dt>Part number</dt><dd>{s.modelCode ?? '—'}</dd>
             <dt>Read by</dt><dd>{s.llm?.used ? `${s.llm.provider} ${s.llm.model}${s.llm.images ? ` with ${s.llm.images} photo(s)` : ''}` : 'Offline parser only'}</dd>
+            {s.catalogPick && <><dt>Likely part</dt><dd>{best ? `${best.brand} ${best.model}` : s.catalogPick.id}, {pickedBy[s.catalogPick.by]}, {Math.round(s.catalogPick.confidence * 100)}%</dd></>}
             {run.inventoryItemId && <><dt>Item</dt><dd><Link to={`/inventory/${run.inventoryItemId}`}>Open item</Link></dd></>}
           </dl>
           {s.conflicts?.length > 0 && <p className="small" style={{ color: 'var(--kit-ink)' }}><strong>Parser and AI disagree:</strong> {s.conflicts.map((c: any) => `${c.path} (${JSON.stringify(c.parser)} vs ${JSON.stringify(c.llm)})`).join('; ')}</p>}
@@ -77,7 +81,14 @@ const RunCard = ({ run, onDone }: { run: any; onDone: () => void }) => {
               <h3>Catalog matches</h3>
               <table><tbody>{s.catalogMatches.map((m: any) => (
                 <tr key={m.id}>
-                  <td><Link to={`/catalog/${m.id}`} className="cell-main">{m.brand} {m.model}</Link><div className="cell-sub">{m.modelCode}{m.exactCodeMatch ? ', exact part number' : ', variant'}{!m.exactCodeMatch && agrees(s.specs, m.specs) && <span className="match-note">, matches the extracted specs</span>}</div></td>
+                  <td>
+                    <Link to={`/catalog/${m.id}`} className="cell-main">{m.brand} {m.model}</Link>
+                    <div className="cell-sub">
+                      {m.modelCode}{m.exactCodeMatch ? ', exact part number' : m.strong ? ', strong match' : ', possible match'}
+                      {s.catalogPick?.id === m.id && <span className="match-note">, {pickedBy[s.catalogPick.by]}</span>}
+                      {!m.exactCodeMatch && m.reasons?.length > 0 && <div>Why: {m.reasons.join('; ')}</div>}
+                    </div>
+                  </td>
                   <td><StatusPill s={m.specStatus} /></td>
                   <td><Action kind={best?.id === m.id ? 'primary' : 'secondary'} onRun={() => accept({ catalogPartId: m.id })}>Link to this part</Action></td>
                 </tr>

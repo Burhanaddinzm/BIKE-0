@@ -175,13 +175,24 @@ describe('AI pipeline with an LLM', () => {
       name: 'fake', model: 'fake-1', vision: false,
       callTool: async () => ({ brand: 'Shimano', model: 'Deore RD-M591', modelCode: 'RD-M591', confidence: 0.9, specs: { speeds: [10], actuation: 'SHIMANO_LEGACY', maxCog: 34, capacityTeeth: 45, mount: 'hanger', colour: 'black', minCog: 3 } }),
     };
-    const { suggestion, confidence } = await runPipeline({ text: 'Shimano RD-M591 9-speed rear mech' }, getPool(), fake);
+    // RD-M592 is not in the catalog, so nothing is picked and the model's extraction runs
+    const { suggestion, confidence } = await runPipeline({ text: 'Shimano RD-M592 9-speed rear mech' }, getPool(), fake);
+    expect(suggestion.catalogPick).toBeNull();
     expect(suggestion.specs.speeds).toEqual([9]); // parser's 9 beats LLM's 10
     expect(suggestion.conflicts.map((c) => c.path)).toContain('speeds');
     expect(suggestion.specs.colour).toBeUndefined();
     expect(suggestion.specs.minCog).toBeUndefined();
     expect(suggestion.dropped.length).toBeGreaterThan(0);
     expect(confidence).toBeLessThan(0.95);
+  });
+
+  it('a catalogued part number is picked without asking the model to extract anything', async () => {
+    const calls: string[] = [];
+    const fake: LlmProvider = { name: 'fake', model: 'fake-1', vision: false, callTool: async (_s, _u, tool) => { calls.push(tool.name); return { choice: 'none', confidence: 0.9 }; } };
+    const { suggestion } = await runPipeline({ text: 'Shimano RD-M591 9-speed rear mech' }, getPool(), fake);
+    expect(suggestion.catalogPick).toMatchObject({ by: 'part_number' });
+    expect(suggestion.recommendation).toBe('link_existing');
+    expect(calls).toEqual([]); // decisive without the model: no pick call, no classify, no extract
   });
 });
 
