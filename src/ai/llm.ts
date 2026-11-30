@@ -13,10 +13,17 @@ export interface LlmProvider {
   model: string;
   /** Whether photos are sent to this model. Text-only models get the text alone. */
   vision: boolean;
+  /** How structured answers are requested: tool calling or schema-constrained JSON. */
+  output?: 'tools' | 'json';
   callTool(system: string, user: string, tool: ToolSpec, images?: ImageInput[]): Promise<unknown>;
 }
 
-export type ProviderOptions = { model: string; baseUrl: string; apiKey: string; timeoutMs: number; vision: boolean };
+/**
+ * output (OpenAI-compatible only): 'tools' = function calling; 'json' = schema-constrained JSON
+ * (response_format json_schema). Small local models misuse tools (qwen2.5:7b echoed the input as the
+ * tool's argument on every call); constrained decoding makes them emit the schema instead.
+ */
+export type ProviderOptions = { model: string; baseUrl: string; apiKey: string; timeoutMs: number; vision: boolean; output?: 'tools' | 'json' };
 
 export class LlmError extends Error {
   constructor(message: string, readonly status?: number) { super(message); }
@@ -112,22 +119,39 @@ export const anthropicProvider = (o: ProviderOptions): LlmProvider => ({
 });
 
 /** Any OpenAI-compatible endpoint: OpenAI, Ollama (/v1), LM Studio, vLLM, OpenRouter. */
-export const openaiProvider = (o: ProviderOptions): LlmProvider => ({
-  name: 'openai',
-  model: o.model,
-  vision: o.vision,
-  async callTool(system, user, tool, images = []) {
-    const imgs = o.vision ? images : [];
-    const content = imgs.length
-      ? [{ type: 'text', text: user }, ...imgs.map((i) => ({ type: 'image_url', image_url: { url: `data:${i.mediaType};base64,${i.base64}` } }))]
+/** A model that answers with the input it was given (or a single text field) did not do the task. */
+const assertNotEcho = (out: unknown, user: string) => {
+  if (out && typeof out === 'object' && !Array.isArray(out)) {
+    const vals = Object.values(out as Record<string, unknown>);
+    const keys = Object.keys(out as Record<string, unknown>);
+    const echoed = vals.length === 1 && typeof vals[0] === 'string'
+      && (/^(description|text|input|query|prompt)$/i.test(keys[0]!) || ((vals[0] as string).length >= 20 && user.includes(vals[0] as string)));
+    if (echoed) throw new LlmError(`model echoed the input instead of answering: ${JSON.stringify(out).slice(0, 120)}`);
+  }
+  return out;
+};
+
+/** Any OpenAI-compatible endpoint: OpenAI, Ollama (/v1), LM Studio, vLLM, OpenRouter. */
+export const openaiProvider = (o: ProviderOptions): LlmProvider => {
+  const output = o.output ?? 'tools';
+  const request = async (mode: 'tools' | 'json', system: string, user: string, tool: ToolSpec, imgs: ImageInput[]) => {
+    const text = mode === 'json'
+      ? `Task: ${tool.description}\nAnswer with a single JSON object matching this JSON Schema (no prose):\n${JSON.stringify(tool.schema)}\n\n${user}`
       : user;
+    const content = imgs.length
+      ? [{ type: 'text', text }, ...imgs.map((i) => ({ type: 'image_url', image_url: { url: `data:${i.mediaType};base64,${i.base64}` } }))]
+      : text;
     const reasoning = /^(o\d|gpt-5)/i.test(o.model); // these reject a temperature setting
     const body = await post(`${o.baseUrl.replace(/\/$/, '')}/chat/completions`, { authorization: `Bearer ${o.apiKey}` }, {
       model: o.model,
       ...(reasoning ? {} : { temperature: 0 }),
       messages: [{ role: 'system', content: system }, { role: 'user', content }],
-      tools: [{ type: 'function', function: { name: tool.name, description: tool.description, parameters: tool.schema } }],
-      tool_choice: { type: 'function', function: { name: tool.name } },
+      ...(mode === 'json'
+        ? { response_format: { type: 'json_schema', json_schema: { name: tool.name, schema: tool.schema, strict: false } } }
+        : {
+          tools: [{ type: 'function', function: { name: tool.name, description: tool.description, parameters: tool.schema } }],
+          tool_choice: { type: 'function', function: { name: tool.name } },
+        }),
     }, o.timeoutMs);
     const choice = body.choices?.[0];
     if (choice?.finish_reason === 'length') throw new LlmError('answer truncated (length)');
@@ -140,9 +164,27 @@ export const openaiProvider = (o: ProviderOptions): LlmProvider => ({
       return unwrapToolArgs(parsed, tool.name);
     }
     if (typeof msg?.content === 'string' && msg.content.trim()) return unwrapToolArgs(jsonFromText(msg.content), tool.name);
-    throw new LlmError('no tool call in the answer');
-  },
-});
+    throw new LlmError(mode === 'json' ? 'empty answer' : 'no tool call in the answer');
+  };
+  return {
+    name: 'openai',
+    model: o.model,
+    vision: o.vision,
+    output,
+    async callTool(system, user, tool, images = []) {
+      const imgs = o.vision ? images : [];
+      if (output === 'tools') return assertNotEcho(await request('tools', system, user, tool, imgs), user);
+      try {
+        return assertNotEcho(await request('json', system, user, tool, imgs), user);
+      } catch (e) {
+        // An endpoint without json_schema support (or a schema its grammar can't compile): fall back to tools.
+        const err = e as LlmError;
+        if (!err.status || err.status < 400 || err.status === 401 || err.status === 403 || err.status === 429) throw e;
+        return assertNotEcho(await request('tools', system, user, tool, imgs), user);
+      }
+    },
+  };
+};
 
 /** Model families known to accept images. Anything else is treated as text-only unless AI_VISION=on. */
 const VISION_MODEL = /claude|gpt-4o|gpt-4\.1|gpt-5|vision|[-_.:]vl\b|qwen2\.5vl|qwen2\.5-vl|llava|bakllava|minicpm-v|gemma3|llama3\.2-vision|llama4|moondream|pixtral|mistral-small3\.[12]/i;
@@ -157,7 +199,9 @@ export const getProvider = (): LlmProvider | null => {
   }
   if (a.provider === 'openai') {
     const model = a.model || 'qwen2.5:7b-instruct';
-    return openaiProvider({ model, baseUrl: a.openaiBaseUrl, apiKey: a.openaiKey, timeoutMs: a.timeoutMs, vision: vision('openai', model) });
+    // OpenAI itself handles function calling well; local servers (Ollama, LM Studio, vLLM) get constrained JSON.
+    const output = a.output === 'auto' ? (/api\.openai\.com/.test(a.openaiBaseUrl) ? 'tools' : 'json') : a.output;
+    return openaiProvider({ model, baseUrl: a.openaiBaseUrl, apiKey: a.openaiKey, timeoutMs: a.timeoutMs, vision: vision('openai', model), output });
   }
   return null;
 };
@@ -190,7 +234,7 @@ Rules:
 
 export const classifyTool: ToolSpec = {
   name: 'classify_part',
-  description: 'Identify which kind of bicycle part the description refers to.',
+  description: 'Submit your answer: which kind of bicycle part the description refers to. Fill partType with one of the allowed values; do not repeat the description.',
   schema: {
     type: 'object',
     properties: {
@@ -206,7 +250,7 @@ export const extractTool = (partType: PartType): ToolSpec => {
   delete specSchema.$schema;
   return {
     name: 'record_part',
-    description: `Record the identity and specifications of a ${partType.replace(/_/g, ' ')}. Omit any spec you are not certain about.`,
+    description: `Submit your answer: the identity and specifications of the ${partType.replace(/_/g, ' ')} described. Omit any spec you are not certain about; do not repeat the description.`,
     schema: {
       type: 'object',
       properties: {

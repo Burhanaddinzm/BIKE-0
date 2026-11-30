@@ -153,6 +153,45 @@ describe('local model answer shapes', () => {
   });
 });
 
+// qwen2.5:7b-instruct, second eval run: every classify call came back as {"description": "<the input>"}.
+describe('constrained JSON output for local models', () => {
+  const answer = (o: unknown) => ({ body: { choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(o) } }] } });
+  it('sends response_format json_schema with the schema in the prompt, and no tools', async () => {
+    reply = () => answer({ partType: 'chain', confidence: 0.9 });
+    const out = await openaiProvider(opts({ output: 'json' })).callTool('sys', 'KMC X9 chain', classifyTool);
+    expect(out).toEqual({ partType: 'chain', confidence: 0.9 });
+    const b = seen[0]!.body;
+    expect(b.response_format).toEqual({ type: 'json_schema', json_schema: { name: 'classify_part', schema: classifyTool.schema, strict: false } });
+    expect(b).not.toHaveProperty('tools');
+    expect(b.messages[1].content).toContain('"enum"');
+    expect(b.messages[1].content).toContain('KMC X9 chain');
+  });
+  it('an echoed input is an error, in either mode', async () => {
+    reply = () => fnCall(JSON.stringify({ description: 'SRAM GX Eagle rear derailleur' }));
+    await expect(openaiProvider(opts()).callTool('s', 'SRAM GX Eagle rear derailleur', classifyTool)).rejects.toThrow(/echoed the input/);
+    reply = () => answer({ text: 'whatever' });
+    await expect(openaiProvider(opts({ output: 'json' })).callTool('s', 'u', classifyTool)).rejects.toThrow(/echoed the input/);
+  });
+  it('a short real answer is not mistaken for an echo', async () => {
+    reply = () => answer({ brand: 'Shimano' });
+    expect(await openaiProvider(opts({ output: 'json' })).callTool('s', 'Shimano derailleur', tool)).toEqual({ brand: 'Shimano' });
+  });
+  it('falls back to tools when the endpoint rejects json_schema', async () => {
+    reply = (r) => (r.body.response_format ? { status: 400, body: { error: 'response_format not supported' } } : fnCall('{"partType":"chain","confidence":0.8}'));
+    expect(await openaiProvider(opts({ output: 'json' })).callTool('s', 'u', classifyTool)).toEqual({ partType: 'chain', confidence: 0.8 });
+    expect(seen.map((r) => !!r.body.response_format)).toEqual([true, false]);
+  });
+  it('the pipeline works end to end in json mode', async () => {
+    reply = (r) => r.body.response_format.json_schema.name === 'classify_part'
+      ? answer({ partType: 'tire', confidence: 0.9 })
+      : answer({ brand: 'Kenda', model: 'K-tyre', confidence: 0.8, specs: { bsd: 559, widthMm: 54 } });
+    const { suggestion } = await runPipeline({ text: 'Kenda 26 x 2.10 tire' }, noDbForJson, openaiProvider(opts({ output: 'json' })));
+    expect(suggestion).toMatchObject({ partType: 'tire', brand: 'Kenda', specs: { bsd: 559, widthMm: 54 }, conflicts: [] });
+    expect(suggestion.llm.error).toBeUndefined();
+  });
+});
+const noDbForJson = { query: async () => ({ rows: [] }) } as unknown as Db;
+
 describe('photos', () => {
   it('a text-only model that rejects images gets a text-only retry', async () => {
     reply = (r) => (Array.isArray(r.body.messages[1].content) ? { status: 500, body: { error: 'this model is missing data required for image input' } } : fnCall('{"brand":"Shimano"}'));

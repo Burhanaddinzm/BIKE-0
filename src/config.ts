@@ -17,6 +17,8 @@ export const config = {
     timeoutMs: num(process.env.AI_TIMEOUT_MS, 45_000),
     /** Send photos to the model: auto (by provider/model name), on, off. */
     vision: (process.env.AI_VISION ?? 'auto') as 'auto' | 'on' | 'off',
+    /** OpenAI-compatible output: auto (json on local servers, tools on api.openai.com), json, tools. */
+    output: (process.env.AI_OUTPUT ?? 'auto') as 'auto' | 'json' | 'tools',
     autoAcceptConfidence: num(process.env.AI_AUTO_ACCEPT_CONFIDENCE, 0.95),
   },
   /** ISO 4217 code used when a request doesn't name one. Existing rows keep their own currency. */

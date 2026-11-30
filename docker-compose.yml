@@ -43,6 +43,7 @@ services:
       AI_MAX_IMAGES: ${AI_MAX_IMAGES:-4}
       AI_TIMEOUT_MS: ${AI_TIMEOUT_MS:-45000}
       AI_VISION: ${AI_VISION:-auto}
+      AI_OUTPUT: ${AI_OUTPUT:-auto}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       OPENAI_BASE_URL: ${OPENAI_BASE_URL:-http://host.docker.internal:11434/v1}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-ollama}

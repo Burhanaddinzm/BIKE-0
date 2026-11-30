@@ -89,7 +89,7 @@ const main = async () => {
   const cases = CORPUS.slice(0, limit);
   const modes: Mode[] = provider ? ['parser', 'model', 'pipeline'] : ['parser'];
   if (!provider) console.log('No AI provider configured (AI_PROVIDER=anthropic|openai): scoring the parser only.\n');
-  else console.log(`Provider: ${provider.name} / ${provider.model}, ${cases.length} cases, concurrency ${concurrency}\n`);
+  else console.log(`Provider: ${provider.name} / ${provider.model}${provider.output ? ` (${provider.output} output)` : ''}, vision ${provider.vision ? 'on' : 'off'}, ${cases.length} cases, concurrency ${concurrency}\n`);
 
   const results = await pool(cases, concurrency, async (c) => {
     const reads: Partial<Record<Mode, Read>> = { parser: await readParser(c[0]) };
