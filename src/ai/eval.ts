@@ -5,8 +5,10 @@
  *   pipeline  what the app really does: parser + LLM + grounding, parser wins conflicts
  *
  * Sets:
- *   golden    src/ai/corpus.ts       cases the parser was tuned on (it should be perfect)
- *   hard      src/ai/corpusHard.ts   messy marketplace English the parser was NOT tuned on
+ *   golden    src/ai/corpus.ts         cases the parser was tuned on (it should be perfect)
+ *   hard      src/ai/corpusHard.ts     messy marketplace English; the parser was later tuned on it
+ *   holdout   src/ai/corpusHoldout.ts  frozen before that tuning: the honest measure
+ *   catalog   src/ai/corpusCatalog.ts  link the listing to the right seed catalog part, or to none
  *
  * "Wrong" is the number that matters under a no-return policy: a value that is present and incorrect.
  * Missing values are safe (the item waits for a human); wrong ones sell a part that does not fit.
@@ -20,6 +22,10 @@
 import { writeFileSync } from 'node:fs';
 import { CORPUS, type CorpusCase } from './corpus.js';
 import { HARD_CORPUS } from './corpusHard.js';
+import { HOLDOUT_CORPUS } from './corpusHoldout.js';
+import { CATALOG_CORPUS, type CatalogCase } from './corpusCatalog.js';
+import { SEED_PARTS } from '../seed/catalog.js';
+import { memoryCatalog, type CatalogEntry } from '../services/retrieval.js';
 import { classifyTool, extractTool, getProvider, normalizePartType, SYSTEM_PROMPT, type LlmProvider } from './llm.js';
 import { cleanBrand } from './grounding.js';
 import { fieldsToSpecs, parseListing } from './ruleParser.js';
@@ -43,7 +49,12 @@ const which = arg('set') ?? 'all';
 const jsonOut = arg('json');
 const concurrency = Number(process.env.EVAL_CONCURRENCY ?? 4);
 const noDb = { query: async () => ({ rows: [] }) } as unknown as Db; // catalog lookups return nothing
-const SETS: Record<string, CorpusCase[]> = { golden: CORPUS, hard: HARD_CORPUS };
+const SETS: Record<string, CorpusCase[]> = { golden: CORPUS, hard: HARD_CORPUS, holdout: HOLDOUT_CORPUS };
+// the seed catalog, as a fresh install has it
+const SEED_POOL: CatalogEntry[] = SEED_PARTS.map((p) => ({
+  id: p.key, partType: p.partType, brand: p.brand, model: p.model, modelCode: p.modelCode ?? null, specs: p.specs, specStatus: p.trust ? 'verified' : 'needs_review',
+}));
+const seedCatalog = memoryCatalog(SEED_POOL);
 
 const readParser = async (text: string): Promise<Read> => {
   const t = Date.now();
@@ -69,7 +80,7 @@ const readPipeline = async (p: LlmProvider, text: string): Promise<Read> => {
   const t = Date.now();
   const parserType = parseListing(text).partType?.value ?? null;
   try {
-    const { suggestion: s } = await runPipeline({ text }, noDb, p);
+    const { suggestion: s } = await runPipeline({ text }, noDb, p, [], seedCatalog);
     const final = flatten(s.specs);
     const modelOnly = Object.fromEntries(Object.entries(final).filter(([k]) => s.evidence[k]?.startsWith('llm')));
     return {
@@ -178,6 +189,50 @@ const runSet = async (name: string, cases: CorpusCase[], provider: LlmProvider |
   return results;
 };
 
+/** Catalog linking: did the pipeline pick the right catalog part, a wrong one, or none? With and without the model. */
+const runCatalogSet = async (cases: CatalogCase[], provider: LlmProvider | null) => {
+  const modes: [string, LlmProvider | null][] = provider ? [['no model', null], ['pipeline', provider]] : [['no model', null]];
+  process.stdout.write(`catalog (${cases.length} cases) `);
+  const results = await pool(cases, concurrency, async ([text, expected]) => {
+    const out: Record<string, { pick: string | null; by: string | null; offered: boolean; ms: number; error?: string }> = {};
+    for (const [name, p] of modes) {
+      const t = Date.now();
+      try {
+        const { suggestion: s } = await runPipeline({ text }, noDb, p, [], seedCatalog);
+        out[name] = { pick: s.catalogPick?.id ?? null, by: s.catalogPick?.by ?? null, offered: !!expected && s.catalogMatches.some((m) => m.id === expected), ms: Date.now() - t, error: s.llm.error };
+      } catch (e) { out[name] = { pick: null, by: null, offered: false, ms: Date.now() - t, error: (e as Error).message }; }
+    }
+    process.stdout.write('.');
+    return { text, expected, out };
+  });
+  console.log('\n\n[catalog]');
+  console.log('mode       right links   WRONG links   missed   offered (in top 5)   picks by model   avg ms');
+  for (const [name] of modes) {
+    const r = results.map((x) => ({ ...x.out[name]!, expected: x.expected }));
+    const right = r.filter((x) => x.pick !== null && x.pick === x.expected).length;
+    const wrong = r.filter((x) => x.pick !== null && x.pick !== x.expected).length;
+    const missed = r.filter((x) => x.expected !== null && x.pick === null).length;
+    const linkable = r.filter((x) => x.expected !== null).length;
+    const offered = r.filter((x) => x.offered).length;
+    const byModel = r.filter((x) => x.by === 'model').length;
+    const ms = Math.round(r.reduce((a, x) => a + x.ms, 0) / r.length);
+    console.log(`${name.padEnd(10)} ${`${right}/${linkable}`.padStart(11)}   ${String(wrong).padStart(11)}   ${String(missed).padStart(6)}   ${`${offered}/${linkable}`.padStart(18)}   ${String(byModel).padStart(14)}   ${String(ms).padStart(6)}`);
+  }
+  console.log('\nWrong links and misses:');
+  let any = false;
+  for (const x of results) for (const [name] of modes) {
+    const o = x.out[name]!;
+    if (o.pick !== x.expected || o.error) {
+      any = true;
+      const what = o.pick === null ? `missed (want ${x.expected})` : `WRONG link ${o.pick} by ${o.by}${x.expected ? ` (want ${x.expected})` : ' (not in catalog)'}`;
+      console.log(`  [${name}] ${x.text}\n      ${o.pick === x.expected ? '' : what}${o.error ? ` error: ${o.error.slice(0, 120)}` : ''}`);
+    }
+  }
+  if (!any) console.log('  none');
+  console.log('');
+  return results;
+};
+
 const main = async () => {
   const provider = getProvider();
   if (!provider) console.log('No AI provider configured (AI_PROVIDER=anthropic|openai): scoring the parser only.\n');
@@ -187,6 +242,7 @@ const main = async () => {
     if (which !== 'all' && which !== name) continue;
     out[name] = await runSet(name, cases.slice(0, limit), provider);
   }
+  if (which === 'all' || which === 'catalog') out.catalog = await runCatalogSet(CATALOG_CORPUS.slice(0, limit), provider);
   if (jsonOut) { writeFileSync(jsonOut, JSON.stringify({ provider: provider && { name: provider.name, model: provider.model, output: provider.output }, ...out }, null, 2)); console.log(`Details: ${jsonOut}`); }
 };
 

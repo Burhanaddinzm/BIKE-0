@@ -50,4 +50,5 @@ export const HARD_CORPUS: CorpusCase[] = [
   // not catalogued parts: a type here is wrong
   ['inner tube 26 presta', null, {}],
   ['shock pump', null, {}],
+  ['tyre levers set of 3', null, {}], // from the holdout, where the parser read it as a tyre
 ];

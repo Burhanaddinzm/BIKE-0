@@ -39,6 +39,16 @@ describe('catalog retrieval', () => {
     expect(rank('sram rear derailleur 9 speed').every((c) => c.brand === 'SRAM' || c.brand === 'Generic')).toBe(true);
     expect(rank('shimano 9 speed chain').map((c) => c.id)).not.toContain('chain_hg40');       // 6/7/8-speed chain
   });
+  it('a full part number beats a shared segment', () => {
+    const r = rank('altus sl-m315-8r shifter');
+    expect(r[0]).toMatchObject({ id: 'sl_m315_8r', strong: true });
+    expect(r.filter((c) => c.strong).map((c) => c.id)).toEqual(['sl_m315_8r']); // not the -2L / -3L left shifters
+  });
+  it('a model number inside the name is a candidate, not a decision', () => {
+    const r = rank('triban rc120 frame');
+    expect(r[0]).toMatchObject({ id: 'frame_rc120', strong: false });
+    expect(r[0]!.reasons).toContain('model number rc120');
+  });
   it('a similar part number is not the part number', () => {
     expect(rank('tektro hd-m285 brake').some((c) => c.id === 'brake_m275' && c.strong)).toBe(false);
     expect(rank('shimano deore xt rd-m771 rear derailleur').some((c) => c.strong)).toBe(false);

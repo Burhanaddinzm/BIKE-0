@@ -6,6 +6,7 @@ import type { CorpusCase } from './corpus.js';
  * honest measure for parser, model and pipeline alike. Add cases freely; never tune the parser
  * against a failing holdout case: move it to the hard set first.
  */
+// moved to the hard set after failing here: 'tyre levers set of 3' (read as a tyre)
 export const HOLDOUT_CORPUS: CorpusCase[] = [
   ['shimano alivio rear derailer 9 speed', 'rear_derailleur', { speeds: [9] }, { brand: 'Shimano' }],
   ['microshift 8sp rear mech long cage', 'rear_derailleur', { speeds: [8] }, { brand: 'microSHIFT' }],
@@ -41,6 +42,5 @@ export const HOLDOUT_CORPUS: CorpusCase[] = [
   ['bafang 48v 750w mid motor', 'drive_unit', { system: 'BAFANG', voltage: 48, powerW: 750 }, { brand: 'Bafang' }],
   ['headset 1 1/8 threadless zs44', 'headset', {}],
   ['bike lock with cable', null, {}],
-  ['tyre levers set of 3', null, {}],
   ['chain tool and quick link', null, {}],
 ];

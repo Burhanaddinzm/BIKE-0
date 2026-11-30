@@ -18,7 +18,7 @@ import type { PartType, Specs } from '../domain/partTypes.js';
 export type CatalogEntry = {
   id: string; partType: PartType; brand: string; model: string; modelCode: string | null; specs: Specs; specStatus: string;
 };
-export type Candidate = CatalogEntry & { score: number; strong: boolean; reasons: string[] };
+export type Candidate = CatalogEntry & { score: number; strong: boolean; reasons: string[]; fullCode?: boolean };
 /** Returns the pool to rank: every part of the type when it is known, otherwise the nearest by name. */
 export type CatalogSource = (q: { text: string; partType: PartType | null }) => Promise<CatalogEntry[]>;
 
@@ -91,6 +91,9 @@ export const rankCatalog = (q: { text: string; parsed: ParseResult; partType: Pa
     const coreHit = !!segment;
     if (code) reasons.push(`part number ${e.modelCode}`);
     else if (segment) reasons.push(`part number ${segment}`);
+    // a model number inside the name: "rc120" for "Triban RC 120"
+    const nameNumber = !code && !segment ? [...qTokens].find((t) => t.length >= 4 && /\d/.test(t) && /[a-z]/.test(t) && squash(e.model).includes(t)) : undefined;
+    if (nameNumber) reasons.push(`model number ${nameNumber}`);
 
     const brandHit = !generic && (text.includes(e.brand.toLowerCase()) || parsedBrand === e.brand.toLowerCase());
     if (brandHit) reasons.push(`brand ${e.brand}`);
@@ -107,13 +110,15 @@ export const rankCatalog = (q: { text: string; parsed: ParseResult; partType: Pa
     const specScore = dist.length ? covered.length / dist.length : 0;
     if (agreed.length) reasons.push(`specs agree: ${agreed.join(', ')}`);
 
-    const score = Math.min(1, (code ? 0.6 : coreHit ? 0.45 : 0) + (brandHit ? 0.15 : 0) + 0.3 * tokenRatio + (generic ? 0.6 : 0.3) * specScore);
+    const score = Math.min(1, (code ? 0.6 : coreHit ? 0.45 : nameNumber ? 0.3 : 0) + (brandHit ? 0.15 : 0) + 0.3 * tokenRatio + (generic ? 0.6 : 0.3) * specScore);
     // strong = enough evidence to propose linking without a choice: a part number, or every spec that tells it
     // apart from its siblings. Brand + model words ("Shimano Deore") is a candidate, not strong: one series has
     // several variants (cage length, speeds) that a name does not separate.
     const strong = code || coreHit || (dist.length > 0 && covered.length === dist.length && (generic || brandHit));
-    if (score >= 0.25) out.push({ ...e, score: Math.round(score * 100) / 100, strong, reasons });
+    if (score >= 0.25) out.push({ ...e, score: Math.round(score * 100) / 100, strong, reasons, fullCode: code });
   }
+  // A full part number beats a shared segment: "SL-M315-8R" is not also "SL-M315-2L" because both contain M315.
+  if (out.some((c) => c.fullCode)) for (const c of out) if (!c.fullCode && c.reasons.some((r) => r.startsWith('part number'))) c.strong = false;
   return out.sort((a, b) => Number(b.strong) - Number(a.strong) || b.score - a.score).slice(0, limit);
 };
 

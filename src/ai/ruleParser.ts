@@ -50,7 +50,7 @@ const TYPE_KEYWORDS: [RegExp, PartType][] = [
   [/\bchain\b(?!\s?(rings?|guard|stay|line|tool|checker|keeper|catcher|device))/i, 'chain'],
   [/\b(shifters?|trigger|grip ?shift|thumb ?shifter|shift lever)\b/i, 'shifter'],
   [/\b(v-?brakes?|calipers?|cantilevers?|disc brakes?|brake set|brake caliper|rim brakes?)\b/i, 'brake'],
-  [/\b(tyres?|tires?)\b/i, 'tire'],
+  [/\b(tyres?|tires?)\b(?!\s?(levers?|pumps?|boots?|patch(es)?|sealant|plugs?|inserts?|pressure))/i, 'tire'],
   [/\b(wheel|wheelset|rim)\b(?!\s?(brakes?|tape|strip|magnet|reflector))/i, 'wheel'],
   [/\bfork\b/i, 'fork'],
   [/\bshock\b(?!\s?(fork|pump))/i, 'rear_shock'],
