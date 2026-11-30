@@ -6,7 +6,7 @@
  *
  * Sets:
  *   golden    src/ai/corpus.ts       cases the parser was tuned on (it should be perfect)
- *   hard      src/ai/corpusHard.ts   Polish and messy listings the parser was NOT tuned on
+ *   hard      src/ai/corpusHard.ts   messy marketplace English the parser was NOT tuned on
  *
  * "Wrong" is the number that matters under a no-return policy: a value that is present and incorrect.
  * Missing values are safe (the item waits for a human); wrong ones sell a part that does not fit.

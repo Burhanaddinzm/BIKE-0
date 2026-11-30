@@ -25,7 +25,7 @@ describe('parser golden corpus', () => {
 });
 
 // The hard set measures the model; the parser may miss there, but it must never be wrong.
-describe('parser on the hard corpus (Polish and messy listings)', () => {
+describe('parser on the hard corpus (messy marketplace English)', () => {
   it.each(HARD_CORPUS)('%s', (text, type, fields, opts = {}) => {
     if (type) expect(validateSpecs(type, fields), 'expected values must be schema-valid').toMatchObject({ ok: true });
     const r = parseListing(text);

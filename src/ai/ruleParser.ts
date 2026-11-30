@@ -40,14 +40,14 @@ const TYPE_KEYWORDS: [RegExp, PartType][] = [
   [/\b(sti|brifters?|dual[- ]control|shift(?:er)?[\/ -]brake lever|ergopower|double ?tap)\b/i, 'integrated_lever'],
   [/\brear (derailleur|mech)\b|\brd\b/i, 'rear_derailleur'],
   [/\bfront (derailleur|mech)\b|\bfd\b/i, 'front_derailleur'],
-  [/\b(?:(?:v-?|disc |hydraulic |mechanical )?brake levers?|klamk[aię]\w*)\b/i, 'brake_lever'], // klamka (pl) = lever
+  [/\b(?:(?:v-?|disc |hydraulic |mechanical )?brake levers?)\b/i, 'brake_lever'],
   [/\b(disc brake rotors?|disc rotors?|rotors?|brake discs?)\b/i, 'rotor'],
   [/\b(bottom bracket|bb cups?|cartridge bb)\b/i, 'bottom_bracket'],
   [/\b(cranks?(set)?|chainset)\b/i, 'crankset'],
   [/\b(cassette|freewheel|sprockets?)\b/i, 'cassette'],
   [/\bchain\b(?!\s?(rings?|guard|stay|line|tool|checker|keeper|catcher|device))/i, 'chain'],
   [/\b(shifters?|trigger|grip ?shift|thumb ?shifter|shift lever)\b/i, 'shifter'],
-  [/\b(v-?brakes?|calipers?|cantilevers?|disc brakes?|brake set|brake caliper)\b/i, 'brake'],
+  [/\b(v-?brakes?|calipers?|cantilevers?|disc brakes?|brake set|brake caliper|rim brakes?)\b/i, 'brake'],
   [/\b(tyres?|tires?)\b/i, 'tire'],
   [/\b(wheel|wheelset|rim)\b(?!\s?(brakes?|tape|strip|magnet|reflector))/i, 'wheel'],
   [/\bfork\b/i, 'fork'],
@@ -393,12 +393,14 @@ export const parseListing = (raw: string): ParseResult => {
 
   // brakes
   if (type === 'brake') {
-    if (/\bhydraulic\b/i.test(text)) add('brakeType', 'disc_hydraulic', 0.9, 'hydraulic');
-    else if (/\bmechanical\b.*\bdisc|\bdisc\b.*\bmechanical|\bcable disc/i.test(text)) add('brakeType', 'disc_mechanical', 0.85, 'mechanical disc');
+    // A disc caliper is not a rim caliper, and a hydraulic rim brake (Magura HS) is not a disc brake.
+    const disc = /\bdisc\b|\bpost[- ]mount|\bflat[- ]mount|\bIS[- ]mount/i.test(text);
+    if (/\bhydraulic\b/i.test(text) && !/\brim\b/i.test(text)) add('brakeType', 'disc_hydraulic', 0.9, 'hydraulic');
+    else if (/\b(mechanical|mech)\b.*\bdisc|\bdisc\b.*\b(mechanical|mech)\b|\bcable disc/i.test(text)) add('brakeType', 'disc_mechanical', 0.85, 'mechanical disc');
     else if (/\bv-?brake/i.test(text)) { add('brakeType', 'v_brake', 0.9, 'v-brake'); add('pull', 'long', 0.85, 'v-brake = long pull'); }
     else if (/\bmini\s?v/i.test(text)) { add('brakeType', 'mini_v', 0.9, 'mini v'); add('pull', 'short', 0.8, 'mini-V = short pull'); }
     else if (/\bcantilever/i.test(text)) { add('brakeType', 'cantilever', 0.9, 'cantilever'); add('pull', 'short', 0.8, 'cantilever = short pull'); }
-    else if (/\bcaliper/i.test(text)) { add('brakeType', 'rim_caliper', 0.8, 'caliper'); add('pull', 'short', 0.8, 'road caliper = short pull'); }
+    else if (/\bcaliper/i.test(text) && !disc) { add('brakeType', 'rim_caliper', 0.8, 'caliper'); add('pull', 'short', 0.8, 'road caliper = short pull'); }
     if (/\bpost[- ]mount/i.test(text)) add('caliperMount', 'post', 0.85, 'post mount');
     if (/\bflat[- ]mount/i.test(text)) add('caliperMount', 'flat', 0.85, 'flat mount');
     if (/\bmineral\b/i.test(text)) add('fluid', 'mineral', 0.9, 'mineral');

@@ -28,6 +28,8 @@ export const CORPUS: CorpusCase[] = [
   ['160mm rotor for disc brake, centerlock', 'rotor', { diameterMm: 160, mount: 'centerlock' }],
   ['Shimano MT200 hydraulic disc brake set mineral', 'brake', { brakeType: 'disc_hydraulic', fluid: 'mineral' }],
   ['Tektro rim brake caliper long reach', 'brake', { brakeType: 'rim_caliper' }],
+  ['Disc caliper, post mount, cable', 'brake', { caliperMount: 'post' }, { absent: ['brakeType'] }], // not a rim caliper; cable alone does not say mechanical disc
+  ['Magura HS33 hydraulic rim brake', 'brake', {}, { absent: ['brakeType'] }],
   ['V-brake levers alloy pair', 'brake_lever', {}],
   ['Avid BB7 V-brake, front', 'brake', { brakeType: 'v_brake', pull: 'long' }],
   // wheels and tyres

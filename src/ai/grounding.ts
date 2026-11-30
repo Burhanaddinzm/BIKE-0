@@ -16,16 +16,14 @@ import type { Specs } from '../domain/partTypes.js';
 const PLACEHOLDER_BRAND = /^(unbranded|no[- ]?brand|generic|unknown|n\/?a|none|null|oem|other|various|-+)$/i;
 
 /**
- * Words that support a setting without naming it in English: Polish marketplace vocabulary and terms that
- * imply a value with certainty (a V-brake is long pull, a Nexus hub is internally geared). They only let a
- * model value through; they never create one.
+ * Words that support a setting without naming it: trade terms and abbreviations that imply a value with
+ * certainty (a V-brake is long pull, a Nexus hub is internally geared, RH is the rear shifter). They only
+ * let a model value through; they never create one.
  */
 const IMPLIED_WORDS: [RegExp, string[]][] = [
-  [/torped/i, ['coaster', 'brake']], [/tarczow/i, ['disc']], [/mechaniczn/i, ['mechanical']], [/hydrauliczn/i, ['hydraulic']],
-  [/przedni|przód|przod/i, ['front']], [/tyln|tył\b|tyl\b/i, ['rear']], [/\bpraw[aey]\b/i, ['rear', 'right']], [/\blew[aey]\b/i, ['front', 'left']],
-  [/obejm/i, ['clamp']], [/amortyz/i, ['suspension']], [/sztywn/i, ['rigid']], [/szosow/i, ['road']],
-  [/stalow/i, ['steel']], [/aluminiow/i, ['aluminium', 'aluminum', 'alloy']], [/regulowan/i, ['dropper']],
-  [/\bv-?brake/i, ['long', 'rim']], [/\b(nexus|alfine|sturmey|rohloff|sram i-?motion)\b/i, ['internal']],
+  [/\bback\b/i, ['rear']], [/\b(rh|right[- ]hand)\b/i, ['rear', 'right']], [/\b(lh|left[- ]hand)\b/i, ['front', 'left']],
+  [/\bband\b/i, ['clamp']], [/\bhard ?tail\b|\brigid\b/i, ['none']], [/\badjustable[- ]height\b/i, ['dropper']],
+  [/\bv[- ]?brake/i, ['long', 'rim']], [/\b(nexus|alfine|sturmey|rohloff)\b/i, ['internal']],
 ];
 
 const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
