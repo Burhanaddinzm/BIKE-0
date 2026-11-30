@@ -1,18 +1,25 @@
 /**
- * Does the AI actually help? Scores three ways of reading the golden corpus (src/ai/corpus.ts):
+ * Does the AI actually help? Scores three ways of reading two test sets:
  *   parser    the deterministic rule parser alone (free, offline)
- *   model     the configured LLM alone, no parser hints
- *   pipeline  what the app really does: parser + LLM, parser wins conflicts
+ *   model     the configured LLM alone, no parser hints, no grounding
+ *   pipeline  what the app really does: parser + LLM + grounding, parser wins conflicts
+ *
+ * Sets:
+ *   golden    src/ai/corpus.ts       cases the parser was tuned on (it should be perfect)
+ *   hard      src/ai/corpusHard.ts   Polish and messy listings the parser was NOT tuned on
  *
  * "Wrong" is the number that matters under a no-return policy: a value that is present and incorrect.
  * Missing values are safe (the item waits for a human); wrong ones sell a part that does not fit.
+ * "Model contribution" shows what the model added in the pipeline that the parser did not have:
+ * that, and only that, is what the model is worth.
  *
  *   AI_PROVIDER=anthropic ANTHROPIC_API_KEY=… npm run ai:eval
- *   AI_PROVIDER=openai AI_MODEL=qwen2.5:7b-instruct npm run ai:eval -- --limit 20
- *   npm run ai:eval -- --json eval.json
+ *   AI_PROVIDER=openai AI_MODEL=qwen2.5:7b-instruct npm run ai:eval -- --set hard
+ *   npm run ai:eval -- --limit 10 --json eval.json
  */
 import { writeFileSync } from 'node:fs';
 import { CORPUS, type CorpusCase } from './corpus.js';
+import { HARD_CORPUS } from './corpusHard.js';
 import { classifyTool, extractTool, getProvider, normalizePartType, SYSTEM_PROMPT, type LlmProvider } from './llm.js';
 import { cleanBrand } from './grounding.js';
 import { fieldsToSpecs, parseListing } from './ruleParser.js';
@@ -21,15 +28,22 @@ import type { PartType, Specs } from '../domain/partTypes.js';
 import type { Db } from '../db/pool.js';
 
 type Mode = 'parser' | 'model' | 'pipeline';
-type Read = { partType: PartType | null; specs: Specs; brand: string | null; ms: number; error?: string };
+type Read = {
+  partType: PartType | null; specs: Specs; brand: string | null; ms: number; error?: string;
+  /** pipeline only: where the type came from, and the fields only the model supplied */
+  typeFrom?: 'parser' | 'model' | 'none'; modelOnly?: Record<string, unknown>;
+};
 type Score = { typeOk: boolean; hit: number; miss: number; wrong: string[]; forbidden: string[]; brandWrong: boolean };
+type Contribution = { type?: 'right' | 'wrong'; right: string[]; wrong: string[]; unchecked: string[] };
 
 const args = process.argv.slice(2);
 const arg = (name: string) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : undefined; };
-const limit = Number(arg('limit') ?? CORPUS.length);
+const limit = Number(arg('limit') ?? Infinity);
+const which = arg('set') ?? 'all';
 const jsonOut = arg('json');
 const concurrency = Number(process.env.EVAL_CONCURRENCY ?? 4);
 const noDb = { query: async () => ({ rows: [] }) } as unknown as Db; // catalog lookups return nothing
+const SETS: Record<string, CorpusCase[]> = { golden: CORPUS, hard: HARD_CORPUS };
 
 const readParser = async (text: string): Promise<Read> => {
   const t = Date.now();
@@ -53,11 +67,17 @@ const readModel = async (p: LlmProvider, text: string): Promise<Read> => {
 
 const readPipeline = async (p: LlmProvider, text: string): Promise<Read> => {
   const t = Date.now();
+  const parserType = parseListing(text).partType?.value ?? null;
   try {
     const { suggestion: s } = await runPipeline({ text }, noDb, p);
-    return { partType: s.partType, specs: s.specs, brand: s.brand, ms: Date.now() - t, error: s.llm.error };
+    const final = flatten(s.specs);
+    const modelOnly = Object.fromEntries(Object.entries(final).filter(([k]) => s.evidence[k]?.startsWith('llm')));
+    return {
+      partType: s.partType, specs: s.specs, brand: s.brand, ms: Date.now() - t, error: s.llm.error,
+      typeFrom: !s.partType ? 'none' : parserType === s.partType ? 'parser' : 'model', modelOnly,
+    };
   } catch (err) {
-    return { partType: null, specs: {}, brand: null, ms: Date.now() - t, error: (err as Error).message };
+    return { partType: null, specs: {}, brand: null, ms: Date.now() - t, error: (err as Error).message, typeFrom: 'none', modelOnly: {} };
   }
 };
 
@@ -75,6 +95,18 @@ const score = ([, type, fields, opts = {}]: CorpusCase, r: Read): Score => {
   return s;
 };
 
+const contribution = ([, type, fields]: CorpusCase, r: Read): Contribution => {
+  const want = flatten(fields);
+  const c: Contribution = { right: [], wrong: [], unchecked: [] };
+  if (r.typeFrom === 'model') c.type = r.partType === type ? 'right' : 'wrong'; // a type for a non-part (inner tube) is wrong
+  for (const [k, v] of Object.entries(r.modelOnly ?? {})) {
+    const label = `${k}=${JSON.stringify(v)}`;
+    if (!(k in want) || r.partType !== type) (r.partType === type ? c.unchecked : c.wrong).push(label);
+    else (norm(want[k]) === norm(v) ? c.right : c.wrong).push(norm(want[k]) === norm(v) ? label : `${label} (want ${JSON.stringify(want[k])})`);
+  }
+  return c;
+};
+
 const pool = async <T, R>(items: T[], n: number, fn: (x: T, i: number) => Promise<R>): Promise<R[]> => {
   const out: R[] = new Array(items.length);
   let next = 0;
@@ -84,13 +116,11 @@ const pool = async <T, R>(items: T[], n: number, fn: (x: T, i: number) => Promis
   return out;
 };
 
-const main = async () => {
-  const provider = getProvider();
-  const cases = CORPUS.slice(0, limit);
-  const modes: Mode[] = provider ? ['parser', 'model', 'pipeline'] : ['parser'];
-  if (!provider) console.log('No AI provider configured (AI_PROVIDER=anthropic|openai): scoring the parser only.\n');
-  else console.log(`Provider: ${provider.name} / ${provider.model}${provider.output ? ` (${provider.output} output)` : ''}, vision ${provider.vision ? 'on' : 'off'}, ${cases.length} cases, concurrency ${concurrency}\n`);
+const pct = (a: number, b: number) => (b ? `${Math.round((100 * a) / b)}%` : '-');
 
+const runSet = async (name: string, cases: CorpusCase[], provider: LlmProvider | null) => {
+  const modes: Mode[] = provider ? ['parser', 'model', 'pipeline'] : ['parser'];
+  process.stdout.write(`${name} (${cases.length} cases) `);
   const results = await pool(cases, concurrency, async (c) => {
     const reads: Partial<Record<Mode, Read>> = { parser: await readParser(c[0]) };
     if (provider) {
@@ -99,12 +129,12 @@ const main = async () => {
     }
     const scores = Object.fromEntries(Object.entries(reads).map(([m, r]) => [m, score(c, r!)])) as Record<Mode, Score>;
     process.stdout.write('.');
-    return { text: c[0], expectedType: c[1], reads, scores };
+    return { text: c[0], expectedType: c[1], reads, scores, contribution: provider ? contribution(c, reads.pipeline!) : undefined };
   });
   console.log('\n');
 
   const typed = results.filter((r) => r.expectedType !== null);
-  const pct = (a: number, b: number) => (b ? `${Math.round((100 * a) / b)}%` : '-');
+  console.log(`[${name}]`);
   console.log('mode       type ok   fields found   WRONG values   forbidden   brand wrong   errors   avg ms');
   for (const m of modes) {
     const s = results.map((r) => r.scores[m]);
@@ -115,20 +145,49 @@ const main = async () => {
     console.log(`${m.padEnd(10)} ${pct(typed.filter((r) => r.scores[m].typeOk).length, typed.length).padStart(7)}   ${pct(hit, hit + miss + wrong).padStart(12)}   ${String(wrong).padStart(12)}   ${String(forb).padStart(9)}   ${String(s.filter((x) => x.brandWrong).length).padStart(11)}   ${String(errors).padStart(6)}   ${String(ms).padStart(6)}`);
   }
 
+  if (provider) {
+    const cs = results.map((r) => r.contribution!);
+    const n = (f: (c: Contribution) => number) => cs.reduce((a, c) => a + f(c), 0);
+    console.log(`\nModel contribution in the pipeline (what the parser did not have):`);
+    console.log(`  part types supplied:  ${n((c) => +(c.type === 'right'))} right, ${n((c) => +(c.type === 'wrong'))} wrong`);
+    console.log(`  fields supplied:      ${n((c) => c.right.length)} right, ${n((c) => c.wrong.length)} WRONG, ${n((c) => c.unchecked.length)} unchecked (not in the test, review them below)`);
+    for (const r of results) {
+      const c = r.contribution!;
+      const lines = [
+        ...(c.type ? [`type ${r.reads.pipeline!.partType}${c.type === 'wrong' ? ` WRONG (want ${r.expectedType ?? 'not a catalogued part'})` : ''}`] : []),
+        ...c.wrong.map((x) => `WRONG ${x}`), ...c.unchecked.map((x) => `unchecked ${x}`),
+      ];
+      if (lines.length) console.log(`  ${r.text}\n      ${lines.join('\n      ')}`);
+    }
+  }
+
   console.log('\nWrong values and wrong types (each is a potential bad sale if a reviewer misses it):');
   let any = false;
   for (const r of results) for (const m of modes) {
     const s = r.scores[m], rd = r.reads[m]!;
     const issues = [
-      ...(r.expectedType !== null && !s.typeOk ? [`type ${rd.partType ?? 'none'} (want ${r.expectedType})`] : []),
+      ...(r.expectedType !== null && rd.partType !== null && !s.typeOk ? [`type ${rd.partType} (want ${r.expectedType})`] : []),
+      ...(r.expectedType === null && rd.partType !== null ? [`type ${rd.partType} (not a catalogued part)`] : []),
       ...s.wrong, ...s.forbidden.map((f) => `${f} should not be read`), ...(s.brandWrong ? [`brand ${rd.brand}`] : []),
-      ...(rd.error ? [`error: ${rd.error.slice(0, 120)}`] : []),
+      ...(rd.error ? [`error: ${rd.error.slice(0, 140)}`] : []),
     ];
     if (issues.length) { any = true; console.log(`  [${m}] ${r.text}\n      ${issues.join('\n      ')}`); }
   }
   if (!any) console.log('  none');
+  console.log('');
+  return results;
+};
 
-  if (jsonOut) { writeFileSync(jsonOut, JSON.stringify({ provider: provider && { name: provider.name, model: provider.model }, results }, null, 2)); console.log(`\nDetails: ${jsonOut}`); }
+const main = async () => {
+  const provider = getProvider();
+  if (!provider) console.log('No AI provider configured (AI_PROVIDER=anthropic|openai): scoring the parser only.\n');
+  else console.log(`Provider: ${provider.name} / ${provider.model}${provider.output ? ` (${provider.output} output)` : ''}, vision ${provider.vision ? 'on' : 'off'}, concurrency ${concurrency}\n`);
+  const out: Record<string, unknown> = {};
+  for (const [name, cases] of Object.entries(SETS)) {
+    if (which !== 'all' && which !== name) continue;
+    out[name] = await runSet(name, cases.slice(0, limit), provider);
+  }
+  if (jsonOut) { writeFileSync(jsonOut, JSON.stringify({ provider: provider && { name: provider.name, model: provider.model, output: provider.output }, ...out }, null, 2)); console.log(`Details: ${jsonOut}`); }
 };
 
 main().catch((e) => { console.error(e); process.exit(1); });

@@ -42,4 +42,10 @@ describe('grounding model answers', () => {
     expect(groundSpecs({ chainrings: [22, 32, 44] }, ctx('42/32/22 crankset')).specs).toEqual({});
     expect(groundSpecs({ rearAxle: { kind: 'thru', olnMm: 142, diameterMm: 12 } }, ctx('thru axle 12x142')).specs).toEqual({ rearAxle: { kind: 'thru', olnMm: 142, diameterMm: 12 } });
   });
+  it('Polish wording and implied terms can support a setting', () => {
+    const r = groundSpecs({ position: 'rear', hubGearing: 'internal', coasterBrake: true }, ctx('Koło tylne 28" piasta Nexus 3 z torpedo'));
+    expect(r.specs).toEqual({ position: 'rear', hubGearing: 'internal', coasterBrake: true });
+    expect(groundSpecs({ pull: 'long' }, ctx('Klamki hamulcowe do v-brake, para')).specs).toEqual({ pull: 'long' });
+    expect(groundSpecs({ position: 'front' }, ctx('Koło tylne 28"')).specs).toEqual({}); // and they do not support the opposite
+  });
 });

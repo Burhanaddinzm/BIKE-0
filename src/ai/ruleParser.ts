@@ -40,7 +40,7 @@ const TYPE_KEYWORDS: [RegExp, PartType][] = [
   [/\b(sti|brifters?|dual[- ]control|shift(?:er)?[\/ -]brake lever|ergopower|double ?tap)\b/i, 'integrated_lever'],
   [/\brear (derailleur|mech)\b|\brd\b/i, 'rear_derailleur'],
   [/\bfront (derailleur|mech)\b|\bfd\b/i, 'front_derailleur'],
-  [/\b(?:(?:v-?|disc |hydraulic |mechanical )?brake levers?)\b/i, 'brake_lever'],
+  [/\b(?:(?:v-?|disc |hydraulic |mechanical )?brake levers?|klamk[aię]\w*)\b/i, 'brake_lever'], // klamka (pl) = lever
   [/\b(disc brake rotors?|disc rotors?|rotors?|brake discs?)\b/i, 'rotor'],
   [/\b(bottom bracket|bb cups?|cartridge bb)\b/i, 'bottom_bracket'],
   [/\b(cranks?(set)?|chainset)\b/i, 'crankset'],
