@@ -2,7 +2,8 @@ import { Fragment, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, label } from '../lib/api';
 import { useRegistry } from '../lib/context';
-import { Action, Checks, ErrorBox, Field, JsonEditor, Page, Panel, SpecTable, StatusPill } from '../components/ui';
+import { Action, Checks, ErrorBox, Field, JsonEditor, Page, Panel } from '../components/ui';
+import { LikelyPart, MatchList, readBy, SpecsColumn } from '../components/suggestion';
 import { CatalogPicker } from './Inventory';
 import { PartTypeSelect } from './Catalog';
 
@@ -70,19 +71,15 @@ export const SuggestionView = ({ s, confidence }: { s: any; confidence: number }
         <dt>Part number</dt><dd>{s.modelCode ?? '—'}</dd>
         <dt>Confidence</dt><dd>{Math.round(confidence * 100)}%</dd>
         <dt>Recommendation</dt><dd>{label(s.recommendation)}</dd>
-        <dt>Read by</dt><dd>{s.llm?.used ? `${s.llm.provider} ${s.llm.model}` : 'Offline parser only'}</dd>
+        <dt>Read by</dt><dd>{readBy(s)}</dd>
+        <LikelyPart s={s} />
       </dl>
-      {s.catalogMatches?.length > 0 && (
-        <>
-          <h3 style={{ marginTop: 14 }}>Catalog matches</h3>
-          <ul className="small">{s.catalogMatches.map((m: any) => <li key={m.id}><Link to={`/catalog/${m.id}`}>{m.brand} {m.model}</Link> <StatusPill s={m.specStatus} /> {m.exactCodeMatch ? 'exact' : 'variant'}</li>)}</ul>
-        </>
-      )}
+      <MatchList s={s} />
+      {s.conflicts?.length > 0 && <p className="small" style={{ color: 'var(--kit-ink)' }}><strong>Parser and AI disagree:</strong> {s.conflicts.map((c: any) => `${c.path} (${JSON.stringify(c.parser)} vs ${JSON.stringify(c.llm)})`).join('; ')}</p>}
       {s.llm?.error && <p className="small" style={{ color: 'var(--no)' }}>AI call failed: {s.llm.error}</p>}
     </div>
     <div>
-      <h3 style={{ marginBottom: 6 }}>Extracted specs</h3>
-      <SpecTable specs={s.specs ?? {}} highlight={s.missingFields ?? []} />
+      <SpecsColumn s={s} />
       {Object.keys(s.evidence ?? {}).length > 0 && (
         <details style={{ marginTop: 8 }}>
           <summary className="small muted">Where each value came from</summary>

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { likelyMatch, LikelyPart, MatchNote, readBy, SpecsColumn } from '../components/suggestion';
 import { api, label, useApi } from '../lib/api';
 import { useToast } from '../lib/context';
 import { Action, Empty, ErrorBox, Field, JsonEditor, Loading, Page, Panel, SpecTable, StatusPill } from '../components/ui';
@@ -22,22 +23,9 @@ export const ReviewQueue = () => {
   );
 };
 
-const flat = (o: any, p = ''): Record<string, string> =>
-  Object.entries(o ?? {}).reduce<Record<string, string>>((a, [k, v]) => (v && typeof v === 'object' && !Array.isArray(v) ? { ...a, ...flat(v, `${p}${k}.`) } : { ...a, [`${p}${k}`]: JSON.stringify(v) }), {});
-
-/** A catalog variant agrees with the extraction when every extracted value is present and equal. */
-const agrees = (extracted: any, catalog: any) => {
-  const e = flat(extracted), c = flat(catalog);
-  const keys = Object.keys(e);
-  return keys.length > 0 && keys.every((k) => c[k] === e[k]);
-};
-
 const RunCard = ({ run, onDone }: { run: any; onDone: () => void }) => {
   const s = run.suggestion;
-  const best = (s.catalogMatches ?? []).find((m: any) => m.exactCodeMatch)
-    ?? (s.catalogPick && (s.catalogMatches ?? []).find((m: any) => m.id === s.catalogPick.id))
-    ?? (s.catalogMatches ?? []).find((m: any) => agrees(s.specs, m.specs));
-  const pickedBy: Record<string, string> = { part_number: 'exact part number', retrieval: 'catalog match', model: `AI pick (${s.llm?.model ?? 'model'})` };
+  const best = likelyMatch(s);
   const toast = useToast();
   const [err, setErr] = useState<unknown>(null);
   const [editing, setEditing] = useState(false);
@@ -61,18 +49,15 @@ const RunCard = ({ run, onDone }: { run: any; onDone: () => void }) => {
             <dt>Brand</dt><dd>{s.brand ?? '—'}</dd>
             <dt>Model</dt><dd>{s.model ?? '—'}</dd>
             <dt>Part number</dt><dd>{s.modelCode ?? '—'}</dd>
-            <dt>Read by</dt><dd>{s.llm?.used ? `${s.llm.provider} ${s.llm.model}${s.llm.images ? ` with ${s.llm.images} photo(s)` : ''}` : 'Offline parser only'}</dd>
-            {s.catalogPick && <><dt>Likely part</dt><dd>{best ? `${best.brand} ${best.model}` : s.catalogPick.id}, {pickedBy[s.catalogPick.by]}, {Math.round(s.catalogPick.confidence * 100)}%</dd></>}
+            <dt>Read by</dt><dd>{readBy(s)}</dd>
+            <LikelyPart s={s} />
             {run.inventoryItemId && <><dt>Item</dt><dd><Link to={`/inventory/${run.inventoryItemId}`}>Open item</Link></dd></>}
           </dl>
           {s.conflicts?.length > 0 && <p className="small" style={{ color: 'var(--kit-ink)' }}><strong>Parser and AI disagree:</strong> {s.conflicts.map((c: any) => `${c.path} (${JSON.stringify(c.parser)} vs ${JSON.stringify(c.llm)})`).join('; ')}</p>}
           {s.llm?.error && <p className="small" style={{ color: 'var(--no)' }}>AI call failed: {s.llm.error}</p>}
           {s.llm?.imagesIgnored && <p className="small">{s.llm.imagesIgnored}</p>}
         </div>
-        <div>
-          <h3 style={{ marginBottom: 6 }}>Extracted specs</h3>
-          <SpecTable specs={s.specs ?? {}} highlight={s.missingFields ?? []} />
-        </div>
+        <SpecsColumn s={s} />
       </div>
       {pending && (
         <div className="stack" style={{ marginTop: 14 }}>
@@ -83,12 +68,7 @@ const RunCard = ({ run, onDone }: { run: any; onDone: () => void }) => {
                 <tr key={m.id}>
                   <td>
                     <Link to={`/catalog/${m.id}`} className="cell-main">{m.brand} {m.model}</Link>
-                    <div className="cell-sub">
-                      {m.modelCode}{m.exactCodeMatch ? ', exact part number' : m.strong ? ', strong match' : ', possible match'}
-                      {s.catalogPick?.id === m.id && <span className="match-note">, {pickedBy[s.catalogPick.by]}</span>}
-                      {!m.exactCodeMatch && m.reasons?.length > 0 && <div>Why: {m.reasons.join('; ')}</div>}
-                      {!m.exactCodeMatch && m.identified === false && m.missing?.length > 0 && <div>The listing does not say: {m.missing.join(', ')}</div>}
-                    </div>
+                    <div className="cell-sub"><MatchNote s={s} m={m} /></div>
                   </td>
                   <td><StatusPill s={m.specStatus} /></td>
                   <td><Action kind={best?.id === m.id ? 'primary' : 'secondary'} onRun={() => accept({ catalogPartId: m.id })}>Link to this part</Action></td>
