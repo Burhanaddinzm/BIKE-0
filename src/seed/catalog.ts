@@ -130,7 +130,7 @@ export const SEED_PARTS: SeedPart[] = [
   { key: 'wh_27_road_r_126', partType: 'wheel', brand: G, model: '27" road rear, freewheel, 126mm', origin: 'aftermarket', trust: true, specs: { position: 'rear', coasterBrake: false, bsd: 630, rimInnerWidthMm: 15, rimType: 'hooked', axle: { kind: 'open', olnMm: 126 }, brakeSurface: 'rim', discMount: 'none', hubGearing: 'derailleur', freehub: 'FREEWHEEL_THREADED' } },
 
   // ── tyres (ETRTO is the identity) ──
-  ...([[50, 559], [54, 559], [56, 622], [38, 622], [28, 622], [25, 622], [32, 630]] as const).map(([w, b]): SeedPart => ({
+  ...([[50, 559], [54, 559], [56, 622], [38, 622], [35, 622], [28, 622], [25, 622], [32, 630]] as const).map(([w, b]): SeedPart => ({
     key: `tire_${w}_${b}`, partType: 'tire', brand: G, model: `Tyre ${w}-${b}`, origin: 'china_generic', trust: true, specs: { bsd: b, widthMm: w, tubeless: false },
   })),
 
@@ -180,8 +180,11 @@ export const SEED_PARTS: SeedPart[] = [
   { key: 'fork_arch_track', partType: 'fork', brand: 'Archetype', model: 'Steel track fork 700c, threadless', trust: false, specs: { steerer: { threaded: false, upperMm: 28.6, crownRaceMm: 30 }, axle: open100, wheelBsds: [622], maxTireWidthMm: 28, brakeMounts: [{ type: 'RIM_CALIPER', requiredReachMm: 50, caliperMount: 'recessed' }], suspension: 'rigid', axleToCrownMm: 370 } },
   // ── issue #7: parts for added retail bikes ──
   // shared
+  { key: 'cs_hg200_1232_8', partType: 'cassette', brand: 'Shimano', model: 'CS-HG200-8 12-32', modelCode: 'CS-HG200-8 12-32', origin: 'oem', trust: true, specs: { speeds: 8, minCog: 12, maxCog: 32, mount: 'HG' } },
   { key: 'wh_29_disc_23_f', partType: 'wheel', brand: G, model: '29" disc front, 6-bolt, QR 100, 23mm inner', origin: 'china_generic', trust: true, specs: { position: 'front', bsd: 622, rimInnerWidthMm: 23, rimType: 'hooked', axle: open100, brakeSurface: 'disc', discMount: 'six_bolt' } },
   { key: 'wh_29_disc_23_r', partType: 'wheel', brand: G, model: '29" disc rear, 6-bolt, HG 8-10, QR 135, 23mm inner', origin: 'china_generic', trust: true, specs: { position: 'rear', coasterBrake: false, bsd: 622, rimInnerWidthMm: 23, rimType: 'hooked', axle: open135, brakeSurface: 'disc', discMount: 'six_bolt', freehub: 'HG_8_10' } },
+  { key: 'wh_700_disc_20_f', partType: 'wheel', brand: G, model: '700c disc front, 6-bolt, QR 100, 20mm inner', origin: 'china_generic', trust: true, specs: { position: 'front', bsd: 622, rimInnerWidthMm: 20, rimType: 'hooked', axle: open100, brakeSurface: 'disc', discMount: 'six_bolt' } },
+  { key: 'wh_700_disc_20_r', partType: 'wheel', brand: G, model: '700c disc rear, 6-bolt, HG 8-10, QR 135, 20mm inner', origin: 'china_generic', trust: true, specs: { position: 'rear', coasterBrake: false, bsd: 622, rimInnerWidthMm: 20, rimType: 'hooked', axle: open135, brakeSurface: 'disc', discMount: 'six_bolt', freehub: 'HG_8_10' } },
   { key: 'bb_ext24_bsa', partType: 'bottom_bracket', brand: G, model: 'External-bearing BB, BSA 68/73, 24mm spindle (verify model)', origin: 'china_generic', trust: false, specs: { shellFamily: 'BSA', shellWidthsMm: [68, 73], crankInterface: 'HOLLOWTECH_II' } },
 
   // Decathlon Rockrider ST 520
@@ -193,6 +196,15 @@ export const SEED_PARTS: SeedPart[] = [
   { key: 'brake_m276', partType: 'brake', brand: 'Tektro', model: 'M276 hydraulic disc caliper, 2-piston', modelCode: 'HD-M276', origin: 'aftermarket', trust: false, specs: { brakeType: 'disc_hydraulic', caliperMount: 'post', fluid: 'mineral', hydraulicSystem: 'tektro', rotorThicknessMm: { min: 1.5, max: 2.0 } } },
   { key: 'lever_m276', partType: 'brake_lever', brand: 'Tektro', model: 'M276 hydraulic lever, adjustable reach', modelCode: 'HD-M276-L', origin: 'aftermarket', trust: false, specs: { brakeActuation: 'hydraulic', fluid: 'mineral', hydraulicSystem: 'tektro', barClampMm: 22.2 } },
 
+  // Trek FX 1 Gen 4 (disc)
+  { key: 'frame_fx1_g4', partType: 'frame', brand: 'Trek', model: 'FX 1 Gen 4 frame (disc, diamond)', trust: false, specs: { rearSuspension: 'none', material: 'aluminium', bbShell: { family: 'BSA', widthMm: 68 }, headTube: { upper: 'EC34', lower: 'EC34' }, seatTubeIdMm: 27.2, rearAxle: open135, wheelBsds: [622], maxTireWidthMm: 40, rearBrakeMounts: [{ type: 'DISC_FLAT', baseRotorMm: 160, maxRotorMm: 160 }], frontDerailleurMount: { type: 'clamp', clampDiameterMm: 34.9 }, fdCablePull: 'bottom', rearDerailleurMount: 'hanger', downtubeShifterBosses: false, downtubeBottleBosses: true, seatpostRouting: ['external'], rearDropout: 'vertical', geometry: { designForkA2CMm: 410 } } },
+  { key: 'fork_fx1_g4', partType: 'fork', brand: 'Trek', model: 'FX 1 Gen 4 steel fork, flat-mount disc, 410mm A2C', trust: false, specs: { steerer: { threaded: false, upperMm: 28.6, crownRaceMm: 30 }, axle: open100, wheelBsds: [622], maxTireWidthMm: 40, brakeMounts: [{ type: 'DISC_FLAT', baseRotorMm: 160, maxRotorMm: 160 }], suspension: 'rigid', axleToCrownMm: 410 } },
+  { key: 'fc_fx1_4630', partType: 'crankset', brand: G, model: 'Forged alloy 46/30 double, 170mm, chainguard (verify model)', origin: 'china_generic', trust: false, specs: { spindleInterface: 'SQUARE_TAPER_JIS', chainrings: [30, 46], speeds: [7, 8], recommendedSpindleLengthsMm: [113], chainlineMm: 45 } },
+  { key: 'fd_ty606', partType: 'front_derailleur', brand: 'Shimano', model: 'Tourney FD-TY606, top swing, dual pull', modelCode: 'FD-TY606', origin: 'oem', trust: false, specs: { ringCount: 2, actuation: 'SHIMANO_MTB_LEGACY', mount: 'clamp', clampDiametersMm: [31.8, 34.9], pull: 'dual', maxChainring: 46, capacityTeeth: 16 } },
+  { key: 'rd_m3020_8', partType: 'rear_derailleur', brand: 'Shimano', model: 'Acera RD-M3020-8 SGS', modelCode: 'RD-M3020-8', origin: 'oem', trust: false, specs: { speeds: [7, 8], actuation: 'SHIMANO_LEGACY', maxCog: 40, capacityTeeth: 45, mount: 'hanger' } },
+  { key: 'st_ef500_8r', partType: 'integrated_lever', brand: 'Shimano', model: 'ST-EF500 EZ-Fire 8R (V-brake lever)', modelCode: 'ST-EF500-8R', origin: 'oem', trust: false, specs: { position: 'rear', actuation: 'SHIMANO_LEGACY', speeds: 8, indexing: 'indexed', mount: 'bar', brakeActuation: 'mechanical', pull: 'long', barClampMm: 22.2 } },
+  { key: 'st_ef500_2l', partType: 'integrated_lever', brand: 'Shimano', model: 'ST-EF500 EZ-Fire 2L (V-brake lever)', modelCode: 'ST-EF500-2L', origin: 'oem', trust: false, specs: { position: 'front', actuation: 'SHIMANO_MTB_LEGACY', positions: 2, indexing: 'indexed', mount: 'bar', brakeActuation: 'mechanical', pull: 'long', barClampMm: 22.2 } },
+  { key: 'brake_md_u310', partType: 'brake', brand: 'Tektro', model: 'MD-U310 mechanical disc, flat mount', modelCode: 'MD-U310', origin: 'aftermarket', trust: false, specs: { brakeType: 'disc_mechanical', caliperMount: 'flat', pull: 'long', rotorThicknessMm: { min: 1.5, max: 2.0 } } },
 
 ];
 
@@ -335,6 +347,30 @@ export const SEED_BIKES: SeedBike[] = [
       cassette: 'cs_advx_1148', rear_derailleur: 'rd_advx_10', shifter_rear: 'sl_advx_10r',
       brake_lever_front: 'lever_m276', brake_lever_rear: 'lever_m276', brake_front: 'brake_m276', brake_rear: 'brake_m276',
       rotor_front: 'rotor_160_6b', rotor_rear: 'rotor_160_6b', wheel_front: 'wh_29_disc_23_f', wheel_rear: 'wh_29_disc_23_r', tire_front: 'tire_56_622', tire_rear: 'tire_56_622',
+    },
+  },
+  {
+    brand: 'Trek', model: 'FX 1 Gen 4', yearFrom: 2024, category: 'hybrid', kind: 'retail',
+    notes: 'Disc version with the diamond frame. A rim-brake (cantilever-mount) FX 1 Gen 4 was also sold in 2024 and Stepover/Midstep frames differ: do not use this build for those.',
+    sources: [
+      'https://www.trekbikes.com/gb/en_GB/FAQ/FX1-2024/',
+      'https://www.trekbikesofmountpleasant.com/product/trek-fx-1-stepover-gen-4-1246975-1.htm',
+      'https://bike.shimano.com/en-EU/product/component/acera-m3020/RD-M3020-8.html',
+    ],
+    unverified: [
+      'headset cups EC34/EC34: Trek lists only "1-1/8 steel threadless"; the Gen 4 routes cables through the head tube, so the real cups may be proprietary',
+      'BB shell: Trek says "threaded, 68mm"; BSA assumed. BB spindle 113mm and crank chainline 45mm: crank is listed only as "forged alloy 46/30, 170mm"',
+      'Tourney FD-TY606 capacity 16T and max ring 46T taken from the bike build (46/30), not from a Shimano sheet',
+      'Tektro MD-U310 pull (long, to match the EF500 levers) and rotor thickness range',
+      'stem/bar: steel riser 25.4 modelled as a generic 25.4 flat bar; saddle rails',
+      'tyre 700x35 modelled as 35-622',
+    ],
+    components: {
+      frame: 'frame_fx1_g4', fork: 'fork_fx1_g4', headset: 'hs_ec34_tl', stem: 'stem_tl_286_254', handlebar: 'bar_flat_25_4',
+      seatpost: 'seatpost_27.2', saddle: 'saddle_round7', bottom_bracket: 'bb_un300_68_113', crankset: 'fc_fx1_4630', chain: 'chain_z83',
+      cassette: 'cs_hg200_1232_8', rear_derailleur: 'rd_m3020_8', front_derailleur: 'fd_ty606', shifter_rear: 'st_ef500_8r', shifter_front: 'st_ef500_2l',
+      brake_lever_rear: 'st_ef500_8r', brake_lever_front: 'st_ef500_2l', brake_front: 'brake_md_u310', brake_rear: 'brake_md_u310',
+      rotor_front: 'rotor_160_6b', rotor_rear: 'rotor_160_6b', wheel_front: 'wh_700_disc_20_f', wheel_rear: 'wh_700_disc_20_r', tire_front: 'tire_35_622', tire_rear: 'tire_35_622',
     },
   },
 ];
