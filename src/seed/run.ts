@@ -4,7 +4,7 @@ import { missingFields, validateSpecs } from '../domain/partTypes.js';
 import { closePool, getPool, tx } from '../db/pool.js';
 import { migrate } from '../db/migrate.js';
 import { rebuildAllEdges, syncInterfaces } from '../services/graph.js';
-import { SEED_BIKES, SEED_PARTS } from './catalog.js';
+import { bikeNotes, SEED_BIKES, SEED_PARTS } from './catalog.js';
 
 /**
  * Idempotent seed. Re-running updates specs in place.
@@ -41,7 +41,7 @@ export const seed = async (pool: pg.Pool = getPool(), opts: { trustAll?: boolean
          on conflict (lower(brand), lower(model), coalesce(year_from, 0))
          do update set year_to = excluded.year_to, category = excluded.category, kind = excluded.kind, notes = excluded.notes, spec_status = excluded.spec_status
          returning id`,
-        [b.brand, b.model, b.yearFrom ?? null, b.yearTo ?? null, b.category, b.kind, b.notes, opts.trustAll ? 'verified' : 'needs_review'],
+        [b.brand, b.model, b.yearFrom ?? null, b.yearTo ?? null, b.category, b.kind, bikeNotes(b), opts.trustAll ? 'verified' : 'needs_review'],
       );
       const bikeId = r.rows[0].id;
       await db.query('delete from bike_model_components where bike_model_id = $1', [bikeId]);

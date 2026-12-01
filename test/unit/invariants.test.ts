@@ -100,6 +100,14 @@ describe('seed catalog integrity', () => {
     }
   });
 
+  it('bike sources are links and every inferred value says what it is', () => {
+    for (const b of SEED_BIKES) {
+      for (const u of b.sources ?? []) expect(u, b.model).toMatch(/^https:\/\/\S+$/);
+      for (const u of b.unverified ?? []) expect(u.trim().length, b.model).toBeGreaterThan(5);
+      if (b.unverified?.length) expect(b.sources?.length, `${b.model}: inferred values without a source sheet`).toBeGreaterThan(0);
+    }
+  });
+
   it.each(SEED_BIKES.map((b) => [b.model, b] as const))('stock build is complete and buildable: %s', (_m, bike) => {
     const as: Assignments = {};
     for (const [slot, key] of Object.entries(bike.components)) {

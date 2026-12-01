@@ -111,6 +111,13 @@ describe('dropper posts', () => {
     expect(codes('frame', { seatTubeIdMm: 30.9, seatpostRouting: ['internal'], maxInsertionMm: 90 }, 'seatpost', post)).toContain('POST_INSERTION:incompatible');
     expect(v('frame', { seatTubeIdMm: 30.9, maxInsertionMm: 300 }, 'seatpost', { ...post, dropperActuation: 'wireless' })).toEqual(['compatible']);
   });
+  it('unknown insertion depth on either side is unknown, never a fit (found adding the Giant Talon 3, issue #7)', () => {
+    const frame = { seatTubeIdMm: 30.9, seatpostRouting: ['internal'] };
+    expect(codes('frame', frame, 'seatpost', post)).toContain('DROPPER_INSERTION:unknown');                                  // frame depth unknown
+    const { insertionLengthMm: _drop, ...noDepth } = post;
+    expect(codes('frame', { ...frame, maxInsertionMm: 300 }, 'seatpost', noDepth)).toContain('DROPPER_INSERTION:unknown');  // post depth unknown
+    expect(v('frame', frame, 'seatpost', noDepth)).toEqual(['unknown']);                                                    // was 'compatible'
+  });
   it('remote must match actuation and (for hydraulic/wireless) the system', () => {
     expect(v('seatpost', post, 'dropper_remote', { actuation: 'cable' })).toEqual(['compatible']);
     expect(v('seatpost', { ...post, dropperActuation: 'hydraulic', dropperSystem: 'rockshox' }, 'dropper_remote', { actuation: 'hydraulic', system: 'fox' })).toEqual(['incompatible']);

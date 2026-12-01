@@ -202,9 +202,11 @@ const frameSeatpost: RuleFn = (frame, post) => {
     else if (frame.seatpostRouting.includes(post.dropperRouting)) out.push(ok('DROPPER_ROUTING', `${post.dropperRouting} routing`));
     else if (post.dropperRouting === 'external') out.push(cond('DROPPER_ROUTING', 'Frame has no external dropper guides', ['stick-on / zip-tie cable guides']));
     else out.push(bad('DROPPER_ROUTING', 'Internal-routed dropper needs a frame with internal seat-tube routing'));
-    if (post.insertionLengthMm != null) {
-      if (frame.maxInsertionMm == null) out.push(unknown('DROPPER_INSERTION', 'Missing data: frame.maxInsertionMm'));
-      else if (post.insertionLengthMm > frame.maxInsertionMm) out.push(cond('DROPPER_INSERTION', `Dropper needs ${post.insertionLengthMm}mm to slam, frame allows ${frame.maxInsertionMm}mm — post sits ${post.insertionLengthMm - frame.maxInsertionMm}mm proud`, ['rider saddle height check (see /v1/fit)']));
+    // A dropper that cannot go deep enough leaves the saddle too high: unknown on either side is unknown, never a fit.
+    if (post.insertionLengthMm == null || frame.maxInsertionMm == null) {
+      out.push(unknown('DROPPER_INSERTION', `Missing data: ${[post.insertionLengthMm == null && 'seatpost.insertionLengthMm', frame.maxInsertionMm == null && 'frame.maxInsertionMm'].filter(Boolean).join(', ')}`));
+    } else {
+      if (post.insertionLengthMm > frame.maxInsertionMm) out.push(cond('DROPPER_INSERTION', `Dropper needs ${post.insertionLengthMm}mm to slam, frame allows ${frame.maxInsertionMm}mm — post sits ${post.insertionLengthMm - frame.maxInsertionMm}mm proud`, ['rider saddle height check (see /v1/fit)']));
     }
   }
   return out;
@@ -730,4 +732,4 @@ export const CONNECTIONS: Connection[] = [
 ];
 
 /** Bump whenever rule logic changes; stored compat edges with an older version are rebuilt. */
-export const RULES_VERSION = 6;
+export const RULES_VERSION = 7;

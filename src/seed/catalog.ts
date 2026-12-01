@@ -178,10 +178,25 @@ export const SEED_PARTS: SeedPart[] = [
   { key: 'fork_arch_city', partType: 'fork', brand: 'Archetype', model: 'Steel city fork 28", 1-1/8" threaded, V-brake', trust: false, specs: { steerer: { threaded: true, upperMm: 28.6, crownRaceMm: 30, quillBoreMm: 25.4 }, axle: open100, wheelBsds: [622], maxTireWidthMm: 50, brakeMounts: [{ type: 'CANTI_POSTS' }], suspension: 'rigid', axleToCrownMm: 390 } },
   { key: 'frame_arch_track', partType: 'frame', brand: 'Archetype', model: 'Steel single-speed / track frame 700c, track ends', trust: false, specs: { rearSuspension: 'none', material: 'steel', bbShell: { family: 'BSA', widthMm: 68 }, headTube: { upper: 'EC34', lower: 'EC34' }, seatTubeIdMm: 27.2, rearAxle: { kind: 'open', olnMm: 120 }, rearDropout: 'track', wheelBsds: [622], maxTireWidthMm: 28, rearBrakeMounts: [{ type: 'RIM_CALIPER', requiredReachMm: 50, caliperMount: 'recessed' }], frontDerailleurMount: { type: 'none' }, rearDerailleurMount: 'none', downtubeShifterBosses: false, geometry: { designForkA2CMm: 370, standoverMm: 800, seatTubeLengthMm: 540 } } },
   { key: 'fork_arch_track', partType: 'fork', brand: 'Archetype', model: 'Steel track fork 700c, threadless', trust: false, specs: { steerer: { threaded: false, upperMm: 28.6, crownRaceMm: 30 }, axle: open100, wheelBsds: [622], maxTireWidthMm: 28, brakeMounts: [{ type: 'RIM_CALIPER', requiredReachMm: 50, caliperMount: 'recessed' }], suspension: 'rigid', axleToCrownMm: 370 } },
+
 ];
 
 
-export type SeedBike = { brand: string; model: string; yearFrom?: number; yearTo?: number; category: string; kind: 'retail' | 'archetype'; notes: string; components: Record<string, string> };
+export type SeedBike = {
+  brand: string; model: string; yearFrom?: number; yearTo?: number; category: string; kind: 'retail' | 'archetype'; notes: string;
+  /** Manufacturer spec sheet(s) the build was entered from (issue #7: required for new retail bikes). */
+  sources?: string[];
+  /** Values NOT on the spec sheet: inferred or conservative. A reviewer checks these first. */
+  unverified?: string[];
+  components: Record<string, string>;
+};
+
+/** The notes stored with a bike: its own notes plus where the data came from and what to check. */
+export const bikeNotes = (b: SeedBike): string => [
+  b.notes,
+  b.sources?.length ? `Sources: ${b.sources.join(' ; ')}` : '',
+  b.unverified?.length ? `Not on the spec sheet (verify first): ${b.unverified.join('; ')}` : '',
+].filter(Boolean).join('\n');
 
 const REVIEW = 'Specs entered from general knowledge. Verify each component against the manufacturer spec sheet for the exact year/size before relying on it.';
 
@@ -281,4 +296,5 @@ export const SEED_BIKES: SeedBike[] = [
       wheel_front: 'wh_700_road_f', wheel_rear: 'wh_700_road_r', tire_front: 'tire_28_622', tire_rear: 'tire_28_622',
     },
   },
+
 ];
