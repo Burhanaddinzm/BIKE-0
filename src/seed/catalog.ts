@@ -178,6 +178,21 @@ export const SEED_PARTS: SeedPart[] = [
   { key: 'fork_arch_city', partType: 'fork', brand: 'Archetype', model: 'Steel city fork 28", 1-1/8" threaded, V-brake', trust: false, specs: { steerer: { threaded: true, upperMm: 28.6, crownRaceMm: 30, quillBoreMm: 25.4 }, axle: open100, wheelBsds: [622], maxTireWidthMm: 50, brakeMounts: [{ type: 'CANTI_POSTS' }], suspension: 'rigid', axleToCrownMm: 390 } },
   { key: 'frame_arch_track', partType: 'frame', brand: 'Archetype', model: 'Steel single-speed / track frame 700c, track ends', trust: false, specs: { rearSuspension: 'none', material: 'steel', bbShell: { family: 'BSA', widthMm: 68 }, headTube: { upper: 'EC34', lower: 'EC34' }, seatTubeIdMm: 27.2, rearAxle: { kind: 'open', olnMm: 120 }, rearDropout: 'track', wheelBsds: [622], maxTireWidthMm: 28, rearBrakeMounts: [{ type: 'RIM_CALIPER', requiredReachMm: 50, caliperMount: 'recessed' }], frontDerailleurMount: { type: 'none' }, rearDerailleurMount: 'none', downtubeShifterBosses: false, geometry: { designForkA2CMm: 370, standoverMm: 800, seatTubeLengthMm: 540 } } },
   { key: 'fork_arch_track', partType: 'fork', brand: 'Archetype', model: 'Steel track fork 700c, threadless', trust: false, specs: { steerer: { threaded: false, upperMm: 28.6, crownRaceMm: 30 }, axle: open100, wheelBsds: [622], maxTireWidthMm: 28, brakeMounts: [{ type: 'RIM_CALIPER', requiredReachMm: 50, caliperMount: 'recessed' }], suspension: 'rigid', axleToCrownMm: 370 } },
+  // ── issue #7: parts for added retail bikes ──
+  // shared
+  { key: 'wh_29_disc_23_f', partType: 'wheel', brand: G, model: '29" disc front, 6-bolt, QR 100, 23mm inner', origin: 'china_generic', trust: true, specs: { position: 'front', bsd: 622, rimInnerWidthMm: 23, rimType: 'hooked', axle: open100, brakeSurface: 'disc', discMount: 'six_bolt' } },
+  { key: 'wh_29_disc_23_r', partType: 'wheel', brand: G, model: '29" disc rear, 6-bolt, HG 8-10, QR 135, 23mm inner', origin: 'china_generic', trust: true, specs: { position: 'rear', coasterBrake: false, bsd: 622, rimInnerWidthMm: 23, rimType: 'hooked', axle: open135, brakeSurface: 'disc', discMount: 'six_bolt', freehub: 'HG_8_10' } },
+  { key: 'bb_ext24_bsa', partType: 'bottom_bracket', brand: G, model: 'External-bearing BB, BSA 68/73, 24mm spindle (verify model)', origin: 'china_generic', trust: false, specs: { shellFamily: 'BSA', shellWidthsMm: [68, 73], crankInterface: 'HOLLOWTECH_II' } },
+
+  // Decathlon Rockrider ST 520
+  { key: 'frame_st520_29', partType: 'frame', brand: 'Decathlon', model: 'Rockrider ST 520 frame (29" sizes M-XL)', trust: false, specs: { rearSuspension: 'none', material: 'aluminium', bbShell: { family: 'BSA', widthMm: 73 }, headTube: { upper: 'ZS44', lower: 'ZS44' }, seatTubeIdMm: 27.2, rearAxle: open135, wheelBsds: [622], maxTireWidthMm: 56, rearBrakeMounts: [{ type: 'DISC_POST', baseRotorMm: 160, maxRotorMm: 160 }], frontDerailleurMount: { type: 'none' }, rearDerailleurMount: 'hanger', downtubeShifterBosses: false, downtubeBottleBosses: true, seatpostRouting: ['external'], rearDropout: 'vertical', geometry: { designForkA2CMm: 488, maxForkTravelMm: 100 } } },
+  { key: 'fc_st520_30', partType: 'crankset', brand: 'Decathlon', model: 'Rockrider 1x crank 30T, 170mm, external-bearing (verify model)', trust: false, specs: { spindleInterface: 'HOLLOWTECH_II', chainrings: [30], speeds: [10], designedShellWidthsMm: [73], chainlineMm: 50 } },
+  { key: 'rd_advx_10', partType: 'rear_derailleur', brand: 'microSHIFT', model: 'AdventX 10-speed rear derailleur (verify model)', origin: 'aftermarket', trust: false, specs: { speeds: [10], actuation: 'MICROSHIFT_ADVENT_X', maxCog: 48, capacityTeeth: 37, mount: 'hanger' } },
+  { key: 'sl_advx_10r', partType: 'shifter', brand: 'microSHIFT', model: 'AdventX 10-speed trigger shifter, right (verify model)', origin: 'aftermarket', trust: false, specs: { position: 'rear', actuation: 'MICROSHIFT_ADVENT_X', speeds: 10, indexing: 'indexed', mount: 'bar', barClampMm: 22.2 } },
+  { key: 'cs_advx_1148', partType: 'cassette', brand: 'microSHIFT', model: 'AdventX 10-speed 11-48 cassette (verify model)', origin: 'aftermarket', trust: false, specs: { speeds: 10, minCog: 11, maxCog: 48, mount: 'HG' } },
+  { key: 'brake_m276', partType: 'brake', brand: 'Tektro', model: 'M276 hydraulic disc caliper, 2-piston', modelCode: 'HD-M276', origin: 'aftermarket', trust: false, specs: { brakeType: 'disc_hydraulic', caliperMount: 'post', fluid: 'mineral', hydraulicSystem: 'tektro', rotorThicknessMm: { min: 1.5, max: 2.0 } } },
+  { key: 'lever_m276', partType: 'brake_lever', brand: 'Tektro', model: 'M276 hydraulic lever, adjustable reach', modelCode: 'HD-M276-L', origin: 'aftermarket', trust: false, specs: { brakeActuation: 'hydraulic', fluid: 'mineral', hydraulicSystem: 'tektro', barClampMm: 22.2 } },
+
 
 ];
 
@@ -297,4 +312,29 @@ export const SEED_BIKES: SeedBike[] = [
     },
   },
 
+  // ── issue #7: popular budget bikes, entered from the manufacturer spec sheets ──
+  {
+    brand: 'Decathlon', model: 'Rockrider ST 520 (29")', category: 'mtb', kind: 'retail',
+    notes: 'Sizes M-XL ride 29" wheels; size S is 27.5" (not modelled here). Sold more recently as Explore 520 with the same frame standards.',
+    sources: [
+      'https://www.decathlon.ie/p/329346-152914-29-mountain-bike-touring-bike-520-grey.html',
+      'https://www.decathlon.ie/p/199346-54103-1-1-8-zs44-286-zs44-30-semi-integrated-headset-black.html',
+    ],
+    unverified: [
+      'frame maxTireWidthMm 56: not published, set to the stock 29x2.2" tyre (conservative)',
+      'frame rear brake: post mount assumed (Tektro M276 is a post-mount caliper); max rotor set to the stock 160mm (conservative)',
+      'frame has no front-derailleur mount (1x only per the sheet; modelled as none)',
+      'crank model and chainline 50mm: sheet says only "30T, 170mm, external-bearing BB"; 24mm spindle assumed',
+      'stem and handlebar clamp 31.8 and saddle rails: not on the sheet',
+      'microSHIFT AdventX part numbers: sheet names the group only; RD capacity set to exactly what 11-48 x 30T needs',
+      'tyre ETRTO 56-622 for "29 x 2.2"',
+    ],
+    components: {
+      frame: 'frame_st520_29', fork: 'fork_xcm29', headset: 'hs_zs44_zs44', stem: 'stem_tl_286_318', handlebar: 'bar_flat_31_8',
+      seatpost: 'seatpost_27.2', saddle: 'saddle_round7', bottom_bracket: 'bb_ext24_bsa', crankset: 'fc_st520_30', chain: 'chain_x10',
+      cassette: 'cs_advx_1148', rear_derailleur: 'rd_advx_10', shifter_rear: 'sl_advx_10r',
+      brake_lever_front: 'lever_m276', brake_lever_rear: 'lever_m276', brake_front: 'brake_m276', brake_rear: 'brake_m276',
+      rotor_front: 'rotor_160_6b', rotor_rear: 'rotor_160_6b', wheel_front: 'wh_29_disc_23_f', wheel_rear: 'wh_29_disc_23_r', tire_front: 'tire_56_622', tire_rear: 'tire_56_622',
+    },
+  },
 ];
