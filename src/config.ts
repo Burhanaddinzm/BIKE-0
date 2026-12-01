@@ -19,6 +19,13 @@ export const config = {
     vision: (process.env.AI_VISION ?? 'auto') as 'auto' | 'on' | 'off',
     /** OpenAI-compatible output: auto (json on local servers, tools on api.openai.com), json, tools. */
     output: (process.env.AI_OUTPUT ?? 'auto') as 'auto' | 'json' | 'tools',
+    /**
+     * Let the model classify and extract specs from text: off (default) or on. Off, the model only picks among
+     * catalog candidates the listing fully names. Measured on qwen2.5:7b, text extraction got about a third of
+     * listings wrong on its own and added nothing the parser had not found. Photos are always read when the model
+     * can see: transcribing a printed part number is what vision is for.
+     */
+    extract: (process.env.AI_EXTRACT ?? 'off') as 'on' | 'off',
     autoAcceptConfidence: num(process.env.AI_AUTO_ACCEPT_CONFIDENCE, 0.95),
   },
   /** ISO 4217 code used when a request doesn't name one. Existing rows keep their own currency. */

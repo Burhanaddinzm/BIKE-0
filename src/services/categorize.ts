@@ -81,11 +81,18 @@ const candidatePrompt = (cands: Candidate[]) => cands.map((c, i) => {
  *   1. parser (typo-tolerant, offline)                 → type and specs
  *   2. catalog retrieval (offline)                       → existing parts it could be; contradicting ones never offered
  *   3. model picks among those candidates, or none       → one short closed-choice call; a pick skips steps 4-5
- *   4. model classifies (only if no part number / pick)  → second opinion on type
- *   5. model extracts specs (only if no pick)            → grounded in the text, parser wins conflicts
+ *   4. model classifies (only if no part number / pick)  → second opinion on type      } AI_EXTRACT=on, or photos
+ *   5. model extracts specs (only if no pick)            → grounded, parser wins        } for a vision model
  * A pick is a proposal to link: only an exact, verified part number is ever auto-accepted.
  */
-export const runPipeline = async (rawInput: z.input<typeof categorizeInput>, db: Db, provider: LlmProvider | null = getProvider(), images: ImageInput[] = [], catalog: CatalogSource = dbCatalog(db)) => {
+export type PipelineOptions = { extract?: boolean };
+
+export const runPipeline = async (
+  rawInput: z.input<typeof categorizeInput>, db: Db, provider: LlmProvider | null = getProvider(), images: ImageInput[] = [],
+  catalog: CatalogSource = dbCatalog(db), opts: PipelineOptions = {},
+) => {
+  // steps 4-5 (model reads the listing): when extraction is on, or when there are photos for a model that can see
+  const modelReads = !!provider && ((opts.extract ?? config.ai.extract === 'on') || (images.length > 0 && provider.vision));
   const input = categorizeInput.parse(rawInput);
   if (input.text.trim().length < 3 && !(images.length && provider?.vision)) {
     throw badRequest(images.length && provider ? `Model ${provider.model} cannot read photos (set AI_VISION=on if it can): add a text description` : 'Need a text description (≥3 chars), or photos with a vision-capable AI provider configured');
@@ -138,7 +145,7 @@ export const runPipeline = async (rawInput: z.input<typeof categorizeInput>, db:
   if (pick && !partType) { partType = pick.cand.partType; typeConf = Math.min(pick.confidence, parsed.partType?.value === pick.cand.partType ? 0.85 : 0.7); }
 
   // 4. model second opinion on type (skipped when a part number, the operator or a pick decided)
-  if (!partType && !pick && provider) {
+  if (!partType && !pick && modelReads) {
     try {
       const r: any = await call(desc, classifyTool);
       const llmType = normalizePartType(r?.partType);
@@ -160,7 +167,7 @@ export const runPipeline = async (rawInput: z.input<typeof categorizeInput>, db:
   const evidence: Record<string, string> = Object.fromEntries(parsed.fields.map((f) => [f.path, `parser: ${f.evidence}`]));
   let llmOut: any = null;
   // 5. model extraction, skipped when a catalog part was picked: its specs come from the catalog, not the model
-  if (partType && provider && !pick) {
+  if (partType && modelReads && !pick) {
     try {
       // Only hand the parser's specs over when they were read for this part type.
       const prior = parsed.partType?.value === partType ? { brand: parsed.brand?.value, modelCode: parsed.modelCode, specs: parserSpecs } : { brand: parsed.brand?.value, modelCode: parsed.modelCode };

@@ -185,7 +185,7 @@ describe('constrained JSON output for local models', () => {
     reply = (r) => r.body.response_format.json_schema.name === 'classify_part'
       ? answer({ partType: 'tire', confidence: 0.9 })
       : answer({ brand: 'Kenda', model: 'K-tyre', confidence: 0.8, specs: { bsd: 559, widthMm: 54 } });
-    const { suggestion } = await runPipeline({ text: 'Kenda 26 x 2.10 tire' }, noDbForJson, openaiProvider(opts({ output: 'json' })));
+    const { suggestion } = await runPipeline({ text: 'Kenda 26 x 2.10 tire' }, noDbForJson, openaiProvider(opts({ output: 'json' })), [], undefined, { extract: true });
     expect(suggestion).toMatchObject({ partType: 'tire', brand: 'Kenda', specs: { bsd: 559, widthMm: 54 }, conflicts: [] });
     expect(suggestion.llm.error).toBeUndefined();
   });
@@ -236,7 +236,7 @@ describe('tool schemas', () => {
   });
 });
 
-describe('pipeline end to end over HTTP', () => {
+describe('pipeline end to end over HTTP (AI_EXTRACT on)', () => {
   const noDb = { query: async () => ({ rows: [] }) } as unknown as Db;
 
   it('uses the model for type and specs, keeps the parser authoritative, and drops invalid model output', async () => {
@@ -245,7 +245,7 @@ describe('pipeline end to end over HTTP', () => {
       : fnCall(JSON.stringify({ brand: 'Tektro', model: 'MD-M280', modelCode: 'MD-M280', confidence: 0.8,
         specs: { brakeType: 'disc_mechanical', caliperMount: 'post', pull: 'long', rotorThicknessMm: 1.8, colour: 'black', fluid: 'blood' } }));
     const p = openaiProvider(opts());
-    const { suggestion, confidence } = await runPipeline({ text: 'Tektro mechanical disc brake post mount 160mm rotor' }, noDb, p);
+    const { suggestion, confidence } = await runPipeline({ text: 'Tektro mechanical disc brake post mount 160mm rotor' }, noDb, p, [], undefined, { extract: true });
     expect(suggestion.partType).toBe('brake');
     expect(suggestion.specs).toMatchObject({ brakeType: 'disc_mechanical', caliperMount: 'post', pull: 'long' });
     for (const k of ['colour', 'fluid', 'rotorThicknessMm']) expect(suggestion.specs).not.toHaveProperty(k);
@@ -263,7 +263,7 @@ describe('pipeline end to end over HTTP', () => {
     reply = (r) => r.body.tools[0].function.name === 'classify_part'
       ? fnCall(JSON.stringify({ partType: 'rear_derailleur', confidence: 0.95 }))
       : fnCall(JSON.stringify({ brand: 'SRAM', model: 'X5', confidence: 0.9, specs: { speeds: 9 } }));
-    const { suggestion, confidence } = await runPipeline({ text: 'Sram X5 9 speed trigger shifter right' }, noDb, openaiProvider(opts()));
+    const { suggestion, confidence } = await runPipeline({ text: 'Sram X5 9 speed trigger shifter right' }, noDb, openaiProvider(opts()), [], undefined, { extract: true });
     expect(suggestion.partType).toBe('shifter');
     expect(suggestion.conflicts).toContainEqual({ path: 'partType', parser: 'shifter', llm: 'rear_derailleur' });
     expect(confidence).toBeLessThanOrEqual(0.5);
@@ -272,7 +272,7 @@ describe('pipeline end to end over HTTP', () => {
     reply = (r) => r.body.tools[0].function.name === 'classify_part'
       ? fnCall(JSON.stringify({ partType: 'shifter', confidence: 0.9 }))
       : fnCall(JSON.stringify({ brand: 'SRAM', model: 'X5 trigger', confidence: 0.9, specs: {} }));
-    const { suggestion } = await runPipeline({ text: 'Sram X5 9 speed trigger shifter right' }, noDb, openaiProvider(opts()));
+    const { suggestion } = await runPipeline({ text: 'Sram X5 9 speed trigger shifter right' }, noDb, openaiProvider(opts()), [], undefined, { extract: true });
     expect(suggestion.partType).toBe('shifter');
     expect(suggestion.conflicts).toEqual([]);
   });
@@ -281,7 +281,7 @@ describe('pipeline end to end over HTTP', () => {
     reply = (r) => r.body.tools[0].function.name === 'classify_part'
       ? fnCall(JSON.stringify({ name: 'classify_part', arguments: { partType: 'Rear Derailleur', confidence: 0.9 } }))
       : fnCall(JSON.stringify({ brand: 'UNBRANDED', model: 'RD', modelCode: 'RD-M360', confidence: 0.8, specs: { speeds: [9], actuation: 'SHIMANO_LEGACY' } }));
-    const { suggestion } = await runPipeline({ text: 'Red anodised rear derailleur 9 speed long cage' }, noDb, openaiProvider(opts()));
+    const { suggestion } = await runPipeline({ text: 'Red anodised rear derailleur 9 speed long cage' }, noDb, openaiProvider(opts()), [], undefined, { extract: true });
     expect(suggestion).toMatchObject({ partType: 'rear_derailleur', brand: null, modelCode: null, specs: { speeds: [9] } });
     expect(suggestion.specs).not.toHaveProperty('actuation');
     expect(suggestion.dropped.join('\n')).toMatch(/actuation.*not supported[\s\S]*|modelCode.*not in the text/);
@@ -289,13 +289,13 @@ describe('pipeline end to end over HTTP', () => {
   });
   it('an unusable classification is reported, not silently ignored', async () => {
     reply = (r) => r.body.tools[0].function.name === 'classify_part' ? fnCall(JSON.stringify({ partType: 'spaceship' })) : fnCall('{"brand":"X","model":"Y","confidence":0.5,"specs":{}}');
-    const { suggestion } = await runPipeline({ text: 'Shimano Deore rear derailleur' }, noDb, openaiProvider(opts()));
+    const { suggestion } = await runPipeline({ text: 'Shimano Deore rear derailleur' }, noDb, openaiProvider(opts()), [], undefined, { extract: true });
     expect(suggestion.llm.error).toMatch(/no valid part type.*spaceship/);
     expect(suggestion.partType).toBe('rear_derailleur'); // the parser still answers
   });
   it('a model outage degrades to the parser alone and says why', async () => {
     reply = () => ({ status: 503, body: { error: 'overloaded' } });
-    const { suggestion } = await runPipeline({ text: 'Shimano Deore RD-M591 9 speed rear derailleur' }, noDb, openaiProvider(opts()));
+    const { suggestion } = await runPipeline({ text: 'Shimano Deore RD-M591 9 speed rear derailleur' }, noDb, openaiProvider(opts()), [], undefined, { extract: true });
     expect(suggestion.partType).toBe('rear_derailleur');
     expect(suggestion.specs).toMatchObject({ speeds: [9], actuation: 'SHIMANO_LEGACY' });
     expect(suggestion.llm.error).toMatch(/503/);

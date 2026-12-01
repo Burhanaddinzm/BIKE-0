@@ -26,6 +26,7 @@ import { HOLDOUT_CORPUS } from './corpusHoldout.js';
 import { CATALOG_CORPUS, type CatalogCase } from './corpusCatalog.js';
 import { SEED_PARTS } from '../seed/catalog.js';
 import { memoryCatalog, type CatalogEntry } from '../services/retrieval.js';
+import { config } from '../config.js';
 import { classifyTool, extractTool, getProvider, normalizePartType, SYSTEM_PROMPT, type LlmProvider } from './llm.js';
 import { cleanBrand } from './grounding.js';
 import { fieldsToSpecs, parseListing } from './ruleParser.js';
@@ -236,7 +237,7 @@ const runCatalogSet = async (cases: CatalogCase[], provider: LlmProvider | null)
 const main = async () => {
   const provider = getProvider();
   if (!provider) console.log('No AI provider configured (AI_PROVIDER=anthropic|openai): scoring the parser only.\n');
-  else console.log(`Provider: ${provider.name} / ${provider.model}${provider.output ? ` (${provider.output} output)` : ''}, vision ${provider.vision ? 'on' : 'off'}, concurrency ${concurrency}\n`);
+  else console.log(`Provider: ${provider.name} / ${provider.model}${provider.output ? ` (${provider.output} output)` : ''}, vision ${provider.vision ? 'on' : 'off'}, text extraction ${config.ai.extract} (AI_EXTRACT), concurrency ${concurrency}\n`);
   const out: Record<string, unknown> = {};
   for (const [name, cases] of Object.entries(SETS)) {
     if (which !== 'all' && which !== name) continue;

@@ -176,7 +176,7 @@ describe('AI pipeline with an LLM', () => {
       callTool: async () => ({ brand: 'Shimano', model: 'Deore RD-M591', modelCode: 'RD-M591', confidence: 0.9, specs: { speeds: [10], actuation: 'SHIMANO_LEGACY', maxCog: 34, capacityTeeth: 45, mount: 'hanger', colour: 'black', minCog: 3 } }),
     };
     // RD-M592 is not in the catalog, so nothing is picked and the model's extraction runs
-    const { suggestion, confidence } = await runPipeline({ text: 'Shimano RD-M592 9-speed rear mech' }, getPool(), fake);
+    const { suggestion, confidence } = await runPipeline({ text: 'Shimano RD-M592 9-speed rear mech' }, getPool(), fake, [], undefined, { extract: true });
     expect(suggestion.catalogPick).toBeNull();
     expect(suggestion.specs.speeds).toEqual([9]); // parser's 9 beats LLM's 10
     expect(suggestion.conflicts.map((c) => c.path)).toContain('speeds');

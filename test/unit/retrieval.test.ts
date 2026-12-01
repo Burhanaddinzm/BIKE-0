@@ -81,7 +81,7 @@ describe('model picks among candidates', () => {
 
   const noDb = { query: async () => ({ rows: [] }) } as unknown as Db;
   const provider = () => openaiProvider({ model: 'm', baseUrl: base, apiKey: 'k', timeoutMs: 2000, vision: false, output: 'json' });
-  const run = (text: string) => runPipeline({ text }, noDb, provider(), [], memoryCatalog(POOL));
+  const run = (text: string, extract = false) => runPipeline({ text }, noDb, provider(), [], memoryCatalog(POOL), { extract });
 
   it('an ambiguous listing: one short closed-choice call, and a pick skips extraction', async () => {
     calls.length = 0;
@@ -100,17 +100,24 @@ describe('model picks among candidates', () => {
     answer = (b) => (b.response_format.json_schema.name === 'select_catalog_part' ? { choice: 'c1', confidence: 0.9 }
       : b.response_format.json_schema.name === 'classify_part' ? { partType: 'rear_derailleur', confidence: 0.9 }
       : { brand: 'Shimano', model: 'Deore', confidence: 0.6, specs: {} });
-    const { suggestion } = await run('shimano deore rear mech 9 speed');
+    const { suggestion } = await run('shimano deore rear mech 9 speed', true);
     expect(suggestion.catalogPick).toBeNull();
     expect(calls).not.toContain('select_catalog_part');
     expect(suggestion.catalogMatches[0]).toMatchObject({ id: 'rd_m591', identified: false }); // still shown to the reviewer
   });
-  it('"none" falls through to classification and extraction', async () => {
+  it('"none" with AI_EXTRACT off: the parser reading goes to review, no further model calls', async () => {
+    calls.length = 0;
+    answer = () => ({ choice: 'none', confidence: 0.9 });
+    const { suggestion } = await run('giant escape 3 frame');
+    expect(suggestion).toMatchObject({ catalogPick: null, partType: 'frame', recommendation: 'choose_variant' });
+    expect(calls).toEqual(['select_catalog_part']);
+  });
+  it('"none" with AI_EXTRACT on falls through to classification and extraction', async () => {
     calls.length = 0;
     answer = (b) => (b.response_format.json_schema.name === 'select_catalog_part' ? { choice: 'none', confidence: 0.9 }
       : b.response_format.json_schema.name === 'classify_part' ? { partType: 'rear_derailleur', confidence: 0.9 }
       : { brand: 'Shimano', model: 'Deore', confidence: 0.6, specs: {} });
-    const { suggestion } = await run('giant escape 3 frame');
+    const { suggestion } = await run('giant escape 3 frame', true);
     expect(suggestion.catalogPick).toBeNull();
     expect(calls).toEqual(['select_catalog_part', 'classify_part', 'record_part']);
   });
@@ -125,6 +132,13 @@ describe('model picks among candidates', () => {
     const { suggestion } = await run('tyre 38-622');
     expect(suggestion.catalogPick).toMatchObject({ id: 'tire_38_622', by: 'retrieval' });
     expect(calls).toEqual([]);
+  });
+  it('AI_EXTRACT off and no candidate: no model call at all', async () => {
+    calls.length = 0;
+    const { suggestion } = await run('shimano deore xt rd-m771 rear derailleur');
+    expect(calls).toEqual([]);
+    expect(suggestion).toMatchObject({ partType: 'rear_derailleur', llm: { used: false } });
+    expect(suggestion.specs).toMatchObject({ speeds: [9], actuation: 'SHIMANO_LEGACY' }); // the parser's reading
   });
   it('without a model, retrieval still proposes decisive matches', async () => {
     const { suggestion } = await runPipeline({ text: 'bb un300 68 x 113' }, noDb, null, [], memoryCatalog(POOL));
