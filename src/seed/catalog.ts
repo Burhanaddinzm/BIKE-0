@@ -206,6 +206,12 @@ export const SEED_PARTS: SeedPart[] = [
   { key: 'st_ef500_2l', partType: 'integrated_lever', brand: 'Shimano', model: 'ST-EF500 EZ-Fire 2L (V-brake lever)', modelCode: 'ST-EF500-2L', origin: 'oem', trust: false, specs: { position: 'front', actuation: 'SHIMANO_MTB_LEGACY', positions: 2, indexing: 'indexed', mount: 'bar', brakeActuation: 'mechanical', pull: 'long', barClampMm: 22.2 } },
   { key: 'brake_md_u310', partType: 'brake', brand: 'Tektro', model: 'MD-U310 mechanical disc, flat mount', modelCode: 'MD-U310', origin: 'aftermarket', trust: false, specs: { brakeType: 'disc_mechanical', caliperMount: 'flat', pull: 'long', rotorThicknessMm: { min: 1.5, max: 2.0 } } },
 
+  // Giant Talon 3 (2021-2022, 29")
+  { key: 'frame_talon3_29', partType: 'frame', brand: 'Giant', model: 'Talon 3 frame 2021-2022 (29" sizes)', trust: false, specs: { rearSuspension: 'none', material: 'aluminium', bbShell: { family: 'BSA', widthMm: 73 }, headTube: { upper: 'ZS44', lower: 'ZS56' }, seatTubeIdMm: 30.9, rearAxle: open135, wheelBsds: [622], maxTireWidthMm: 61, rearBrakeMounts: [{ type: 'DISC_POST', baseRotorMm: 160, maxRotorMm: 160 }], frontDerailleurMount: { type: 'clamp', clampDiameterMm: 34.9 }, fdCablePull: 'top', rearDerailleurMount: 'hanger', downtubeShifterBosses: false, downtubeBottleBosses: true, seatpostRouting: ['external', 'internal'], rearDropout: 'vertical', geometry: { designForkA2CMm: 478, maxForkTravelMm: 100 } } },
+  { key: 'fc_m315_2', partType: 'crankset', brand: 'Shimano', model: 'FC-M315-2 36/22', modelCode: 'FC-M315-2', origin: 'oem', trust: false, specs: { spindleInterface: 'SQUARE_TAPER_JIS', chainrings: [22, 36], speeds: [7, 8], recommendedSpindleLengthsMm: [122.5], chainlineMm: 47.5 } },
+  { key: 'fd_m282', partType: 'front_derailleur', brand: 'microSHIFT', model: 'Mezzo FD-M282 2x8, band clamp, dual pull', modelCode: 'FD-M282', origin: 'aftermarket', trust: false, specs: { ringCount: 2, actuation: 'SHIMANO_MTB_LEGACY', mount: 'clamp', clampDiametersMm: [28.6, 31.8, 34.9], pull: 'dual', maxChainring: 38, capacityTeeth: 14 } },
+  { key: 'sl_ms_8r', partType: 'shifter', brand: 'microSHIFT', model: '8-speed trigger shifter, right, Shimano-compatible (verify model)', origin: 'aftermarket', trust: false, specs: { position: 'rear', actuation: 'SHIMANO_LEGACY', speeds: 8, indexing: 'indexed', mount: 'bar', barClampMm: 22.2 } },
+  { key: 'sl_ms_2l', partType: 'shifter', brand: 'microSHIFT', model: '2x trigger shifter, left, Shimano-compatible (verify model)', origin: 'aftermarket', trust: false, specs: { position: 'front', actuation: 'SHIMANO_MTB_LEGACY', positions: 2, indexing: 'indexed', mount: 'bar', barClampMm: 22.2 } },
 ];
 
 
@@ -371,6 +377,28 @@ export const SEED_BIKES: SeedBike[] = [
       cassette: 'cs_hg200_1232_8', rear_derailleur: 'rd_m3020_8', front_derailleur: 'fd_ty606', shifter_rear: 'st_ef500_8r', shifter_front: 'st_ef500_2l',
       brake_lever_rear: 'st_ef500_8r', brake_lever_front: 'st_ef500_2l', brake_front: 'brake_md_u310', brake_rear: 'brake_md_u310',
       rotor_front: 'rotor_160_6b', rotor_rear: 'rotor_160_6b', wheel_front: 'wh_700_disc_20_f', wheel_rear: 'wh_700_disc_20_r', tire_front: 'tire_35_622', tire_rear: 'tire_35_622',
+    },
+  },
+  {
+    brand: 'Giant', model: 'Talon 3 (29")', yearFrom: 2021, yearTo: 2022, category: 'mtb', kind: 'retail',
+    notes: '29" sizes S-XXL. 27.5" sizes use another frame and are not modelled here. 2021 builds may differ in shifting parts.',
+    sources: [
+      'https://www.giant-bicycles.com/int/talon-3-2022',
+      'https://www.pushys.com.au/microshift-mezzo-fd-m282-2x8-spd-34-38t-shim-mtb-fr-der',
+    ],
+    unverified: [
+      'frame standards are not published by Giant: BSA 73 shell, ZS44/ZS56 head tube, 135mm QR rear axle, post-mount rear brake, 34.9 FD clamp and top pull are assumed',
+      'frame max rear rotor set to the stock 160mm (conservative); designForkA2C 478mm copied from the SR Suntour XCE 29 fork',
+      'microSHIFT 2x8 shifter models are not named on the sheet',
+      'FC-M315-2 chainline 47.5mm and BB-UN300 73x122.5 spindle; rotor mount 6-bolt',
+      'tyre ETRTO 56-622 for Kenda Booster 29x2.2"; saddle rails',
+    ],
+    components: {
+      frame: 'frame_talon3_29', fork: 'fork_xce28_29', headset: 'hs_zs44_zs56_30', stem: 'stem_tl_286_318', handlebar: 'bar_riser_31_8',
+      seatpost: 'seatpost_30.9', saddle: 'saddle_round7', bottom_bracket: 'bb_un300_73_1225', crankset: 'fc_m315_2', chain: 'chain_z83',
+      cassette: 'cs_hg200_1232_8', rear_derailleur: 'rd_m310', front_derailleur: 'fd_m282', shifter_rear: 'sl_ms_8r', shifter_front: 'sl_ms_2l',
+      brake_lever_front: 'lever_m275', brake_lever_rear: 'lever_m275', brake_front: 'brake_m275', brake_rear: 'brake_m275',
+      rotor_front: 'rotor_180_6b', rotor_rear: 'rotor_160_6b', wheel_front: 'wh_29_disc_f', wheel_rear: 'wh_29_disc_r', tire_front: 'tire_56_622', tire_rear: 'tire_56_622',
     },
   },
 ];
