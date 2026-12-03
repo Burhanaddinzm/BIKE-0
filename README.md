@@ -7,6 +7,8 @@ The data layer and workshop UI for a budget bicycle-parts hub. It sells used par
 * **Donor-bike intake:** strip a known bike into pre-identified parts, or describe parts and let the offline parser, an AI model, or both suggest a match for human review.
 * **Frankenstein builds:** assemble a bike from stock slot by slot; each slot shows what in stock fits.
 
+**New here? [Try it in 10 minutes](docs/QUICKSTART.md):** one command with demo data, then a guided tour of every screen. No coding needed.
+
 **Stack:** Node 22 · TypeScript · Fastify 5 · PostgreSQL 16 · Zod 4 · React 19 + Vite. No ORM, no graph database, no paid services required.
 
 | Build check on a bike schematic | Verification gate | Overview |
@@ -45,7 +47,7 @@ cp .env.example .env
 npm install
 npm run seed                     # migrate + seed parts/bikes + build the graph
 npm run dev                      # http://localhost:3000  → interactive docs at /docs
-npm test                         # 48 unit + 27 integration tests (needs bike0_test DB)
+npm test                         # unit + integration tests (needs the bike0_test DB, see CONTRIBUTING)
 npm run demo                     # optional: donors, listed stock, a blocked part, AI queue, two builds
 ```
 
@@ -57,14 +59,14 @@ npm run web:build                # once: builds web/ → served by the API at ht
 npm run web:dev                  # Vite on http://localhost:5173/app/ with hot reload, proxied to the API on :3000
 ```
 
-A React + TypeScript admin app in `web/` for testing every part of the core:
+A React + TypeScript admin app in `web/` for testing every part of the core. **[docs/QUICKSTART.md](docs/QUICKSTART.md) walks through it with screenshots.**
 
 | Section | What you can do |
 |---|---|
 | Overview | Inventory pipeline with the verification gate, catalog health, spend vs listed value, recent activity |
 | Donor bikes | Register a donor; strip it from a bike model (tick recovered parts) or describe each part for AI identification |
 | Inventory | Filter stock; per item: lifecycle, measurements checked live against the catalog spec, photo upload (drag and drop), grade/price, gated transitions with the exact blockers, which bikes it fits, and a ready-to-paste marketplace listing |
-| AI review | Accept a catalog match (variants matching the extracted specs are highlighted), correct and create, or reject |
+| AI review | Accept a catalog match (each shows who picked it, why it was offered and what the listing leaves open), correct and create, or reject |
 | Builds | Frankenstein builds on a bike schematic: every slot is a node coloured by its verdict; pick a slot to see what in stock (or in the catalog) fits and use it |
 | Bike models | Stock builds with self-check; "what fits my bike" per slot; start a build from a bike |
 | Parts catalog | Search, create/edit/duplicate with JSON specs + required-field list + allowed-values lookup, verify, graph neighbours |

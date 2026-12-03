@@ -2,6 +2,8 @@
 
 Thanks for helping. Bike[0] sells parts under a **no-return, zero-fault** promise, so the bar for compatibility logic is simple: **never call something a fit unless you're sure.** Everything below follows from that.
 
+**New to the project?** Run it and click through first: [docs/QUICKSTART.md](docs/QUICKSTART.md) takes 10 minutes and explains what every screen is for.
+
 ## Where help matters most
 
 | Area | Examples | Start here |
