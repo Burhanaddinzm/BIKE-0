@@ -283,6 +283,15 @@ export const SEED_PARTS: SeedPart[] = [
   { key: 'chain_sr_m84', partType: 'chain', brand: 'SunRace', model: 'CNM84 8-speed chain', modelCode: 'CNM84', origin: 'aftermarket', trust: true, specs: { speeds: 8 } },
   { key: 'wh_29_disc_17_cl_f', partType: 'wheel', brand: G, model: '29" disc front, Center Lock, QR 100, 17mm inner', origin: 'china_generic', trust: true, specs: { position: 'front', bsd: 622, rimInnerWidthMm: 17, rimType: 'hooked', axle: open100, brakeSurface: 'disc', discMount: 'centerlock' } },
   { key: 'wh_29_disc_17_cl_r', partType: 'wheel', brand: G, model: '29" disc rear, Center Lock, HG 8-10, QR 135, 17mm inner', origin: 'china_generic', trust: true, specs: { position: 'rear', coasterBrake: false, bsd: 622, rimInnerWidthMm: 17, rimType: 'hooked', axle: open135, brakeSurface: 'disc', discMount: 'centerlock', freehub: 'HG_8_10' } },
+  // Cube Aim Race (2023-2024, 29")
+  { key: 'frame_aim_race', partType: 'frame', brand: 'Cube', model: 'Aim Aluminium Lite frame, tapered, flat-mount rear (29" sizes, 2023-2024)', trust: false, specs: { rearSuspension: 'none', material: 'aluminium', bbShell: { family: 'BSA', widthMm: 73 }, headTube: { upper: 'ZS44', lower: 'ZS56' }, seatTubeIdMm: 27.2, rearAxle: open135, wheelBsds: [622], maxTireWidthMm: 57, rearBrakeMounts: [{ type: 'DISC_FLAT', baseRotorMm: 160, maxRotorMm: 160 }], frontDerailleurMount: { type: 'clamp', clampDiameterMm: 31.8 }, fdCablePull: 'top', rearDerailleurMount: 'hanger', downtubeShifterBosses: false, downtubeBottleBosses: true, seatpostRouting: ['external'], rearDropout: 'vertical', geometry: { designForkA2CMm: 506, maxForkTravelMm: 100 } } },
+  { key: 'fd_m315_2x', partType: 'front_derailleur', brand: 'Shimano', model: 'Altus FD-M315 as fitted 2x, top swing, 31.8 clamp (verify variant)', origin: 'oem', trust: false, specs: { ringCount: 2, actuation: 'SHIMANO_MTB_LEGACY', mount: 'clamp', clampDiametersMm: [31.8], pull: 'dual', maxChainring: 36, capacityTeeth: 14 } },
+  { key: 'brake_clout1_pm', partType: 'brake', brand: 'Clarks', model: 'Clout 1 hydraulic disc caliper, post mount (verify model)', origin: 'aftermarket', trust: false, specs: { brakeType: 'disc_hydraulic', caliperMount: 'post', fluid: 'mineral', hydraulicSystem: 'clarks', rotorThicknessMm: { min: 1.5, max: 2.0 } } },
+  { key: 'brake_clout1_fm', partType: 'brake', brand: 'Clarks', model: 'Clout 1 hydraulic disc caliper, flat mount (verify model)', origin: 'aftermarket', trust: false, specs: { brakeType: 'disc_hydraulic', caliperMount: 'flat', fluid: 'mineral', hydraulicSystem: 'clarks', rotorThicknessMm: { min: 1.5, max: 2.0 } } },
+  { key: 'lever_clout1', partType: 'brake_lever', brand: 'Clarks', model: 'Clout 1 hydraulic lever (verify model)', origin: 'aftermarket', trust: false, specs: { brakeActuation: 'hydraulic', fluid: 'mineral', hydraulicSystem: 'clarks', barClampMm: 22.2 } },
+  { key: 'rotor_180_cl_g', partType: 'rotor', brand: G, model: '180mm Center Lock rotor', origin: 'china_generic', trust: true, specs: { diameterMm: 180, mount: 'centerlock', thicknessMm: 1.8, minThicknessMm: 1.5 } },
+  { key: 'wh_29_disc_20_cl_f', partType: 'wheel', brand: G, model: '29" disc front, Center Lock, QR 100, 20mm inner', origin: 'china_generic', trust: true, specs: { position: 'front', bsd: 622, rimInnerWidthMm: 20, rimType: 'hooked', axle: open100, brakeSurface: 'disc', discMount: 'centerlock' } },
+  { key: 'wh_29_disc_20_cl_r', partType: 'wheel', brand: G, model: '29" disc rear, Center Lock, HG 8-10, QR 135, 20mm inner', origin: 'china_generic', trust: true, specs: { position: 'rear', coasterBrake: false, bsd: 622, rimInnerWidthMm: 20, rimType: 'hooked', axle: open135, brakeSurface: 'disc', discMount: 'centerlock', freehub: 'HG_8_10' } },
 ];
 
 
@@ -662,6 +671,30 @@ export const SEED_BIKES: SeedBike[] = [
       cassette: 'cs_sunrace_8_1132', rear_derailleur: 'rd_m360', front_derailleur: 'fd_ty700', shifter_rear: 'st_ef505_8r', shifter_front: 'st_ef505_3l',
       brake_lever_rear: 'st_ef505_8r', brake_lever_front: 'st_ef505_3l', brake_front: 'brake_mt200', brake_rear: 'brake_mt200',
       rotor_front: 'rotor_160_cl', rotor_rear: 'rotor_160_cl', wheel_front: 'wh_29_disc_17_cl_f', wheel_rear: 'wh_29_disc_17_cl_r', tire_front: 'tire_56_622', tire_rear: 'tire_56_622',
+    },
+  },
+  {
+    brand: 'Cube', model: 'Aim Race (29")', yearFrom: 2023, yearTo: 2024, category: 'mtb', kind: 'retail',
+    notes: 'The 2x8 Altus/Acera spec with Clarks Clout 1 brakes. Newer Aim Race bikes are 1x CUES with a 32T ACID crank: check the drivetrain. XS/S are 27.5" ("Size Split") and are not covered by this entry.',
+    sources: [
+      'https://archiv.cube.eu/en/2024/701410',
+      'https://www.bike-magazin.de/en/brands/cube/model/aim-race-black-n-azure-655d27326317588f39376cd2/',
+      'https://www.bike-magazin.de/en/brands/cube/model/aim-race-olive-n-black-655d27336317588f39376cf4/',
+    ],
+    unverified: [
+      'head tube cups ZS44/ZS56 assumed from "tapered head tube" and the "CUBE FPH868, semi-integrated" headset; the XCT steerer is assumed straight 1-1/8"',
+      'fork A2C 506mm borrowed from Merida\'s published fork length for an SR Suntour XCT30 29" 100mm; Cube publishes none. Fork and frame max tyre set to the stock 2.25" (57mm)',
+      'brake system is "Clarks Clout 1, PM/FM (180/160)": post-mount 180mm front and flat-mount 160mm rear assumed; Clarks fluid (mineral) assumed',
+      'FD-M315 entered as a 2-ring part to match the 36/22 crank: Shimano lists FD-M315 mainly as a triple',
+      'rim "CUBE ZX20" inner width 20mm assumed from the name. Thun Paso-ML BB spindle length unknown (73x122.5 square taper stands in)',
+      'Center Lock rotors follow the Center Lock TX505 hubs; frame cable pull "top" assumed',
+    ],
+    components: {
+      frame: 'frame_aim_race', fork: 'fork_xct29', headset: 'hs_zs44_zs56_30', stem: 'stem_tl_286_318', handlebar: 'bar_riser_31_8',
+      seatpost: 'seatpost_27.2', saddle: 'saddle_round7', bottom_bracket: 'bb_un300_73_1225', crankset: 'fc_m315_2', chain: 'chain_z83',
+      cassette: 'cs_hg31_1134', rear_derailleur: 'rd_m3020_8', front_derailleur: 'fd_m315_2x', shifter_rear: 'sl_m315_8r', shifter_front: 'sl_m315_2l',
+      brake_lever_front: 'lever_clout1', brake_lever_rear: 'lever_clout1', brake_front: 'brake_clout1_pm', brake_rear: 'brake_clout1_fm',
+      rotor_front: 'rotor_180_cl_g', rotor_rear: 'rotor_160_cl_g', wheel_front: 'wh_29_disc_20_cl_f', wheel_rear: 'wh_29_disc_20_cl_r', tire_front: 'tire_57_622', tire_rear: 'tire_57_622',
     },
   },
 ];
