@@ -212,6 +212,14 @@ export const SEED_PARTS: SeedPart[] = [
   { key: 'fd_m282', partType: 'front_derailleur', brand: 'microSHIFT', model: 'Mezzo FD-M282 2x8, band clamp, dual pull', modelCode: 'FD-M282', origin: 'aftermarket', trust: false, specs: { ringCount: 2, actuation: 'SHIMANO_MTB_LEGACY', mount: 'clamp', clampDiametersMm: [28.6, 31.8, 34.9], pull: 'dual', maxChainring: 38, capacityTeeth: 14 } },
   { key: 'sl_ms_8r', partType: 'shifter', brand: 'microSHIFT', model: '8-speed trigger shifter, right, Shimano-compatible (verify model)', origin: 'aftermarket', trust: false, specs: { position: 'rear', actuation: 'SHIMANO_LEGACY', speeds: 8, indexing: 'indexed', mount: 'bar', barClampMm: 22.2 } },
   { key: 'sl_ms_2l', partType: 'shifter', brand: 'microSHIFT', model: '2x trigger shifter, left, Shimano-compatible (verify model)', origin: 'aftermarket', trust: false, specs: { position: 'front', actuation: 'SHIMANO_MTB_LEGACY', positions: 2, indexing: 'indexed', mount: 'bar', barClampMm: 22.2 } },
+  // Specialized Rockhopper Sport 29 (2022)
+  { key: 'frame_rh_sport29', partType: 'frame', brand: 'Specialized', model: 'Rockhopper A1 frame 2021-2023 (29" sizes)', trust: false, specs: { rearSuspension: 'none', material: 'aluminium', bbShell: { family: 'BSA', widthMm: 73 }, headTube: { upper: 'ZS44', lower: 'ZS44' }, seatTubeIdMm: 30.9, rearAxle: open135, wheelBsds: [622], maxTireWidthMm: 60, rearBrakeMounts: [{ type: 'DISC_POST', baseRotorMm: 160, maxRotorMm: 160 }], frontDerailleurMount: { type: 'clamp', clampDiameterMm: 34.9 }, fdCablePull: 'top', rearDerailleurMount: 'hanger', downtubeShifterBosses: false, downtubeBottleBosses: true, seatpostRouting: ['external', 'internal'], rearDropout: 'vertical', geometry: { designForkA2CMm: 515, maxForkTravelMm: 100 } } },
+  { key: 'fork_xcm29_rh', partType: 'fork', brand: 'SR Suntour', model: 'XCM 29 30mm, QR, 42mm offset (Rockhopper Rx Tune)', trust: false, specs: { steerer: { threaded: false, upperMm: 28.6, crownRaceMm: 30 }, axle: open100, wheelBsds: [622], maxTireWidthMm: 60, brakeMounts: [{ type: 'DISC_POST', baseRotorMm: 160, maxRotorMm: 180 }], suspension: 'coil', travelMm: 100, axleToCrownMm: 515 } },
+  { key: 'cs_sunrace_9_1136', partType: 'cassette', brand: 'SunRace', model: '9-speed 11-36 cassette (verify model)', origin: 'aftermarket', trust: false, specs: { speeds: 9, minCog: 11, maxCog: 36, mount: 'HG' } },
+  { key: 'fc_stout_2x_3622', partType: 'crankset', brand: 'Specialized', model: 'Stout 2x forged alloy 36/22, square taper (verify model)', origin: 'oem', trust: false, specs: { spindleInterface: 'SQUARE_TAPER_JIS', chainrings: [22, 36], speeds: [9], recommendedSpindleLengthsMm: [122.5], chainlineMm: 48.8 } },
+  { key: 'wh_29_disc_25_f', partType: 'wheel', brand: G, model: '29" disc front, 6-bolt, QR 100, 25mm inner', origin: 'china_generic', trust: true, specs: { position: 'front', bsd: 622, rimInnerWidthMm: 25, rimType: 'hooked', axle: open100, brakeSurface: 'disc', discMount: 'six_bolt' } },
+  { key: 'wh_29_disc_25_r', partType: 'wheel', brand: G, model: '29" disc rear, 6-bolt, HG 8-10, QR 135, 25mm inner', origin: 'china_generic', trust: true, specs: { position: 'rear', coasterBrake: false, bsd: 622, rimInnerWidthMm: 25, rimType: 'hooked', axle: open135, brakeSurface: 'disc', discMount: 'six_bolt', freehub: 'HG_8_10' } },
+  { key: 'tire_60_622', partType: 'tire', brand: G, model: 'Tyre 60-622', origin: 'china_generic', trust: true, specs: { bsd: 622, widthMm: 60, tubeless: false } },
 ];
 
 
@@ -399,6 +407,32 @@ export const SEED_BIKES: SeedBike[] = [
       cassette: 'cs_hg200_1232_8', rear_derailleur: 'rd_m310', front_derailleur: 'fd_m282', shifter_rear: 'sl_ms_8r', shifter_front: 'sl_ms_2l',
       brake_lever_front: 'lever_m275', brake_lever_rear: 'lever_m275', brake_front: 'brake_m275', brake_rear: 'brake_m275',
       rotor_front: 'rotor_180_6b', rotor_rear: 'rotor_160_6b', wheel_front: 'wh_29_disc_f', wheel_rear: 'wh_29_disc_r', tire_front: 'tire_56_622', tire_rear: 'tire_56_622',
+    },
+  },
+  {
+    brand: 'Specialized', model: 'Rockhopper Sport 29', yearFrom: 2022, yearTo: 2022, category: 'mtb', kind: 'retail',
+    notes: 'Build of the Shimano Altus 2x9 / Tektro M275 spec. The same name was also sold with microSHIFT 2x9 + Shimano MT200 and, later, CUES 1x9: check the drivetrain before using this build. XS/S/M also come as 27.5" ("Rockhopper Sport 27.5"); this entry is the 29" sizes only.',
+    sources: [
+      'https://www.specialized.com/us/en/p/184114',
+      'https://support.specialized.com/rockhopper/en/features-compatibility/frame-fork',
+      'https://support.specialized.com/rockhopper/en/features-compatibility/wheels-tires',
+      'https://www.incycle.com/products/specialized-rockhopper-sport-29-satin-slate-cool-grey-xl',
+    ],
+    unverified: [
+      'frame max tyre set to 60mm so the stock 29x2.35" build validates, but Specialized support gives a 2.1"–2.3" tyre range: a reviewer should decide which to trust',
+      'BB shell family: sheet says "square-tapered, 73mm" only; BSA assumed. Rear brake mount (post), max rear rotor (stock 160mm), FD clamp 34.9 (from the 34.9 seat binder) and top cable pull are assumed',
+      'fork A2C 515mm taken from Specialized\'s "fork length (full)" for M–XL; S is 505mm with 90mm travel',
+      'chainrings 36/22 come from a dealer listing; crank interface JIS and chainline 48.8mm are assumed',
+      'shifters are "Altus RapidFire Plus 9-speed" on the sheet; SL-M2010 is the Altus 2x9 RapidFire Plus but the model is not named. SunRace cassette model not named',
+      'later marketing copy calls these Stout rims hookless; the 2022 sheet does not. If they are hookless, the stock wire-bead tyres are not permitted on them',
+      'front rotor is 180mm on the sheet ("180/160mm", size-specific); 180 entered',
+    ],
+    components: {
+      frame: 'frame_rh_sport29', fork: 'fork_xcm29_rh', headset: 'hs_zs44_zs44', stem: 'stem_tl_286_318', handlebar: 'bar_riser_31_8',
+      seatpost: 'seatpost_30.9', saddle: 'saddle_round7', bottom_bracket: 'bb_un300_73_1225', crankset: 'fc_stout_2x_3622', chain: 'chain_x9',
+      cassette: 'cs_sunrace_9_1136', rear_derailleur: 'rd_m2000', front_derailleur: 'fd_m2020', shifter_rear: 'sl_m2010_9r', shifter_front: 'sl_m2010_2l',
+      brake_lever_front: 'lever_m275', brake_lever_rear: 'lever_m275', brake_front: 'brake_m275', brake_rear: 'brake_m275',
+      rotor_front: 'rotor_180_6b', rotor_rear: 'rotor_160_6b', wheel_front: 'wh_29_disc_25_f', wheel_rear: 'wh_29_disc_25_r', tire_front: 'tire_60_622', tire_rear: 'tire_60_622',
     },
   },
 ];
