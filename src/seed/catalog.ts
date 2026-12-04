@@ -254,6 +254,20 @@ export const SEED_PARTS: SeedPart[] = [
   { key: 'fc_fx2_4630', partType: 'crankset', brand: G, model: 'Forged alloy 46/30 double, chainguard, 9-speed (verify model)', origin: 'china_generic', trust: false, specs: { spindleInterface: 'SQUARE_TAPER_JIS', chainrings: [30, 46], speeds: [8, 9], recommendedSpindleLengthsMm: [113], chainlineMm: 45 } },
   { key: 'brake_r280', partType: 'brake', brand: 'Tektro', model: 'HD-R280 hydraulic disc caliper, flat mount', modelCode: 'HD-R280', origin: 'aftermarket', trust: false, specs: { brakeType: 'disc_hydraulic', caliperMount: 'flat', fluid: 'mineral', hydraulicSystem: 'tektro', rotorThicknessMm: { min: 1.5, max: 2.0 } } },
   { key: 'lever_r280', partType: 'brake_lever', brand: 'Tektro', model: 'HD-R280 hydraulic lever, flat bar', modelCode: 'HD-R280-L', origin: 'aftermarket', trust: false, specs: { brakeActuation: 'hydraulic', fluid: 'mineral', hydraulicSystem: 'tektro', barClampMm: 22.2 } },
+  // Trek Domane AL 2 Gen 3 (disc, 2022-2023)
+  { key: 'frame_domane_al_g3', partType: 'frame', brand: 'Trek', model: 'Domane AL Gen 3 disc frame (100 Series Alpha, 142x12)', trust: false, specs: { rearSuspension: 'none', material: 'aluminium', bbShell: { family: 'BSA', widthMm: 68 }, headTube: { upper: 'IS42', lower: 'IS52' }, seatTubeIdMm: 27.2, rearAxle: { kind: 'thru', olnMm: 142, diameterMm: 12 }, wheelBsds: [622], maxTireWidthMm: 35, rearBrakeMounts: [{ type: 'DISC_FLAT', baseRotorMm: 160, maxRotorMm: 160 }], frontDerailleurMount: { type: 'clamp', clampDiameterMm: 31.8 }, fdCablePull: 'bottom', rearDerailleurMount: 'hanger', downtubeShifterBosses: false, downtubeBottleBosses: true, seatpostRouting: ['external'], rearDropout: 'vertical', chainlineMm: 43.5, geometry: { designForkA2CMm: 380 } } },
+  { key: 'fork_domane_al_g3', partType: 'fork', brand: 'Trek', model: 'Domane AL carbon fork, tapered alloy steerer, flat mount, 12x100, 380mm A2C', trust: false, specs: { steerer: { threaded: false, upperMm: 28.6, crownRaceMm: 39.8 }, axle: { kind: 'thru', olnMm: 100, diameterMm: 12 }, wheelBsds: [622], maxTireWidthMm: 35, brakeMounts: [{ type: 'DISC_FLAT', baseRotorMm: 160, maxRotorMm: 160 }], suspension: 'rigid', axleToCrownMm: 380 } },
+  { key: 'hs_is42_is52_40', partType: 'headset', brand: G, model: 'Headset IS42/28.6 | IS52/40 (integrated, tapered)', origin: 'china_generic', trust: true, specs: { upperCup: 'IS42', lowerCup: 'IS52', upperSteererMm: 28.6, crownRaceMm: 39.8, threaded: false } },
+  { key: 'sti_r2000_r', partType: 'integrated_lever', brand: 'Shimano', model: 'Claris ST-R2000 8-speed right', modelCode: 'ST-R2000-R', origin: 'oem', trust: false, specs: { position: 'rear', actuation: 'SHIMANO_LEGACY', speeds: 8, indexing: 'indexed', mount: 'bar', brakeActuation: 'mechanical', pull: 'short', barClampMm: 23.8 } },
+  { key: 'sti_r2000_l', partType: 'integrated_lever', brand: 'Shimano', model: 'Claris ST-R2000 2x left', modelCode: 'ST-R2000-L', origin: 'oem', trust: false, specs: { position: 'front', actuation: 'SHIMANO_ROAD_LEGACY', positions: 2, indexing: 'indexed', mount: 'bar', brakeActuation: 'mechanical', pull: 'short', barClampMm: 23.8 } },
+  { key: 'fd_r2000_clamp', partType: 'front_derailleur', brand: 'Shimano', model: 'Claris FD-R2000 2x, 31.8 band clamp', modelCode: 'FD-R2000', origin: 'oem', trust: false, specs: { ringCount: 2, actuation: 'SHIMANO_ROAD_LEGACY', mount: 'clamp', clampDiametersMm: [31.8], pull: 'bottom', maxChainring: 50, capacityTeeth: 16 } },
+  { key: 'rd_r2000_gs', partType: 'rear_derailleur', brand: 'Shimano', model: 'Claris RD-R2000 GS (medium cage)', modelCode: 'RD-R2000-GS', origin: 'oem', trust: false, specs: { speeds: [8], actuation: 'SHIMANO_LEGACY', maxCog: 34, capacityTeeth: 37, mount: 'hanger' } },
+  { key: 'fc_rs200_5034', partType: 'crankset', brand: 'Shimano', model: 'FC-RS200 50/34', modelCode: 'FC-RS200', origin: 'oem', trust: false, specs: { spindleInterface: 'SQUARE_TAPER_JIS', chainrings: [34, 50], speeds: [8], recommendedSpindleLengthsMm: [110], chainlineMm: 43.5 } },
+  { key: 'bb_un300_68_110', partType: 'bottom_bracket', brand: 'Shimano', model: 'BB-UN300 68 x 110', modelCode: 'BB-UN300 68x110', origin: 'oem', trust: true, specs: { shellFamily: 'BSA', shellWidthsMm: [68], crankInterface: 'SQUARE_TAPER_JIS', spindleLengthMm: 110 } },
+  { key: 'chain_hg71', partType: 'chain', brand: 'Shimano', model: 'CN-HG71 6/7/8-speed chain', modelCode: 'CN-HG71', origin: 'oem', trust: true, specs: { speeds: 8 } },
+  { key: 'brake_c550', partType: 'brake', brand: 'Tektro', model: 'MD-C550 mechanical disc, dual piston, flat mount', modelCode: 'MD-C550', origin: 'aftermarket', trust: false, specs: { brakeType: 'disc_mechanical', caliperMount: 'flat', pull: 'short', rotorThicknessMm: { min: 1.5, max: 2.0 } } },
+  { key: 'wh_700_thru_21_f', partType: 'wheel', brand: G, model: '700c disc front, 6-bolt, 12x100 thru axle, 21mm inner', origin: 'china_generic', trust: true, specs: { position: 'front', bsd: 622, rimInnerWidthMm: 21, rimType: 'hooked', axle: { kind: 'thru', olnMm: 100, diameterMm: 12 }, brakeSurface: 'disc', discMount: 'six_bolt' } },
+  { key: 'wh_700_thru_21_r', partType: 'wheel', brand: G, model: '700c disc rear, 6-bolt, HG 11-speed body, 12x142 thru axle, 21mm inner', origin: 'china_generic', trust: true, specs: { position: 'rear', coasterBrake: false, bsd: 622, rimInnerWidthMm: 21, rimType: 'hooked', axle: { kind: 'thru', olnMm: 142, diameterMm: 12 }, brakeSurface: 'disc', discMount: 'six_bolt', freehub: 'HG_11' } },
 ];
 
 
@@ -563,6 +577,32 @@ export const SEED_BIKES: SeedBike[] = [
       cassette: 'cs_hg200_1136', rear_derailleur: 'rd_m2000', front_derailleur: 'fd_t3000_2x', shifter_rear: 'sl_m2010_9r', shifter_front: 'sl_m2010_2l',
       brake_lever_front: 'lever_r280', brake_lever_rear: 'lever_r280', brake_front: 'brake_r280', brake_rear: 'brake_r280',
       rotor_front: 'rotor_160_6b', rotor_rear: 'rotor_160_6b', wheel_front: 'wh_700_disc_20_f', wheel_rear: 'wh_700_disc_20_r', tire_front: 'tire_35_622', tire_rear: 'tire_35_622',
+    },
+  },
+  {
+    brand: 'Trek', model: 'Domane AL 2 Gen 3', yearFrom: 2022, yearTo: 2023, category: 'road', kind: 'retail',
+    notes: 'Disc version (flat mount, 12mm thru axles). The older rim-brake Domane AL 2 is a different frame. The rear hub has an 11-speed body, so the 8-speed cassette sits on a 1.85mm spacer.',
+    sources: [
+      'https://trekbikes.com/us/en_US/p/33083',
+      'https://www.trekbikes.com/ca/en_CA/bikes/p/5259971',
+      'https://www.trekbikes.com/equipment/cycling-components/bike-forks/rigid-bike-forks/trek-domane-al-700c-rigid-fork/p/41393/',
+      'https://www.bike-magazin.de/en/brands/trek/model/domane-al-2-gen-3-655e65bb26f547878a5892ff/',
+    ],
+    unverified: [
+      'headset: Trek says "FSA integrated, sealed cartridge, 1-1/8" top, 1.5" bottom"; IS42/IS52 cups assumed',
+      'BB shell BSA assumed from Trek\'s Gen 4 FAQ ("same geometry", 68mm threaded); the Gen 3 sheet says "Shimano UN300, 68mm, threaded cartridge, 110mm spindle"',
+      'FC-RS200 interface (square taper JIS) and chainline 43.5mm assumed from the 110mm square-taper BB on the sheet',
+      'RD-R2000 capacity 37T set to what the stock 50/34 x 11-32 needs; Trek lists it as medium cage, 34T max cog',
+      'fork A2C 380mm is from Trek\'s Domane AL rigid fork listing (replacement part), not the bike sheet',
+      'rotor mount (6-bolt, Formula RX hubs) and MD-C550 pull (short, to match the STI) assumed',
+      'frame design chainline 43.5mm (Shimano road double) entered explicitly: derived from 142mm spacing it would read as MTB, which a road 2x frame is not',
+    ],
+    components: {
+      frame: 'frame_domane_al_g3', fork: 'fork_domane_al_g3', headset: 'hs_is42_is52_40', stem: 'stem_tl_286_318', handlebar: 'bar_drop_31_8',
+      seatpost: 'seatpost_27.2', saddle: 'saddle_round7', bottom_bracket: 'bb_un300_68_110', crankset: 'fc_rs200_5034', chain: 'chain_hg71',
+      cassette: 'cs_hg31_1132', rear_derailleur: 'rd_r2000_gs', front_derailleur: 'fd_r2000_clamp', shifter_rear: 'sti_r2000_r', shifter_front: 'sti_r2000_l',
+      brake_lever_rear: 'sti_r2000_r', brake_lever_front: 'sti_r2000_l', brake_front: 'brake_c550', brake_rear: 'brake_c550',
+      rotor_front: 'rotor_160_6b', rotor_rear: 'rotor_160_6b', wheel_front: 'wh_700_thru_21_f', wheel_rear: 'wh_700_thru_21_r', tire_front: 'tire_32_622', tire_rear: 'tire_32_622',
     },
   },
 ];
