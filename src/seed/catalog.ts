@@ -268,6 +268,9 @@ export const SEED_PARTS: SeedPart[] = [
   { key: 'brake_c550', partType: 'brake', brand: 'Tektro', model: 'MD-C550 mechanical disc, dual piston, flat mount', modelCode: 'MD-C550', origin: 'aftermarket', trust: false, specs: { brakeType: 'disc_mechanical', caliperMount: 'flat', pull: 'short', rotorThicknessMm: { min: 1.5, max: 2.0 } } },
   { key: 'wh_700_thru_21_f', partType: 'wheel', brand: G, model: '700c disc front, 6-bolt, 12x100 thru axle, 21mm inner', origin: 'china_generic', trust: true, specs: { position: 'front', bsd: 622, rimInnerWidthMm: 21, rimType: 'hooked', axle: { kind: 'thru', olnMm: 100, diameterMm: 12 }, brakeSurface: 'disc', discMount: 'six_bolt' } },
   { key: 'wh_700_thru_21_r', partType: 'wheel', brand: G, model: '700c disc rear, 6-bolt, HG 11-speed body, 12x142 thru axle, 21mm inner', origin: 'china_generic', trust: true, specs: { position: 'rear', coasterBrake: false, bsd: 622, rimInnerWidthMm: 21, rimType: 'hooked', axle: { kind: 'thru', olnMm: 142, diameterMm: 12 }, brakeSurface: 'disc', discMount: 'six_bolt', freehub: 'HG_11' } },
+  // Giant Talon 4 (2022, 29")
+  { key: 'brake_tkb172', partType: 'brake', brand: 'Tektro', model: 'TKB-172 mechanical disc, post mount', modelCode: 'TKB-172', origin: 'aftermarket', trust: false, specs: { brakeType: 'disc_mechanical', caliperMount: 'post', pull: 'long', rotorThicknessMm: { min: 1.5, max: 2.0 } } },
+  { key: 'lever_rs360a', partType: 'brake_lever', brand: 'Tektro', model: 'RS360A mechanical lever (long pull)', modelCode: 'RS360A', origin: 'aftermarket', trust: false, specs: { brakeActuation: 'mechanical', pull: 'long', barClampMm: 22.2 } },
 ];
 
 
@@ -603,6 +606,27 @@ export const SEED_BIKES: SeedBike[] = [
       cassette: 'cs_hg31_1132', rear_derailleur: 'rd_r2000_gs', front_derailleur: 'fd_r2000_clamp', shifter_rear: 'sti_r2000_r', shifter_front: 'sti_r2000_l',
       brake_lever_rear: 'sti_r2000_r', brake_lever_front: 'sti_r2000_l', brake_front: 'brake_c550', brake_rear: 'brake_c550',
       rotor_front: 'rotor_160_6b', rotor_rear: 'rotor_160_6b', wheel_front: 'wh_700_thru_21_f', wheel_rear: 'wh_700_thru_21_r', tire_front: 'tire_32_622', tire_rear: 'tire_32_622',
+    },
+  },
+  {
+    brand: 'Giant', model: 'Talon 4 (29")', yearFrom: 2022, yearTo: 2022, category: 'mtb', kind: 'retail',
+    notes: 'Mechanical-disc 2x8 sibling of the Talon 3. XS/S are 27.5" and are not covered by this entry.',
+    sources: [
+      'https://www.giant-bicycles.com/int/talon-4-2022',
+      'https://www.pushys.com.au/microshift-mezzo-fd-m282-2x8-spd-34-38t-shim-mtb-fr-der',
+    ],
+    unverified: [
+      'frame assumed identical to the 2022 Talon 3 ("ALUXX-Grade Aluminum, disc" on both sheets), so every assumption on that frame applies: BSA 73, ZS44/ZS56, 135 QR, post mount, 34.9 top-pull FD clamp, 160mm max rear rotor, A2C 478mm',
+      'BB "cartridge": square taper 73x122.5 assumed. ProWheel crank model and chainline unknown',
+      'microSHIFT 2x8 shifter models not named; TKB-172 rotor mount 6-bolt assumed',
+      'tyre ETRTO 56-622 for Kenda Booster 29x2.2"',
+    ],
+    components: {
+      frame: 'frame_talon3_29', fork: 'fork_xce28_29', headset: 'hs_zs44_zs56_30', stem: 'stem_tl_286_318', handlebar: 'bar_riser_31_8',
+      seatpost: 'seatpost_30.9', saddle: 'saddle_round7', bottom_bracket: 'bb_un300_73_1225', crankset: 'fc_pw_3622', chain: 'chain_z83',
+      cassette: 'cs_hg200_1232_8', rear_derailleur: 'rd_m310', front_derailleur: 'fd_m282', shifter_rear: 'sl_ms_8r', shifter_front: 'sl_ms_2l',
+      brake_lever_front: 'lever_rs360a', brake_lever_rear: 'lever_rs360a', brake_front: 'brake_tkb172', brake_rear: 'brake_tkb172',
+      rotor_front: 'rotor_180_6b', rotor_rear: 'rotor_160_6b', wheel_front: 'wh_29_disc_f', wheel_rear: 'wh_29_disc_r', tire_front: 'tire_56_622', tire_rear: 'tire_56_622',
     },
   },
 ];
