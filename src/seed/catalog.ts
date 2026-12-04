@@ -247,6 +247,13 @@ export const SEED_PARTS: SeedPart[] = [
   { key: 'frame_marlin7_g2', partType: 'frame', brand: 'Trek', model: 'Marlin 7 Gen 2 frame (29" sizes, M and up)', trust: false, specs: { rearSuspension: 'none', material: 'aluminium', bbShell: { family: 'BSA', widthMm: 73 }, headTube: { upper: 'ZS44', lower: 'ZS44' }, seatTubeIdMm: 31.6, rearAxle: open135, wheelBsds: [622], maxTireWidthMm: 56, rearBrakeMounts: [{ type: 'DISC_POST', baseRotorMm: 160, maxRotorMm: 160 }], frontDerailleurMount: { type: 'clamp', clampDiameterMm: 34.9 }, fdCablePull: 'top', rearDerailleurMount: 'hanger', downtubeShifterBosses: false, downtubeBottleBosses: true, seatpostRouting: ['external'], rearDropout: 'vertical', geometry: { designForkA2CMm: 509, maxForkTravelMm: 100 } } },
   { key: 'fork_xc30_29', partType: 'fork', brand: 'RockShox', model: 'XC 30 29" coil, TurnKey, QR, 46mm offset, 100mm', trust: false, specs: { steerer: { threaded: false, upperMm: 28.6, crownRaceMm: 30 }, axle: open100, wheelBsds: [622], maxTireWidthMm: 56, brakeMounts: [{ type: 'DISC_POST', baseRotorMm: 160, maxRotorMm: 180 }], suspension: 'coil', travelMm: 100, axleToCrownMm: 509 } },
   { key: 'rd_m3000', partType: 'rear_derailleur', brand: 'Shimano', model: 'Acera RD-M3000 SGS (long cage)', modelCode: 'RD-M3000-SGS', origin: 'oem', trust: false, specs: { speeds: [9], actuation: 'SHIMANO_LEGACY', maxCog: 36, capacityTeeth: 43, mount: 'hanger' } },
+  // Trek FX 2 Disc Gen 3 (2022-2023)
+  { key: 'frame_fx2_g3', partType: 'frame', brand: 'Trek', model: 'FX Disc Gen 3 frame (Alpha Gold, flat mount)', trust: false, specs: { rearSuspension: 'none', material: 'aluminium', bbShell: { family: 'BSA', widthMm: 68 }, headTube: { upper: 'EC34', lower: 'EC34' }, seatTubeIdMm: 27.2, rearAxle: open135, wheelBsds: [622], maxTireWidthMm: 38, rearBrakeMounts: [{ type: 'DISC_FLAT', baseRotorMm: 160, maxRotorMm: 160 }], frontDerailleurMount: { type: 'clamp', clampDiameterMm: 34.9 }, fdCablePull: 'bottom', rearDerailleurMount: 'hanger', downtubeShifterBosses: false, downtubeBottleBosses: true, seatpostRouting: ['external'], rearDropout: 'vertical', geometry: { designForkA2CMm: 405 } } },
+  { key: 'fork_fx2_g3', partType: 'fork', brand: 'Trek', model: 'FX Alloy fork, flat-mount disc, QR, 405mm A2C', trust: false, specs: { steerer: { threaded: false, upperMm: 28.6, crownRaceMm: 30 }, axle: open100, wheelBsds: [622], maxTireWidthMm: 38, brakeMounts: [{ type: 'DISC_FLAT', baseRotorMm: 160, maxRotorMm: 160 }], suspension: 'rigid', axleToCrownMm: 405 } },
+  { key: 'fd_t3000_2x', partType: 'front_derailleur', brand: 'Shimano', model: 'Acera T3000 front derailleur as fitted 2x on Trek FX 2 Disc Gen 3, 34.9 clamp (verify variant)', origin: 'oem', trust: false, specs: { ringCount: 2, actuation: 'SHIMANO_MTB_LEGACY', mount: 'clamp', clampDiametersMm: [34.9], pull: 'dual', maxChainring: 48, capacityTeeth: 16 } },
+  { key: 'fc_fx2_4630', partType: 'crankset', brand: G, model: 'Forged alloy 46/30 double, chainguard, 9-speed (verify model)', origin: 'china_generic', trust: false, specs: { spindleInterface: 'SQUARE_TAPER_JIS', chainrings: [30, 46], speeds: [8, 9], recommendedSpindleLengthsMm: [113], chainlineMm: 45 } },
+  { key: 'brake_r280', partType: 'brake', brand: 'Tektro', model: 'HD-R280 hydraulic disc caliper, flat mount', modelCode: 'HD-R280', origin: 'aftermarket', trust: false, specs: { brakeType: 'disc_hydraulic', caliperMount: 'flat', fluid: 'mineral', hydraulicSystem: 'tektro', rotorThicknessMm: { min: 1.5, max: 2.0 } } },
+  { key: 'lever_r280', partType: 'brake_lever', brand: 'Tektro', model: 'HD-R280 hydraulic lever, flat bar', modelCode: 'HD-R280-L', origin: 'aftermarket', trust: false, specs: { brakeActuation: 'hydraulic', fluid: 'mineral', hydraulicSystem: 'tektro', barClampMm: 22.2 } },
 ];
 
 
@@ -533,6 +540,29 @@ export const SEED_BIKES: SeedBike[] = [
       cassette: 'cs_hg200_1136', rear_derailleur: 'rd_m3000', front_derailleur: 'fd_m2020', shifter_rear: 'sl_m2010_9r', shifter_front: 'sl_m2010_2l',
       brake_lever_front: 'lever_mt200', brake_lever_rear: 'lever_mt200', brake_front: 'brake_mt200', brake_rear: 'brake_mt200',
       rotor_front: 'rotor_160_6b', rotor_rear: 'rotor_160_6b', wheel_front: 'wh_700_disc_20_f', wheel_rear: 'wh_700_disc_20_r', tire_front: 'tire_56_622', tire_rear: 'tire_56_622',
+    },
+  },
+  {
+    brand: 'Trek', model: 'FX 2 Disc Gen 3', yearFrom: 2022, yearTo: 2023, category: 'hybrid', kind: 'retail',
+    notes: 'Diamond frame, 2x9 Altus with Tektro HD-R280 brakes. Some 2023 bikes shipped with C-Star Rush hydraulic brakes instead. Stagger/Equipped versions differ.',
+    sources: [
+      'https://www.bikemart.com/collections/trek-sale/products/2023-fx-2-disc-gen-3-hybrid-bike',
+      'https://www.trekbikes.com/us/en_US/pre-owned-bikes/pre-owned-hybrid-bikes/fx-2-disc-gen-3--2023-small/a/73357/',
+    ],
+    unverified: [
+      'headset cups EC34/EC34: Trek lists only "1-1/8" steel threadless"',
+      'BB: Trek says "sealed cartridge, 68mm"; BSA, square taper and a 113mm spindle assumed. Crank is "forged alloy, 46/30, chainguard, 170mm": model, interface and chainline unknown',
+      'FD is listed as "Shimano Acera T3000"; Shimano sells FD-T3000 as a triple. Entered as a 2-ring part so it matches the stock 46/30 crank and 2-position shifter: confirm which T3000 variant Trek fitted',
+      'frame cable pull "bottom" assumed (same family as FX 1 Gen 4)',
+      'HD-R280 fluid (mineral) and rotor mount (6-bolt) assumed; 160mm rotors and the 160mm max are on the sheet',
+      'max tyre 38mm is Trek\'s figure without fenders (35mm with)',
+    ],
+    components: {
+      frame: 'frame_fx2_g3', fork: 'fork_fx2_g3', headset: 'hs_ec34_tl', stem: 'stem_tl_286_318', handlebar: 'bar_riser_31_8',
+      seatpost: 'seatpost_27.2', saddle: 'saddle_round7', bottom_bracket: 'bb_un300_68_113', crankset: 'fc_fx2_4630', chain: 'chain_x9',
+      cassette: 'cs_hg200_1136', rear_derailleur: 'rd_m2000', front_derailleur: 'fd_t3000_2x', shifter_rear: 'sl_m2010_9r', shifter_front: 'sl_m2010_2l',
+      brake_lever_front: 'lever_r280', brake_lever_rear: 'lever_r280', brake_front: 'brake_r280', brake_rear: 'brake_r280',
+      rotor_front: 'rotor_160_6b', rotor_rear: 'rotor_160_6b', wheel_front: 'wh_700_disc_20_f', wheel_rear: 'wh_700_disc_20_r', tire_front: 'tire_35_622', tire_rear: 'tire_35_622',
     },
   },
 ];
