@@ -271,6 +271,18 @@ export const SEED_PARTS: SeedPart[] = [
   // Giant Talon 4 (2022, 29")
   { key: 'brake_tkb172', partType: 'brake', brand: 'Tektro', model: 'TKB-172 mechanical disc, post mount', modelCode: 'TKB-172', origin: 'aftermarket', trust: false, specs: { brakeType: 'disc_mechanical', caliperMount: 'post', pull: 'long', rotorThicknessMm: { min: 1.5, max: 2.0 } } },
   { key: 'lever_rs360a', partType: 'brake_lever', brand: 'Tektro', model: 'RS360A mechanical lever (long pull)', modelCode: 'RS360A', origin: 'aftermarket', trust: false, specs: { brakeActuation: 'mechanical', pull: 'long', barClampMm: 22.2 } },
+  // Merida Big.Nine 20 (2021, 3x8)
+  { key: 'frame_bignine_20', partType: 'frame', brand: 'Merida', model: 'Big.Nine TFS-style alloy frame, X-Taper head tube (Big.Nine 20, 2020-2021)', trust: false, specs: { rearSuspension: 'none', material: 'aluminium', bbShell: { family: 'BSA', widthMm: 73 }, headTube: { upper: 'ZS44', lower: 'ZS56' }, seatTubeIdMm: 30.9, rearAxle: open135, wheelBsds: [622], maxTireWidthMm: 57, rearBrakeMounts: [{ type: 'DISC_POST', baseRotorMm: 160, maxRotorMm: 160 }], frontDerailleurMount: { type: 'clamp', clampDiameterMm: 34.9 }, fdCablePull: 'top', rearDerailleurMount: 'hanger', downtubeShifterBosses: false, downtubeBottleBosses: true, seatpostRouting: ['external'], rearDropout: 'vertical', geometry: { designForkA2CMm: 506, maxForkTravelMm: 100 } } },
+  { key: 'fork_xct30_29', partType: 'fork', brand: 'SR Suntour', model: 'XCT30 HLO 29" coil, lockout, QR, 100mm', trust: false, specs: { steerer: { threaded: false, upperMm: 28.6, crownRaceMm: 30 }, axle: open100, wheelBsds: [622], maxTireWidthMm: 57, brakeMounts: [{ type: 'DISC_POST', baseRotorMm: 160, maxRotorMm: 160 }], suspension: 'coil', travelMm: 100, axleToCrownMm: 506 } },
+  { key: 'st_ef505_8r', partType: 'integrated_lever', brand: 'Shimano', model: 'ST-EF505 EZ-Fire Plus 8R (hydraulic disc lever)', modelCode: 'ST-EF505-8R', origin: 'oem', trust: false, specs: { position: 'rear', actuation: 'SHIMANO_LEGACY', speeds: 8, indexing: 'indexed', mount: 'bar', brakeActuation: 'hydraulic', fluid: 'mineral', hydraulicSystem: 'shimano', barClampMm: 22.2 } },
+  { key: 'st_ef505_3l', partType: 'integrated_lever', brand: 'Shimano', model: 'ST-EF505 EZ-Fire Plus 3L (hydraulic disc lever)', modelCode: 'ST-EF505-3L', origin: 'oem', trust: false, specs: { position: 'front', actuation: 'SHIMANO_MTB_LEGACY', positions: 3, indexing: 'indexed', mount: 'bar', brakeActuation: 'hydraulic', fluid: 'mineral', hydraulicSystem: 'shimano', barClampMm: 22.2 } },
+  { key: 'fd_ty700', partType: 'front_derailleur', brand: 'Shimano', model: 'Tourney FD-TY700 3x, band clamp', modelCode: 'FD-TY700', origin: 'oem', trust: false, specs: { ringCount: 3, actuation: 'SHIMANO_MTB_LEGACY', mount: 'clamp', clampDiametersMm: [31.8, 34.9], pull: 'dual', maxChainring: 42, capacityTeeth: 18 } },
+  { key: 'rd_m360', partType: 'rear_derailleur', brand: 'Shimano', model: 'Acera RD-M360 SGS', modelCode: 'RD-M360-SGS', origin: 'oem', trust: false, specs: { speeds: [7, 8], actuation: 'SHIMANO_LEGACY', maxCog: 34, capacityTeeth: 43, mount: 'hanger' } },
+  { key: 'fc_ty301_42', partType: 'crankset', brand: 'Shimano', model: 'Tourney FC-TY301 42/34/24', modelCode: 'FC-TY301', origin: 'oem', trust: false, specs: { spindleInterface: 'SQUARE_TAPER_JIS', chainrings: [24, 34, 42], speeds: [6, 7, 8], recommendedSpindleLengthsMm: [122.5], chainlineMm: 47.5 } },
+  { key: 'cs_sunrace_8_1132', partType: 'cassette', brand: 'SunRace', model: 'CSM66 8-speed 11-32 cassette', modelCode: 'CSM66 11-32', origin: 'aftermarket', trust: false, specs: { speeds: 8, minCog: 11, maxCog: 32, mount: 'HG' } },
+  { key: 'chain_sr_m84', partType: 'chain', brand: 'SunRace', model: 'CNM84 8-speed chain', modelCode: 'CNM84', origin: 'aftermarket', trust: true, specs: { speeds: 8 } },
+  { key: 'wh_29_disc_17_cl_f', partType: 'wheel', brand: G, model: '29" disc front, Center Lock, QR 100, 17mm inner', origin: 'china_generic', trust: true, specs: { position: 'front', bsd: 622, rimInnerWidthMm: 17, rimType: 'hooked', axle: open100, brakeSurface: 'disc', discMount: 'centerlock' } },
+  { key: 'wh_29_disc_17_cl_r', partType: 'wheel', brand: G, model: '29" disc rear, Center Lock, HG 8-10, QR 135, 17mm inner', origin: 'china_generic', trust: true, specs: { position: 'rear', coasterBrake: false, bsd: 622, rimInnerWidthMm: 17, rimType: 'hooked', axle: open135, brakeSurface: 'disc', discMount: 'centerlock', freehub: 'HG_8_10' } },
 ];
 
 
@@ -627,6 +639,29 @@ export const SEED_BIKES: SeedBike[] = [
       cassette: 'cs_hg200_1232_8', rear_derailleur: 'rd_m310', front_derailleur: 'fd_m282', shifter_rear: 'sl_ms_8r', shifter_front: 'sl_ms_2l',
       brake_lever_front: 'lever_rs360a', brake_lever_rear: 'lever_rs360a', brake_front: 'brake_tkb172', brake_rear: 'brake_tkb172',
       rotor_front: 'rotor_180_6b', rotor_rear: 'rotor_160_6b', wheel_front: 'wh_29_disc_f', wheel_rear: 'wh_29_disc_r', tire_front: 'tire_56_622', tire_rear: 'tire_56_622',
+    },
+  },
+  {
+    brand: 'Merida', model: 'Big.Nine 20 (3x8)', yearFrom: 2021, yearTo: 2021, category: 'mtb', kind: 'retail',
+    notes: 'The 3x8 hydraulic-disc spec. Later Big.Nine 20s are 2x (CUES) or 1x8 with Tektro brakes: check the drivetrain. The stock 29x2.2" tyre on the 17mm rim is outside the usual ETRTO band, so the build validates as conditional on that pair.',
+    sources: [
+      'https://www.merida-bikes.com/en/bike/1945-2635/bignine-20',
+      'https://www.merida-bikes.com/en/bike/1945-2636/bignine-20',
+    ],
+    unverified: [
+      'BB shell width 73mm assumed (Merida says "BSA bottom bracket standard"); FSA TH-7420ST-W spindle length unknown, a 73x122.5 square-taper BB stands in',
+      'head tube cups ZS44/ZS56 assumed from Merida\'s X-Taper head tube; headset "Merida M2345" type not stated. The XCT30 steerer is assumed straight 1-1/8"',
+      'rear brake mount (post), max rear rotor (stock 160mm), FD clamp 34.9mm and top pull assumed',
+      'FD-TY700 max ring 42T / capacity 18T and RD-M360 capacity 43T',
+      'cassette listed as "Sunrace CSM668 freewheel"; the TX505 rear hub has a freehub, so a SunRace CSM66 cassette is assumed',
+      'tyre ETRTO 56-622 for Merida K1080 29x2.2"; rotors are Shimano RT10 160mm Center Lock (sheet)',
+    ],
+    components: {
+      frame: 'frame_bignine_20', fork: 'fork_xct30_29', headset: 'hs_zs44_zs56_30', stem: 'stem_tl_286_318', handlebar: 'bar_riser_31_8',
+      seatpost: 'seatpost_30.9', saddle: 'saddle_round7', bottom_bracket: 'bb_un300_73_1225', crankset: 'fc_ty301_42', chain: 'chain_sr_m84',
+      cassette: 'cs_sunrace_8_1132', rear_derailleur: 'rd_m360', front_derailleur: 'fd_ty700', shifter_rear: 'st_ef505_8r', shifter_front: 'st_ef505_3l',
+      brake_lever_rear: 'st_ef505_8r', brake_lever_front: 'st_ef505_3l', brake_front: 'brake_mt200', brake_rear: 'brake_mt200',
+      rotor_front: 'rotor_160_cl', rotor_rear: 'rotor_160_cl', wheel_front: 'wh_29_disc_17_cl_f', wheel_rear: 'wh_29_disc_17_cl_r', tire_front: 'tire_56_622', tire_rear: 'tire_56_622',
     },
   },
 ];
