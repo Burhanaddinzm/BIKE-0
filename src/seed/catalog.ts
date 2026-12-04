@@ -231,6 +231,18 @@ export const SEED_PARTS: SeedPart[] = [
   { key: 'wh_700_disc_21_f', partType: 'wheel', brand: G, model: '700c disc front, 6-bolt, QR 100, 21mm inner', origin: 'china_generic', trust: true, specs: { position: 'front', bsd: 622, rimInnerWidthMm: 21, rimType: 'hooked', axle: open100, brakeSurface: 'disc', discMount: 'six_bolt' } },
   { key: 'wh_700_disc_21_r', partType: 'wheel', brand: G, model: '700c disc rear, 6-bolt, HG 8-10, QR 135, 21mm inner', origin: 'china_generic', trust: true, specs: { position: 'rear', coasterBrake: false, bsd: 622, rimInnerWidthMm: 21, rimType: 'hooked', axle: open135, brakeSurface: 'disc', discMount: 'six_bolt', freehub: 'HG_8_10' } },
   { key: 'tire_32_622', partType: 'tire', brand: G, model: 'Tyre 32-622', origin: 'china_generic', trust: true, specs: { bsd: 622, widthMm: 32, tubeless: false } },
+  // Cannondale Trail 7 (29")
+  { key: 'frame_trail_c3_29', partType: 'frame', brand: 'Cannondale', model: 'Trail SmartForm C3 frame, 1-1/8" head tube (29" sizes)', trust: false, specs: { rearSuspension: 'none', material: 'aluminium', bbShell: { family: 'BSA', widthMm: 73 }, headTube: { upper: 'ZS44', lower: 'ZS44' }, seatTubeIdMm: 31.6, rearAxle: open135, wheelBsds: [622], maxTireWidthMm: 57, rearBrakeMounts: [{ type: 'DISC_POST', baseRotorMm: 160, maxRotorMm: 160 }], frontDerailleurMount: { type: 'clamp', clampDiameterMm: 34.9 }, fdCablePull: 'top', rearDerailleurMount: 'hanger', downtubeShifterBosses: false, downtubeBottleBosses: true, seatpostRouting: ['external', 'internal'], rearDropout: 'vertical', geometry: { designForkA2CMm: 506, maxForkTravelMm: 100 } } },
+  { key: 'fork_xct29', partType: 'fork', brand: 'SR Suntour', model: 'XCT 29" 100mm coil, QR, 46mm offset (verify model)', trust: false, specs: { steerer: { threaded: false, upperMm: 28.6, crownRaceMm: 30 }, axle: open100, wheelBsds: [622], maxTireWidthMm: 57, brakeMounts: [{ type: 'DISC_POST', baseRotorMm: 160, maxRotorMm: 180 }], suspension: 'coil', travelMm: 100, axleToCrownMm: 506 } },
+  { key: 'rd_ms_m36l', partType: 'rear_derailleur', brand: 'microSHIFT', model: 'M36L 8-speed rear derailleur, long cage (verify model)', modelCode: 'RD-M36L', origin: 'aftermarket', trust: false, specs: { speeds: [8], actuation: 'SHIMANO_LEGACY', maxCog: 34, capacityTeeth: 37, mount: 'hanger' } },
+  { key: 'fd_ms_dp_2x', partType: 'front_derailleur', brand: 'microSHIFT', model: 'Dual-pull compact 2x front derailleur, band clamp (verify model)', origin: 'aftermarket', trust: false, specs: { ringCount: 2, actuation: 'SHIMANO_MTB_LEGACY', mount: 'clamp', clampDiametersMm: [31.8, 34.9], pull: 'dual', maxChainring: 36, capacityTeeth: 14 } },
+  { key: 'fc_pw_3622', partType: 'crankset', brand: 'Prowheel', model: 'Forged 36/22 double, square taper (verify model)', origin: 'china_generic', trust: false, specs: { spindleInterface: 'SQUARE_TAPER_JIS', chainrings: [22, 36], speeds: [7, 8], chainlineMm: 47.5 } },
+  { key: 'cs_sunrace_8_1134', partType: 'cassette', brand: 'SunRace', model: '8-speed 11-34 cassette (verify model)', origin: 'aftermarket', trust: false, specs: { speeds: 8, minCog: 11, maxCog: 34, mount: 'HG' } },
+  { key: 'chain_z81', partType: 'chain', brand: 'KMC', model: 'Z8.1 chain', modelCode: 'Z8.1', origin: 'aftermarket', trust: true, specs: { speeds: 8 } },
+  { key: 'rotor_160_cl_g', partType: 'rotor', brand: G, model: '160mm Center Lock rotor', origin: 'china_generic', trust: true, specs: { diameterMm: 160, mount: 'centerlock', thicknessMm: 1.8, minThicknessMm: 1.5 } },
+  { key: 'wh_29_disc_19_cl_f', partType: 'wheel', brand: G, model: '29" disc front, Center Lock, QR 100, 19mm inner', origin: 'china_generic', trust: true, specs: { position: 'front', bsd: 622, rimInnerWidthMm: 19, rimType: 'hooked', axle: open100, brakeSurface: 'disc', discMount: 'centerlock' } },
+  { key: 'wh_29_disc_19_cl_r', partType: 'wheel', brand: G, model: '29" disc rear, Center Lock, HG 8-10, QR 135, 19mm inner', origin: 'china_generic', trust: true, specs: { position: 'rear', coasterBrake: false, bsd: 622, rimInnerWidthMm: 19, rimType: 'hooked', axle: open135, brakeSurface: 'disc', discMount: 'centerlock', freehub: 'HG_8_10' } },
+  { key: 'tire_57_622', partType: 'tire', brand: G, model: 'Tyre 57-622', origin: 'china_generic', trust: true, specs: { bsd: 622, widthMm: 57, tubeless: false } },
 ];
 
 
@@ -468,6 +480,31 @@ export const SEED_BIKES: SeedBike[] = [
       cassette: 'cs_hg31_1132', rear_derailleur: 'rd_m3020_8', front_derailleur: 'fd_ty606', shifter_rear: 'sl_m315_8r', shifter_front: 'sl_m315_2l',
       brake_lever_front: 'lever_promax_f1', brake_lever_rear: 'lever_promax_f1', brake_front: 'brake_promax_f1', brake_rear: 'brake_promax_f1',
       rotor_front: 'rotor_160_6b', rotor_rear: 'rotor_140_6b', wheel_front: 'wh_700_disc_21_f', wheel_rear: 'wh_700_disc_21_r', tire_front: 'tire_32_622', tire_rear: 'tire_32_622',
+    },
+  },
+  {
+    brand: 'Cannondale', model: 'Trail 7 (29")', category: 'mtb', kind: 'retail',
+    notes: 'Current microSHIFT 2x8 / Tektro M275 spec (Cannondale gives no model year on the page). Earlier Trail 7s used Shimano MT200 brakes, a 2x9 SunRace/KMC Z9 drivetrain or a microSHIFT M46L derailleur: check the drivetrain first. XS/S are 27.5" and are not covered by this entry.',
+    sources: [
+      'https://www.cannondale.com/en/bikes/mountain/trail-bikes/trail/trail-7',
+      'https://www.bike-magazin.de/en/brands/cannondale/model/trail-7-65845742855bbc56e98dba4c/',
+      'https://www.merida-bikes.com/en/bike/1945-2635/bignine-20',
+    ],
+    unverified: [
+      'head tube cups ZS44/ZS44: Cannondale says "1-1/8" head tube, semi-integrated" only',
+      'max tyre (frame and fork) set to the stock 2.25" (57mm); max rear rotor set to the stock 160mm; rear brake mount (post) is on the sheet',
+      'fork A2C 506mm borrowed from Merida\'s published fork length for an SR Suntour XCT30 29" 100mm; Cannondale publishes none. Fork max rotor 180mm assumed',
+      'FD clamp 34.9mm and top cable pull assumed; FD model not named',
+      'microSHIFT M36L max cog (34T) and capacity (37T) set to what the stock build needs, not to a microSHIFT sheet; shifter models not named',
+      'Prowheel crank model, interface (JIS) and chainline unknown; BB is "sealed cartridge, square taper" with no length (a 73x122.5 square-taper BB stands in)',
+      'Shimano QC300 hubs are Center Lock, so Center Lock rotors are assumed; SunRace cassette model not named',
+    ],
+    components: {
+      frame: 'frame_trail_c3_29', fork: 'fork_xct29', headset: 'hs_zs44_zs44', stem: 'stem_tl_286_318', handlebar: 'bar_riser_31_8',
+      seatpost: 'seatpost_31.6', saddle: 'saddle_round7', bottom_bracket: 'bb_un300_73_1225', crankset: 'fc_pw_3622', chain: 'chain_z81',
+      cassette: 'cs_sunrace_8_1134', rear_derailleur: 'rd_ms_m36l', front_derailleur: 'fd_ms_dp_2x', shifter_rear: 'sl_ms_8r', shifter_front: 'sl_ms_2l',
+      brake_lever_front: 'lever_m275', brake_lever_rear: 'lever_m275', brake_front: 'brake_m275', brake_rear: 'brake_m275',
+      rotor_front: 'rotor_160_cl_g', rotor_rear: 'rotor_160_cl_g', wheel_front: 'wh_29_disc_19_cl_f', wheel_rear: 'wh_29_disc_19_cl_r', tire_front: 'tire_57_622', tire_rear: 'tire_57_622',
     },
   },
 ];
