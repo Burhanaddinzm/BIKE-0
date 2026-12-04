@@ -3,7 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../../src/app.js';
 import { closePool, getPool } from '../../src/db/pool.js';
 import { seed } from '../../src/seed/run.js';
-import { tyreTradeSize } from '../../src/services/listing.js';
+import { buildListing, tyreTradeSize } from '../../src/services/listing.js';
 
 let app: FastifyInstance;
 const call = async (method: string, url: string, payload?: unknown) => {
@@ -40,7 +40,11 @@ describe('marketplace listing', () => {
     expect(triban.note).toBe('direct fit');
     const escape = l.fits.find((f: any) => f.bike.includes('Escape'));
     expect(escape.note).toMatch(/shim 27\.2→30\.9/); // smaller post fits a larger seat tube only with a shim
-    expect(l.fits.some((f: any) => f.bike.includes('Marlin'))).toBe(true); // 31.6 seat tube, shim
+    // Direct fits come first and the list is capped, so shim fits may sit past the cap.
+    expect(l.fits.length).toBeLessThanOrEqual(12);
+    const all = await buildListing(getPool(), item.id, { maxBikes: 100 });
+    expect(all.fits.some((f) => f.bike.includes('Marlin'))).toBe(true); // 31.6 seat tube, shim
+    expect(all.fits.findIndex((f) => f.note === 'direct fit')).toBe(0);
   });
 
   it('serves ready-to-paste text and markdown', async () => {
