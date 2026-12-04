@@ -220,6 +220,17 @@ export const SEED_PARTS: SeedPart[] = [
   { key: 'wh_29_disc_25_f', partType: 'wheel', brand: G, model: '29" disc front, 6-bolt, QR 100, 25mm inner', origin: 'china_generic', trust: true, specs: { position: 'front', bsd: 622, rimInnerWidthMm: 25, rimType: 'hooked', axle: open100, brakeSurface: 'disc', discMount: 'six_bolt' } },
   { key: 'wh_29_disc_25_r', partType: 'wheel', brand: G, model: '29" disc rear, 6-bolt, HG 8-10, QR 135, 25mm inner', origin: 'china_generic', trust: true, specs: { position: 'rear', coasterBrake: false, bsd: 622, rimInnerWidthMm: 25, rimType: 'hooked', axle: open135, brakeSurface: 'disc', discMount: 'six_bolt', freehub: 'HG_8_10' } },
   { key: 'tire_60_622', partType: 'tire', brand: G, model: 'Tyre 60-622', origin: 'china_generic', trust: true, specs: { bsd: 622, widthMm: 60, tubeless: false } },
+  // Specialized Sirrus 2.0 (2023, Shimano spec)
+  { key: 'frame_sirrus_a1', partType: 'frame', brand: 'Specialized', model: 'Sirrus A1 frame, flat-mount disc (2022-2024)', trust: false, specs: { rearSuspension: 'none', material: 'aluminium', bbShell: { family: 'BSA', widthMm: 68 }, headTube: { upper: 'ZS44', lower: 'ZS44' }, seatTubeIdMm: 27.2, rearAxle: open135, wheelBsds: [622], maxTireWidthMm: 32, rearBrakeMounts: [{ type: 'DISC_FLAT', baseRotorMm: 140, maxRotorMm: 140 }], frontDerailleurMount: { type: 'clamp', clampDiameterMm: 31.8 }, fdCablePull: 'top', rearDerailleurMount: 'hanger', downtubeShifterBosses: false, downtubeBottleBosses: true, seatpostRouting: ['external'], rearDropout: 'vertical', geometry: { designForkA2CMm: 395 } } },
+  { key: 'fork_sirrus_steel', partType: 'fork', brand: 'Specialized', model: 'Sirrus Hi-Ten steel fork, flat-mount disc, QR, 395mm A2C', trust: false, specs: { steerer: { threaded: false, upperMm: 28.6, crownRaceMm: 30 }, axle: open100, wheelBsds: [622], maxTireWidthMm: 32, brakeMounts: [{ type: 'DISC_FLAT', baseRotorMm: 160, maxRotorMm: 160 }], suspension: 'rigid', axleToCrownMm: 395 } },
+  { key: 'brake_promax_f1', partType: 'brake', brand: 'Promax', model: 'F1 hydraulic disc caliper, flat mount (verify model)', origin: 'aftermarket', trust: false, specs: { brakeType: 'disc_hydraulic', caliperMount: 'flat', fluid: 'mineral', hydraulicSystem: 'promax', rotorThicknessMm: { min: 1.5, max: 2.0 } } },
+  { key: 'lever_promax_f1', partType: 'brake_lever', brand: 'Promax', model: 'F1 hydraulic lever, flat bar (verify model)', origin: 'aftermarket', trust: false, specs: { brakeActuation: 'hydraulic', fluid: 'mineral', hydraulicSystem: 'promax', barClampMm: 22.2 } },
+  { key: 'fc_ty501_4630', partType: 'crankset', brand: 'Shimano', model: 'Tourney FC-TY501 46/30 w/ chainguard', modelCode: 'FC-TY501 46-30', origin: 'oem', trust: false, specs: { spindleInterface: 'SQUARE_TAPER_JIS', chainrings: [30, 46], speeds: [6, 7, 8], recommendedSpindleLengthsMm: [122.5], chainlineMm: 47.5 } },
+  { key: 'chain_x8', partType: 'chain', brand: 'KMC', model: 'X8 chain', modelCode: 'X8', origin: 'aftermarket', trust: true, specs: { speeds: 8 } },
+  { key: 'rotor_140_6b', partType: 'rotor', brand: G, model: '140mm 6-bolt rotor', origin: 'china_generic', trust: true, specs: { diameterMm: 140, mount: 'six_bolt', thicknessMm: 1.8, minThicknessMm: 1.5 } },
+  { key: 'wh_700_disc_21_f', partType: 'wheel', brand: G, model: '700c disc front, 6-bolt, QR 100, 21mm inner', origin: 'china_generic', trust: true, specs: { position: 'front', bsd: 622, rimInnerWidthMm: 21, rimType: 'hooked', axle: open100, brakeSurface: 'disc', discMount: 'six_bolt' } },
+  { key: 'wh_700_disc_21_r', partType: 'wheel', brand: G, model: '700c disc rear, 6-bolt, HG 8-10, QR 135, 21mm inner', origin: 'china_generic', trust: true, specs: { position: 'rear', coasterBrake: false, bsd: 622, rimInnerWidthMm: 21, rimType: 'hooked', axle: open135, brakeSurface: 'disc', discMount: 'six_bolt', freehub: 'HG_8_10' } },
+  { key: 'tire_32_622', partType: 'tire', brand: G, model: 'Tyre 32-622', origin: 'china_generic', trust: true, specs: { bsd: 622, widthMm: 32, tubeless: false } },
 ];
 
 
@@ -433,6 +444,30 @@ export const SEED_BIKES: SeedBike[] = [
       cassette: 'cs_sunrace_9_1136', rear_derailleur: 'rd_m2000', front_derailleur: 'fd_m2020', shifter_rear: 'sl_m2010_9r', shifter_front: 'sl_m2010_2l',
       brake_lever_front: 'lever_m275', brake_lever_rear: 'lever_m275', brake_front: 'brake_m275', brake_rear: 'brake_m275',
       rotor_front: 'rotor_180_6b', rotor_rear: 'rotor_160_6b', wheel_front: 'wh_29_disc_25_f', wheel_rear: 'wh_29_disc_25_r', tire_front: 'tire_60_622', tire_rear: 'tire_60_622',
+    },
+  },
+  {
+    brand: 'Specialized', model: 'Sirrus 2.0', yearFrom: 2023, yearTo: 2023, category: 'hybrid', kind: 'retail',
+    notes: 'Shimano Altus/Acera 2x8 spec with Promax F1 hydraulic brakes. The 2022 Sirrus 2.0 used a microSHIFT 2x8 drivetrain and a forged 46/30 crank instead: same frame, different drivetrain. Step-Through and EQ versions differ.',
+    sources: [
+      'https://www.specialized.com/kr/en/sirrus-20/p/216886',
+      'https://bicyclewarehouse.com/pages/specialized-sirrus-geometry-chart',
+    ],
+    unverified: [
+      'headset: not listed; ZS44/ZS44 1-1/8" assumed (Specialized\'s usual alloy layout)',
+      'BB shell family: sheet says "68mm, square taper"; BSA assumed (the 2022 sheet says BSA). Spindle 122.5mm is on the sheet',
+      'max tyre (frame and fork) set to the stock 32mm; real clearance is larger but not published',
+      'FD clamp 31.8mm inferred from the 31.8 seat binder; frame cable pull "top" assumed',
+      'rear derailleur is "Shimano Acera, 8-speed" on the sheet; RD-M3020-8 assumed',
+      'Promax F1 fluid (mineral) and rotor thickness are assumed; front 160mm / rear 140mm rotors are on the sheet, 6-bolt assumed',
+      'max rotors set to the stock sizes (fork 160mm, frame 140mm)',
+    ],
+    components: {
+      frame: 'frame_sirrus_a1', fork: 'fork_sirrus_steel', headset: 'hs_zs44_zs44', stem: 'stem_tl_286_318', handlebar: 'bar_flat_31_8',
+      seatpost: 'seatpost_27.2', saddle: 'saddle_round7', bottom_bracket: 'bb_un300_68_1225', crankset: 'fc_ty501_4630', chain: 'chain_x8',
+      cassette: 'cs_hg31_1132', rear_derailleur: 'rd_m3020_8', front_derailleur: 'fd_ty606', shifter_rear: 'sl_m315_8r', shifter_front: 'sl_m315_2l',
+      brake_lever_front: 'lever_promax_f1', brake_lever_rear: 'lever_promax_f1', brake_front: 'brake_promax_f1', brake_rear: 'brake_promax_f1',
+      rotor_front: 'rotor_160_6b', rotor_rear: 'rotor_140_6b', wheel_front: 'wh_700_disc_21_f', wheel_rear: 'wh_700_disc_21_r', tire_front: 'tire_32_622', tire_rear: 'tire_32_622',
     },
   },
 ];
