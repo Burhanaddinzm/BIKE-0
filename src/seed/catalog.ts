@@ -243,6 +243,10 @@ export const SEED_PARTS: SeedPart[] = [
   { key: 'wh_29_disc_19_cl_f', partType: 'wheel', brand: G, model: '29" disc front, Center Lock, QR 100, 19mm inner', origin: 'china_generic', trust: true, specs: { position: 'front', bsd: 622, rimInnerWidthMm: 19, rimType: 'hooked', axle: open100, brakeSurface: 'disc', discMount: 'centerlock' } },
   { key: 'wh_29_disc_19_cl_r', partType: 'wheel', brand: G, model: '29" disc rear, Center Lock, HG 8-10, QR 135, 19mm inner', origin: 'china_generic', trust: true, specs: { position: 'rear', coasterBrake: false, bsd: 622, rimInnerWidthMm: 19, rimType: 'hooked', axle: open135, brakeSurface: 'disc', discMount: 'centerlock', freehub: 'HG_8_10' } },
   { key: 'tire_57_622', partType: 'tire', brand: G, model: 'Tyre 57-622', origin: 'china_generic', trust: true, specs: { bsd: 622, widthMm: 57, tubeless: false } },
+  // Trek Marlin 7 Gen 2 (2021, 29")
+  { key: 'frame_marlin7_g2', partType: 'frame', brand: 'Trek', model: 'Marlin 7 Gen 2 frame (29" sizes, M and up)', trust: false, specs: { rearSuspension: 'none', material: 'aluminium', bbShell: { family: 'BSA', widthMm: 73 }, headTube: { upper: 'ZS44', lower: 'ZS44' }, seatTubeIdMm: 31.6, rearAxle: open135, wheelBsds: [622], maxTireWidthMm: 56, rearBrakeMounts: [{ type: 'DISC_POST', baseRotorMm: 160, maxRotorMm: 160 }], frontDerailleurMount: { type: 'clamp', clampDiameterMm: 34.9 }, fdCablePull: 'top', rearDerailleurMount: 'hanger', downtubeShifterBosses: false, downtubeBottleBosses: true, seatpostRouting: ['external'], rearDropout: 'vertical', geometry: { designForkA2CMm: 509, maxForkTravelMm: 100 } } },
+  { key: 'fork_xc30_29', partType: 'fork', brand: 'RockShox', model: 'XC 30 29" coil, TurnKey, QR, 46mm offset, 100mm', trust: false, specs: { steerer: { threaded: false, upperMm: 28.6, crownRaceMm: 30 }, axle: open100, wheelBsds: [622], maxTireWidthMm: 56, brakeMounts: [{ type: 'DISC_POST', baseRotorMm: 160, maxRotorMm: 180 }], suspension: 'coil', travelMm: 100, axleToCrownMm: 509 } },
+  { key: 'rd_m3000', partType: 'rear_derailleur', brand: 'Shimano', model: 'Acera RD-M3000 SGS (long cage)', modelCode: 'RD-M3000-SGS', origin: 'oem', trust: false, specs: { speeds: [9], actuation: 'SHIMANO_LEGACY', maxCog: 36, capacityTeeth: 43, mount: 'hanger' } },
 ];
 
 
@@ -505,6 +509,30 @@ export const SEED_BIKES: SeedBike[] = [
       cassette: 'cs_sunrace_8_1134', rear_derailleur: 'rd_ms_m36l', front_derailleur: 'fd_ms_dp_2x', shifter_rear: 'sl_ms_8r', shifter_front: 'sl_ms_2l',
       brake_lever_front: 'lever_m275', brake_lever_rear: 'lever_m275', brake_front: 'brake_m275', brake_rear: 'brake_m275',
       rotor_front: 'rotor_160_cl_g', rotor_rear: 'rotor_160_cl_g', wheel_front: 'wh_29_disc_19_cl_f', wheel_rear: 'wh_29_disc_19_cl_r', tire_front: 'tire_57_622', tire_rear: 'tire_57_622',
+    },
+  },
+  {
+    brand: 'Trek', model: 'Marlin 7 Gen 2', yearFrom: 2021, yearTo: 2021, category: 'mtb', kind: 'retail',
+    notes: 'The 2x9 Altus/Acera, RockShox XC 30 spec. The 2022 Marlin 7 Gen 2 is a different bike (1x10 Deore, RockShox Judy, FSA crank), and Marlin 7 Gen 3 (2023+) is a new frame. XS/S are 27.5" and are not covered by this entry.',
+    sources: [
+      'https://www.trekbikes.com/bikes/mountainbikes/crosscountry-mountainbikes/marlin/marlin-7/p/28789/',
+      'https://trekbikes.com/us/en-US/p/28789',
+      'https://bike.shimano.com/en-AU/product/component/shimano/FC-MT101-2.html',
+    ],
+    unverified: [
+      'head tube cups ZS44/ZS44: Trek says "semi-integrated, 1-1/8"" only',
+      'rear brake mount: Trek says "chainstay disc brake mount"; post mount assumed (BR-MT200 is a post-mount caliper). Max rear rotor and both rotors set to 160mm: sizes are not on the sheet',
+      'frame cable pull "top" assumed (the FD is top swing, dual pull)',
+      'fork A2C 509mm is Trek\'s frame design figure for M and up, not a RockShox number; fork max tyre set to the stock 2.20" and max rotor 180mm assumed',
+      'BB is "VP BC73, 73mm, threaded cartridge"; BSA and a square-taper 122.5mm spindle assumed (FC-MT101-2 wants a 123mm BB-UN101)',
+      'RD-M3000 capacity 43T',
+    ],
+    components: {
+      frame: 'frame_marlin7_g2', fork: 'fork_xc30_29', headset: 'hs_zs44_zs44', stem: 'stem_tl_286_318', handlebar: 'bar_riser_31_8',
+      seatpost: 'seatpost_31.6', saddle: 'saddle_round7', bottom_bracket: 'bb_un300_73_1225', crankset: 'fc_mt101_2x', chain: 'chain_x9',
+      cassette: 'cs_hg200_1136', rear_derailleur: 'rd_m3000', front_derailleur: 'fd_m2020', shifter_rear: 'sl_m2010_9r', shifter_front: 'sl_m2010_2l',
+      brake_lever_front: 'lever_mt200', brake_lever_rear: 'lever_mt200', brake_front: 'brake_mt200', brake_rear: 'brake_mt200',
+      rotor_front: 'rotor_160_6b', rotor_rear: 'rotor_160_6b', wheel_front: 'wh_700_disc_20_f', wheel_rear: 'wh_700_disc_20_r', tire_front: 'tire_56_622', tire_rear: 'tire_56_622',
     },
   },
 ];
