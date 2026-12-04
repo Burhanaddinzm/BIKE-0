@@ -112,7 +112,7 @@ export const SEED_PARTS: SeedPart[] = [
   { key: 'fc_ty501_mtb', partType: 'crankset', brand: 'Shimano', model: 'Tourney FC-TY501 42/34/24', modelCode: 'FC-TY501 42-34-24', origin: 'oem', trust: false, specs: { spindleInterface: 'SQUARE_TAPER_JIS', chainrings: [24, 34, 42], speeds: [6, 7, 8], recommendedSpindleLengthsMm: [122.5], chainlineMm: 47.5 } },
   { key: 'fc_m311', partType: 'crankset', brand: 'Shimano', model: 'Altus FC-M311 42/32/22', modelCode: 'FC-M311', origin: 'oem', trust: false, specs: { spindleInterface: 'SQUARE_TAPER_JIS', chainrings: [22, 32, 42], speeds: [7, 8], recommendedSpindleLengthsMm: [122.5], chainlineMm: 47.5 } },
   { key: 'fc_2x8_3622', partType: 'crankset', brand: 'Shimano', model: 'Square-taper 36/22 double crank (verify model)', origin: 'oem', trust: false, specs: { spindleInterface: 'SQUARE_TAPER_JIS', chainrings: [22, 36], speeds: [7, 8], recommendedSpindleLengthsMm: [122.5], chainlineMm: 47.5 } },
-  { key: 'fc_mt101_2x', partType: 'crankset', brand: 'Shimano', model: 'FC-MT101 36/22 2x9', modelCode: 'FC-MT101-2', origin: 'oem', trust: false, specs: { spindleInterface: 'HOLLOWTECH_II', chainrings: [22, 36], speeds: [9], designedShellWidthsMm: [68, 73], chainlineMm: 48.8 } },
+  { key: 'fc_mt101_2x', partType: 'crankset', brand: 'Shimano', model: 'FC-MT101-2 36/22 2x9', modelCode: 'FC-MT101-2', origin: 'oem', trust: false, specs: { spindleInterface: 'SQUARE_TAPER_JIS', chainrings: [22, 36], speeds: [9], recommendedSpindleLengthsMm: [122.5, 123], chainlineMm: 48.8 } },
   { key: 'fc_pw_5034', partType: 'crankset', brand: 'Prowheel', model: 'Road double 50/34 square taper (verify model)', origin: 'china_generic', trust: false, specs: { spindleInterface: 'SQUARE_TAPER_JIS', chainrings: [34, 50], speeds: [7, 8], recommendedSpindleLengthsMm: [113], chainlineMm: 43.5 } },
   { key: 'fc_road_5242', partType: 'crankset', brand: G, model: 'Vintage road double 52/42 square taper', origin: 'aftermarket', trust: false, specs: { spindleInterface: 'SQUARE_TAPER_JIS', chainrings: [42, 52], speeds: [5, 6, 7], recommendedSpindleLengthsMm: [113], chainlineMm: 43.5 } },
 
@@ -261,7 +261,7 @@ export const SEED_BIKES: SeedBike[] = [
     notes: 'Entry 29er. Rear IS mount needs an IS-to-post adapter for the post-mount caliper (shows as conditional).',
     components: {
       frame: 'frame_arch_29qr', fork: 'fork_xcm29', headset: 'hs_zs44_zs44', stem: 'stem_tl_286_318', handlebar: 'bar_riser_31_8',
-      seatpost: 'seatpost_30.9', saddle: 'saddle_round7', bottom_bracket: 'bb_mt500', crankset: 'fc_mt101_2x', chain: 'chain_x9',
+      seatpost: 'seatpost_30.9', saddle: 'saddle_round7', bottom_bracket: 'bb_un300_73_1225', crankset: 'fc_mt101_2x', chain: 'chain_x9',
       cassette: 'cs_hg200_1136', rear_derailleur: 'rd_m2000', front_derailleur: 'fd_m2020', shifter_rear: 'sl_m2010_9r', shifter_front: 'sl_m2010_2l',
       brake_lever_front: 'lever_v', brake_lever_rear: 'lever_v', brake_front: 'brake_md_m280', brake_rear: 'brake_md_m280',
       rotor_front: 'rotor_160_6b', rotor_rear: 'rotor_160_6b', wheel_front: 'wh_29_disc_f', wheel_rear: 'wh_29_disc_r', tire_front: 'tire_56_622', tire_rear: 'tire_56_622',
