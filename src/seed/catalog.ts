@@ -303,6 +303,9 @@ export const SEED_PARTS: SeedPart[] = [
   // Trek Dual Sport 2 Gen 4 (2022)
   { key: 'frame_ds_g4', partType: 'frame', brand: 'Trek', model: 'Dual Sport Gen 4 frame, Alpha Gold, post-mount disc', trust: false, specs: { rearSuspension: 'none', material: 'aluminium', bbShell: { family: 'BSA', widthMm: 68 }, headTube: { upper: 'EC34', lower: 'EC34' }, seatTubeIdMm: 27.2, rearAxle: open135, wheelBsds: [622], maxTireWidthMm: 53, rearBrakeMounts: [{ type: 'DISC_POST', baseRotorMm: 160, maxRotorMm: 160 }], frontDerailleurMount: { type: 'clamp', clampDiameterMm: 34.9 }, fdCablePull: 'bottom', rearDerailleurMount: 'hanger', downtubeShifterBosses: false, downtubeBottleBosses: true, seatpostRouting: ['external'], rearDropout: 'vertical', geometry: { designForkA2CMm: 469, maxForkTravelMm: 63 } } },
   { key: 'fork_nex_700_63', partType: 'fork', brand: 'SR Suntour', model: 'NEX 700c coil, hydraulic lockout, QR, post mount, 63mm', trust: false, specs: { steerer: { threaded: false, upperMm: 28.6, crownRaceMm: 30 }, axle: open100, wheelBsds: [622], maxTireWidthMm: 45, brakeMounts: [{ type: 'DISC_POST', baseRotorMm: 160, maxRotorMm: 160 }], suspension: 'coil', travelMm: 63, axleToCrownMm: 469 } },
+  // Cube Aim (2024, 29")
+  { key: 'frame_aim_base', partType: 'frame', brand: 'Cube', model: 'Aim Aluminium Lite frame, straight head tube, flat-mount rear (29" sizes, 2024)', trust: false, specs: { rearSuspension: 'none', material: 'aluminium', bbShell: { family: 'BSA', widthMm: 73 }, headTube: { upper: 'ZS44', lower: 'ZS44' }, seatTubeIdMm: 27.2, rearAxle: open135, wheelBsds: [622], maxTireWidthMm: 57, rearBrakeMounts: [{ type: 'DISC_FLAT', baseRotorMm: 160, maxRotorMm: 160 }], frontDerailleurMount: { type: 'clamp', clampDiameterMm: 31.8 }, fdCablePull: 'top', rearDerailleurMount: 'hanger', downtubeShifterBosses: false, downtubeBottleBosses: true, seatpostRouting: ['external'], rearDropout: 'vertical', geometry: { designForkA2CMm: 478, maxForkTravelMm: 100 } } },
+  { key: 'rd_tx800', partType: 'rear_derailleur', brand: 'Shimano', model: 'Tourney RD-TX800 7/8-speed', modelCode: 'RD-TX800', origin: 'oem', trust: false, specs: { speeds: [7, 8], actuation: 'SHIMANO_LEGACY', maxCog: 34, capacityTeeth: 37, mount: 'hanger' } },
 ];
 
 
@@ -758,6 +761,31 @@ export const SEED_BIKES: SeedBike[] = [
       cassette: 'cs_hg200_1136', rear_derailleur: 'rd_m2000', front_derailleur: 'fd_t3000_2x', shifter_rear: 'sl_m2010_9r', shifter_front: 'sl_m2010_2l',
       brake_lever_front: 'lever_m275', brake_lever_rear: 'lever_m275', brake_front: 'brake_m275', brake_rear: 'brake_m275',
       rotor_front: 'rotor_160_6b', rotor_rear: 'rotor_160_6b', wheel_front: 'wh_700_disc_20_f', wheel_rear: 'wh_700_disc_20_r', tire_front: 'tire_40_622', tire_rear: 'tire_40_622',
+    },
+  },
+  {
+    brand: 'Cube', model: 'Aim (29")', yearFrom: 2024, yearTo: 2024, category: 'mtb', kind: 'retail',
+    notes: 'Base Aim, 2x8 Altus/Tourney with Clarks Clout 1 brakes. Unlike the Aim Race it has a straight (not tapered) head tube. The 2025 Aim One/Pro/SLX moved to Shimano CUES 1x. XS/S are 27.5" ("Size Split") and are not covered by this entry.',
+    sources: [
+      'https://archiv.cube.eu/en/2024/701110',
+      'https://www.bike-magazin.de/en/brands/cube/model/aim-black-n-blue-65a1c88cf54232ff0675f87e/',
+      'https://www.bike-magazin.de/en/brands/cube/model/aim-mistygreen-n-black-65a1c881f54232ff0675f837/',
+      'https://www.specialized.com/ca/en/rockhopper-29/p/218255',
+    ],
+    unverified: [
+      'head tube cups ZS44/ZS44 assumed from the "CUBE FPH863, semi-integrated" headset and the frame not being listed as tapered; the XCE steerer is assumed straight 1-1/8"',
+      'BB: the archive sheet says only "threaded"; bike-magazin lists "Feimin FP-B902N, 73mm BSA" for the same year. Spindle length unknown (73x122.5 square taper stands in)',
+      'fork A2C 478mm and max tyre come from the generic XCE 28 29" part already in the catalog; Cube publishes neither. Frame design A2C and max travel (100mm) set to the stock fork',
+      'brake system is "Clarks Clout 1, PM/FM (160/160)": post-mount front and flat-mount rear assumed; Clarks fluid (mineral) assumed; frame max rear rotor set to the stock 160mm',
+      'RD-TX800 max cog 34T (Specialized fits it with an 11-34) and capacity 37T are not from a Shimano sheet',
+      'rim "CUBE ZX20" inner width 20mm assumed from the name; frame cable pull "top" assumed',
+    ],
+    components: {
+      frame: 'frame_aim_base', fork: 'fork_xce28_29', headset: 'hs_zs44_zs44', stem: 'stem_tl_286_318', handlebar: 'bar_riser_31_8',
+      seatpost: 'seatpost_27.2', saddle: 'saddle_round7', bottom_bracket: 'bb_un300_73_1225', crankset: 'fc_m315_2', chain: 'chain_z83',
+      cassette: 'cs_hg200_1232_8', rear_derailleur: 'rd_tx800', front_derailleur: 'fd_m315_2x', shifter_rear: 'sl_m315_8r', shifter_front: 'sl_m315_2l',
+      brake_lever_front: 'lever_clout1', brake_lever_rear: 'lever_clout1', brake_front: 'brake_clout1_pm', brake_rear: 'brake_clout1_fm',
+      rotor_front: 'rotor_160_6b', rotor_rear: 'rotor_160_6b', wheel_front: 'wh_700_disc_20_f', wheel_rear: 'wh_700_disc_20_r', tire_front: 'tire_57_622', tire_rear: 'tire_57_622',
     },
   },
 ];
