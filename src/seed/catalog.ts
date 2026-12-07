@@ -300,6 +300,9 @@ export const SEED_PARTS: SeedPart[] = [
   { key: 'chain_lg500', partType: 'chain', brand: 'Shimano', model: 'CUES CN-LG500 LinkGlide chain (9/10/11-speed)', modelCode: 'CN-LG500', origin: 'oem', trust: false, specs: { speeds: 9 } },
   { key: 'fc_pw_c10y_30', partType: 'crankset', brand: 'Prowheel', model: 'C10Y-NW, 30T steel narrow-wide ring', modelCode: 'C10Y-NW', origin: 'china_generic', trust: false, specs: { spindleInterface: 'SQUARE_TAPER_JIS', chainrings: [30], speeds: [9, 10], chainlineMm: 49 } },
   { key: 'tire_61_622', partType: 'tire', brand: G, model: 'Tyre 61-622', origin: 'china_generic', trust: true, specs: { bsd: 622, widthMm: 61, tubeless: false } },
+  // Trek Dual Sport 2 Gen 4 (2022)
+  { key: 'frame_ds_g4', partType: 'frame', brand: 'Trek', model: 'Dual Sport Gen 4 frame, Alpha Gold, post-mount disc', trust: false, specs: { rearSuspension: 'none', material: 'aluminium', bbShell: { family: 'BSA', widthMm: 68 }, headTube: { upper: 'EC34', lower: 'EC34' }, seatTubeIdMm: 27.2, rearAxle: open135, wheelBsds: [622], maxTireWidthMm: 53, rearBrakeMounts: [{ type: 'DISC_POST', baseRotorMm: 160, maxRotorMm: 160 }], frontDerailleurMount: { type: 'clamp', clampDiameterMm: 34.9 }, fdCablePull: 'bottom', rearDerailleurMount: 'hanger', downtubeShifterBosses: false, downtubeBottleBosses: true, seatpostRouting: ['external'], rearDropout: 'vertical', geometry: { designForkA2CMm: 469, maxForkTravelMm: 63 } } },
+  { key: 'fork_nex_700_63', partType: 'fork', brand: 'SR Suntour', model: 'NEX 700c coil, hydraulic lockout, QR, post mount, 63mm', trust: false, specs: { steerer: { threaded: false, upperMm: 28.6, crownRaceMm: 30 }, axle: open100, wheelBsds: [622], maxTireWidthMm: 45, brakeMounts: [{ type: 'DISC_POST', baseRotorMm: 160, maxRotorMm: 160 }], suspension: 'coil', travelMm: 63, axleToCrownMm: 469 } },
 ];
 
 
@@ -729,6 +732,32 @@ export const SEED_BIKES: SeedBike[] = [
       cassette: 'cs_lg300_1146', rear_derailleur: 'rd_u4000_9', shifter_rear: 'sl_u4000_9r',
       brake_lever_front: 'lever_m275', brake_lever_rear: 'lever_m275', brake_front: 'brake_m275', brake_rear: 'brake_m275',
       rotor_front: 'rotor_160_6b', rotor_rear: 'rotor_160_6b', wheel_front: 'wh_700_disc_20_f', wheel_rear: 'wh_700_disc_20_r', tire_front: 'tire_61_622', tire_rear: 'tire_61_622',
+    },
+  },
+  {
+    brand: 'Trek', model: 'Dual Sport 2 Gen 4', yearFrom: 2022, yearTo: 2022, category: 'hybrid', kind: 'retail',
+    notes: 'Suspension-fork 700c hybrid, 2x9 Altus with Tektro HD-M275. Dual Sport Gen 5 (2023+) is a different bike (27.5" wheels, rigid fork). The Equipped version adds fenders and a rack.',
+    sources: [
+      'https://trekbikes.com/in/en_IN/bikes/hybrid-bikes/dual-sport-bikes/dual-sport/dual-sport-2-gen-4/p/35044',
+      'https://www.trekbikes.com/ca/en_CA/bikes/p/5259135',
+      'https://trekbikes.com/ca/en_CA/bikes/hybrid-bikes/dual-sport-bikes/dual-sport/dual-sport-2-gen-4/p/35044',
+      'https://www.trekbikes.com/ca/en_CA/bikes/p/5259489',
+      'https://electra.trekbikes.com/us/en_US/p/W1052004',
+    ],
+    unverified: [
+      'headset cups EC34/EC34: Trek lists only "1-1/8" threadless, sealed cartridge bearings"',
+      'BB: Trek says "sealed cartridge, 68mm"; BSA and a 68x122.5 square-taper BB assumed (Bicycle Blue Book lists 68x122.5). The forged 46/30 crank model and spindle are unknown',
+      'FD is listed as "Shimano Acera T3000"; entered as the same 2-ring part as on the FX 2 Disc Gen 3 (Shimano sells FD-T3000 as a triple)',
+      'frame max tyre 53mm is Trek\'s "29x2.10" without fenders" (45mm with fenders). Fork max tyre 45mm assumed ("see manufacturer")',
+      'fork A2C 469mm is the top of Trek\'s 445–469mm range for the replacement NEX 63mm 700c fork; frame max rear rotor set to the stock 160mm; rotors 6-bolt assumed',
+      'rim inner width 20mm assumed (Bontrager Connection, width not listed); frame cable pull "bottom" assumed',
+    ],
+    components: {
+      frame: 'frame_ds_g4', fork: 'fork_nex_700_63', headset: 'hs_ec34_tl', stem: 'stem_tl_286_318', handlebar: 'bar_riser_31_8',
+      seatpost: 'seatpost_27.2', saddle: 'saddle_round7', bottom_bracket: 'bb_un300_68_1225', crankset: 'fc_fx2_4630', chain: 'chain_x9',
+      cassette: 'cs_hg200_1136', rear_derailleur: 'rd_m2000', front_derailleur: 'fd_t3000_2x', shifter_rear: 'sl_m2010_9r', shifter_front: 'sl_m2010_2l',
+      brake_lever_front: 'lever_m275', brake_lever_rear: 'lever_m275', brake_front: 'brake_m275', brake_rear: 'brake_m275',
+      rotor_front: 'rotor_160_6b', rotor_rear: 'rotor_160_6b', wheel_front: 'wh_700_disc_20_f', wheel_rear: 'wh_700_disc_20_r', tire_front: 'tire_40_622', tire_rear: 'tire_40_622',
     },
   },
 ];
