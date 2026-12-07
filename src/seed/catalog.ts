@@ -273,7 +273,7 @@ export const SEED_PARTS: SeedPart[] = [
   { key: 'lever_rs360a', partType: 'brake_lever', brand: 'Tektro', model: 'RS360A mechanical lever (long pull)', modelCode: 'RS360A', origin: 'aftermarket', trust: false, specs: { brakeActuation: 'mechanical', pull: 'long', barClampMm: 22.2 } },
   // Merida Big.Nine 20 (2021, 3x8)
   { key: 'frame_bignine_20', partType: 'frame', brand: 'Merida', model: 'Big.Nine TFS-style alloy frame, X-Taper head tube (Big.Nine 20, 2020-2021)', trust: false, specs: { rearSuspension: 'none', material: 'aluminium', bbShell: { family: 'BSA', widthMm: 73 }, headTube: { upper: 'ZS44', lower: 'ZS56' }, seatTubeIdMm: 30.9, rearAxle: open135, wheelBsds: [622], maxTireWidthMm: 57, rearBrakeMounts: [{ type: 'DISC_POST', baseRotorMm: 160, maxRotorMm: 160 }], frontDerailleurMount: { type: 'clamp', clampDiameterMm: 34.9 }, fdCablePull: 'top', rearDerailleurMount: 'hanger', downtubeShifterBosses: false, downtubeBottleBosses: true, seatpostRouting: ['external'], rearDropout: 'vertical', geometry: { designForkA2CMm: 506, maxForkTravelMm: 100 } } },
-  { key: 'fork_xct30_29', partType: 'fork', brand: 'SR Suntour', model: 'XCT30 HLO 29" coil, lockout, QR, 100mm', trust: false, specs: { steerer: { threaded: false, upperMm: 28.6, crownRaceMm: 30 }, axle: open100, wheelBsds: [622], maxTireWidthMm: 57, brakeMounts: [{ type: 'DISC_POST', baseRotorMm: 160, maxRotorMm: 160 }], suspension: 'coil', travelMm: 100, axleToCrownMm: 506 } },
+  { key: 'fork_xct30_29', partType: 'fork', brand: 'SR Suntour', model: 'XCT30 HLO 29" coil, lockout, QR, 100mm', trust: false, specs: { steerer: { threaded: false, upperMm: 28.6, crownRaceMm: 30 }, axle: open100, wheelBsds: [622], maxTireWidthMm: 61, brakeMounts: [{ type: 'DISC_POST', baseRotorMm: 160, maxRotorMm: 160 }], suspension: 'coil', travelMm: 100, axleToCrownMm: 506 } },
   { key: 'st_ef505_8r', partType: 'integrated_lever', brand: 'Shimano', model: 'ST-EF505 EZ-Fire Plus 8R (hydraulic disc lever)', modelCode: 'ST-EF505-8R', origin: 'oem', trust: false, specs: { position: 'rear', actuation: 'SHIMANO_LEGACY', speeds: 8, indexing: 'indexed', mount: 'bar', brakeActuation: 'hydraulic', fluid: 'mineral', hydraulicSystem: 'shimano', barClampMm: 22.2 } },
   { key: 'st_ef505_3l', partType: 'integrated_lever', brand: 'Shimano', model: 'ST-EF505 EZ-Fire Plus 3L (hydraulic disc lever)', modelCode: 'ST-EF505-3L', origin: 'oem', trust: false, specs: { position: 'front', actuation: 'SHIMANO_MTB_LEGACY', positions: 3, indexing: 'indexed', mount: 'bar', brakeActuation: 'hydraulic', fluid: 'mineral', hydraulicSystem: 'shimano', barClampMm: 22.2 } },
   { key: 'fd_ty700', partType: 'front_derailleur', brand: 'Shimano', model: 'Tourney FD-TY700 3x, band clamp', modelCode: 'FD-TY700', origin: 'oem', trust: false, specs: { ringCount: 3, actuation: 'SHIMANO_MTB_LEGACY', mount: 'clamp', clampDiametersMm: [31.8, 34.9], pull: 'dual', maxChainring: 42, capacityTeeth: 18 } },
@@ -292,6 +292,14 @@ export const SEED_PARTS: SeedPart[] = [
   { key: 'rotor_180_cl_g', partType: 'rotor', brand: G, model: '180mm Center Lock rotor', origin: 'china_generic', trust: true, specs: { diameterMm: 180, mount: 'centerlock', thicknessMm: 1.8, minThicknessMm: 1.5 } },
   { key: 'wh_29_disc_20_cl_f', partType: 'wheel', brand: G, model: '29" disc front, Center Lock, QR 100, 20mm inner', origin: 'china_generic', trust: true, specs: { position: 'front', bsd: 622, rimInnerWidthMm: 20, rimType: 'hooked', axle: open100, brakeSurface: 'disc', discMount: 'centerlock' } },
   { key: 'wh_29_disc_20_cl_r', partType: 'wheel', brand: G, model: '29" disc rear, Center Lock, HG 8-10, QR 135, 20mm inner', origin: 'china_generic', trust: true, specs: { position: 'rear', coasterBrake: false, bsd: 622, rimInnerWidthMm: 20, rimType: 'hooked', axle: open135, brakeSurface: 'disc', discMount: 'centerlock', freehub: 'HG_8_10' } },
+  // Trek Marlin 5 Gen 3 (CUES 1x9, 29" sizes)
+  { key: 'frame_marlin_g3', partType: 'frame', brand: 'Trek', model: 'Marlin Gen 3 frame, Alpha Silver, 135x5 ThruSkew (29" sizes M–XXL)', trust: false, specs: { rearSuspension: 'none', material: 'aluminium', bbShell: { family: 'BSA', widthMm: 73 }, headTube: { upper: 'ZS44', lower: 'ZS44' }, seatTubeIdMm: 31.6, rearAxle: open135, wheelBsds: [622], maxTireWidthMm: 61, rearBrakeMounts: [{ type: 'DISC_POST', baseRotorMm: 160, maxRotorMm: 180 }], frontDerailleurMount: { type: 'clamp', clampDiameterMm: 34.9 }, fdCablePull: 'top', rearDerailleurMount: 'hanger', downtubeShifterBosses: false, downtubeBottleBosses: true, seatpostRouting: ['external', 'internal'], rearDropout: 'vertical', geometry: { designForkA2CMm: 506, maxForkTravelMm: 120 } } },
+  { key: 'sl_u4000_9r', partType: 'shifter', brand: 'Shimano', model: 'CUES SL-U4000-9R', modelCode: 'SL-U4000-9R', origin: 'oem', trust: false, specs: { position: 'rear', actuation: 'SHIMANO_LINKGLIDE', speeds: 9, indexing: 'indexed', mount: 'bar', barClampMm: 22.2 } },
+  { key: 'rd_u4000_9', partType: 'rear_derailleur', brand: 'Shimano', model: 'CUES RD-U4000 9-speed (verify cage)', origin: 'oem', trust: false, specs: { speeds: [9], actuation: 'SHIMANO_LINKGLIDE', maxCog: 46, capacityTeeth: 35, mount: 'hanger' } },
+  { key: 'cs_lg300_1146', partType: 'cassette', brand: 'Shimano', model: 'CUES CS-LG300-9 11-46 (LinkGlide)', modelCode: 'CS-LG300-9 11-46', origin: 'oem', trust: false, specs: { speeds: 9, minCog: 11, maxCog: 46, mount: 'HG' } },
+  { key: 'chain_lg500', partType: 'chain', brand: 'Shimano', model: 'CUES CN-LG500 LinkGlide chain (9/10/11-speed)', modelCode: 'CN-LG500', origin: 'oem', trust: false, specs: { speeds: 9 } },
+  { key: 'fc_pw_c10y_30', partType: 'crankset', brand: 'Prowheel', model: 'C10Y-NW, 30T steel narrow-wide ring', modelCode: 'C10Y-NW', origin: 'china_generic', trust: false, specs: { spindleInterface: 'SQUARE_TAPER_JIS', chainrings: [30], speeds: [9, 10], chainlineMm: 49 } },
+  { key: 'tire_61_622', partType: 'tire', brand: G, model: 'Tyre 61-622', origin: 'china_generic', trust: true, specs: { bsd: 622, widthMm: 61, tubeless: false } },
 ];
 
 
@@ -695,6 +703,32 @@ export const SEED_BIKES: SeedBike[] = [
       cassette: 'cs_hg31_1134', rear_derailleur: 'rd_m3020_8', front_derailleur: 'fd_m315_2x', shifter_rear: 'sl_m315_8r', shifter_front: 'sl_m315_2l',
       brake_lever_front: 'lever_clout1', brake_lever_rear: 'lever_clout1', brake_front: 'brake_clout1_pm', brake_rear: 'brake_clout1_fm',
       rotor_front: 'rotor_180_cl_g', rotor_rear: 'rotor_160_cl_g', wheel_front: 'wh_29_disc_20_cl_f', wheel_rear: 'wh_29_disc_20_cl_r', tire_front: 'tire_57_622', tire_rear: 'tire_57_622',
+    },
+  },
+  {
+    brand: 'Trek', model: 'Marlin 5 Gen 3', yearFrom: 2025, yearTo: 2025, category: 'mtb', kind: 'retail',
+    notes: 'The Shimano CUES 1x9 (LinkGlide) spec. Earlier Marlin 5 Gen 3 bikes may differ in drivetrain; Marlin 5 Gen 2 is a different frame. XXS is 26", XS/S are 27.5": this entry is the 29" sizes (M–XXL).',
+    sources: [
+      'https://ernies.ca/products/marlin-5-gen-3',
+      'https://www.trekbikes.com/pre-owned-bikes/pre-owned-mountain-bikes/marlin-5-gen-3--2025-medium/a/83449/',
+      'https://www.trekbikes.com/us/en_US/pre-owned-bikes/pre-owned-mountain-bikes/marlin-5-gen-3--2025-small/p/92181/',
+      'https://www.merida-bikes.com/en/bike/1945-2635/bignine-20',
+    ],
+    unverified: [
+      'head tube cups ZS44/ZS44: Trek says "semi-integrated, 1-1/8"" only',
+      'BB is "VP BC73, 73mm, threaded cartridge" with no spindle length; BSA and square taper assumed, a 73x122.5 BB stands in. Prowheel C10Y-NW interface (JIS) and chainline 49mm assumed',
+      'rear brake mount (post) assumed: not on the sheet. Max rear rotor 180mm and max tyre 29x2.40" are Trek\'s figures',
+      'fork A2C 506mm borrowed from Merida\'s published fork length for the same SR Suntour XCT30 29" 100mm; Trek gives none for Gen 3. The XCT30 max tyre was raised to 61mm because Trek ships it with 29x2.40" tyres',
+      'FD mount (34.9 clamp, top pull) assumed for the 2x option Trek lists (36T max); the stock bike is 1x',
+      'RD-U4000 cage variant not named; capacity 35T set to what 30T x 11-46 needs. LinkGlide cassette and chain are not modelled as LinkGlide-only, so a plain HG 9-speed cassette would also show as fitting',
+      'rim inner width 20mm and tyre ETRTO 61-622 for Bontrager XT3 Comp 29x2.40"',
+    ],
+    components: {
+      frame: 'frame_marlin_g3', fork: 'fork_xct30_29', headset: 'hs_zs44_zs44', stem: 'stem_tl_286_318', handlebar: 'bar_riser_31_8',
+      seatpost: 'seatpost_31.6', saddle: 'saddle_round7', bottom_bracket: 'bb_un300_73_1225', crankset: 'fc_pw_c10y_30', chain: 'chain_lg500',
+      cassette: 'cs_lg300_1146', rear_derailleur: 'rd_u4000_9', shifter_rear: 'sl_u4000_9r',
+      brake_lever_front: 'lever_m275', brake_lever_rear: 'lever_m275', brake_front: 'brake_m275', brake_rear: 'brake_m275',
+      rotor_front: 'rotor_160_6b', rotor_rear: 'rotor_160_6b', wheel_front: 'wh_700_disc_20_f', wheel_rear: 'wh_700_disc_20_r', tire_front: 'tire_61_622', tire_rear: 'tire_61_622',
     },
   },
 ];
