@@ -180,10 +180,10 @@ Cheapest and safest evidence first. Most listings never need a model, and when o
 
 ## 7. Seed data — read this
 
-`npm run seed` loads **233 catalog parts** (102 verified definitional, 131 `needs_review`) and **21 bikes**:
+`npm run seed` loads **244 catalog parts** (103 verified definitional, 141 `needs_review`) and **24 bikes**:
 
 * **Donor archetypes:** 80s steel road, 90s rigid MTB, 2000s V-brake hardtail, 2010s 29er, **Dutch city bike (Nexus 3 + coaster)**, **fixed/single-speed**.
-* **Retail bikes:** Trek Marlin 5 Gen 2, Giant Escape 3, Decathlon Triban RC 120, and from manufacturer spec sheets (issue #7): Decathlon Rockrider ST 520 (29"), Trek FX 1 Gen 4 (disc), Giant Talon 3 (29", 2021-2022); and a batch of global best-sellers: Specialized Rockhopper Sport 29 (2022), Specialized Sirrus 2.0 (2023), Cannondale Trail 7 (29"), Trek Marlin 7 Gen 2 (2021), Trek FX 2 Disc Gen 3, Trek Domane AL 2 Gen 3 (disc), Giant Talon 4 (29", 2022), Merida Big.Nine 20 (2021, 3x8), Cube Aim Race (29", 2023-2024). Each of these lists its `sources` and the values that are **not** on the sheet (`unverified`); both are stored in the bike's notes.
+* **Retail bikes:** Trek Marlin 5 Gen 2, Giant Escape 3, Decathlon Triban RC 120, and from manufacturer spec sheets (issue #7): Decathlon Rockrider ST 520 (29"), Trek FX 1 Gen 4 (disc), Giant Talon 3 (29", 2021-2022); and a batch of global best-sellers: Specialized Rockhopper Sport 29 (2022), Specialized Sirrus 2.0 (2023), Cannondale Trail 7 (29"), Trek Marlin 7 Gen 2 (2021), Trek FX 2 Disc Gen 3, Trek Domane AL 2 Gen 3 (disc), Giant Talon 4 (29", 2022), Merida Big.Nine 20 (2021, 3x8), Cube Aim Race (29", 2023-2024), Trek Marlin 5 Gen 3 (2025, CUES 1x9), Trek Dual Sport 2 Gen 4 (2022), Cube Aim (29", 2024). Each of these lists its `sources` and the values that are **not** on the sheet (`unverified`); both are stored in the bike's notes.
 * **Kits:** Bafang BBS02 conversion (motor, crank arms, Hailong-style battery, display) and a cable dropper + lever.
 
 Generic/definitional parts are seeded as verified. **Branded and bike-specific values were entered from general knowledge and are `needs_review`.** That includes derailleur capacities, frame/fork geometry and A2C, chainlines, caliper rotor-thickness ranges, BBS02 specs and the Nexus hub's spacing. Verify them against manufacturer sheets before relying on the no-return promise.
