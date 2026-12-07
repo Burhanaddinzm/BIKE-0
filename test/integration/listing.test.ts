@@ -36,15 +36,13 @@ describe('marketplace listing', () => {
     expect(l.price).toBe(2500);
     expect(l.currency).toBe('USD');
     expect(l.measured).toEqual([{ label: 'Post diameter', value: '27.2' }]);
-    const triban = l.fits.find((f: any) => f.bike.includes('Triban'));
-    expect(triban.note).toBe('direct fit');
-    const escape = l.fits.find((f: any) => f.bike.includes('Escape'));
-    expect(escape.note).toMatch(/shim 27\.2→30\.9/); // smaller post fits a larger seat tube only with a shim
     // Direct fits come first and the list is capped, so shim fits may sit past the cap.
     expect(l.fits.length).toBeLessThanOrEqual(12);
+    expect(l.fits.find((f: any) => f.bike.includes('Triban')).note).toBe('direct fit');
     const all = await buildListing(getPool(), item.id, { maxBikes: 100 });
-    expect(all.fits.some((f) => f.bike.includes('Marlin'))).toBe(true); // 31.6 seat tube, shim
     expect(all.fits.findIndex((f) => f.note === 'direct fit')).toBe(0);
+    expect(all.fits.find((f) => f.bike.includes('Escape'))!.note).toMatch(/shim 27\.2→30\.9/); // smaller post fits a larger seat tube only with a shim
+    expect(all.fits.some((f) => f.bike.includes('Marlin'))).toBe(true); // 31.6 seat tube, shim
   });
 
   it('serves ready-to-paste text and markdown', async () => {
