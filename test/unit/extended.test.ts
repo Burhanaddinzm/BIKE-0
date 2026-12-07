@@ -125,6 +125,18 @@ describe('dropper posts', () => {
   });
 });
 
+describe('fork travel', () => {
+  const frame = { geometry: { designForkA2CMm: 470, maxForkTravelMm: 63 } };
+  const fork = { suspension: 'coil', travelMm: 100, axleToCrownMm: 478 };
+  it('over the frame max is incompatible; one side unknown is unknown, never a fit (found adding the Trek Dual Sport 2 Gen 4)', () => {
+    expect(codes('frame', frame, 'fork', fork)).toContain('FORK_TRAVEL:incompatible');
+    const { travelMm: _t, ...noTravel } = fork;
+    expect(codes('frame', frame, 'fork', noTravel)).toContain('FORK_TRAVEL:unknown');                                   // was 'compatible'
+    expect(codes('frame', { geometry: { designForkA2CMm: 470 } }, 'fork', fork)).toContain('FORK_TRAVEL:unknown');       // was 'compatible'
+    expect(codes('frame', frame, 'fork', { suspension: 'rigid', axleToCrownMm: 470 })).not.toContain('FORK_TRAVEL:unknown'); // rigid: no travel
+  });
+});
+
 describe('e-bike', () => {
   const bbs = { system: 'BAFANG', voltage: 36, mount: 'BB_SHELL_KIT', crankInterface: 'SQUARE_TAPER_JIS', bbShellFamily: 'BSA', bbShellWidthsMm: [68, 73], controllerMaxA: 25 };
   it('BB-shell kit vs frame shell', () => {

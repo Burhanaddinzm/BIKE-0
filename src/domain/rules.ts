@@ -129,7 +129,13 @@ const forkHeadset: RuleFn = (fork, hs) => {
 const frameFork: RuleFn = (frame, fork) => {
   const out: Finding[] = [];
   const g = frame.geometry ?? {};
-  if (g.maxForkTravelMm != null && fork.travelMm != null && fork.travelMm > g.maxForkTravelMm) out.push(bad('FORK_TRAVEL', `Fork travel ${fork.travelMm}mm exceeds frame max ${g.maxForkTravelMm}mm`));
+  // Travel is checked whenever either side states it. One side missing is unknown, never a pass:
+  // a frame rated for 63mm must not accept a fork of unknown travel. Rigid forks have no travel.
+  if (fork.suspension !== 'rigid' && (g.maxForkTravelMm != null || fork.travelMm != null)) {
+    const nt = need('FORK_TRAVEL', [[frame, 'geometry.maxForkTravelMm', 'frame'], [fork, 'travelMm', 'fork']]);
+    if (nt) out.push(nt);
+    else if (fork.travelMm > g.maxForkTravelMm) out.push(bad('FORK_TRAVEL', `Fork travel ${fork.travelMm}mm exceeds frame max ${g.maxForkTravelMm}mm`));
+  }
   const n = need('FORK_A2C', [[frame, 'geometry.designForkA2CMm', 'frame'], [fork, 'axleToCrownMm', 'fork']]);
   if (n) return [...out, n];
   const d = fork.axleToCrownMm - g.designForkA2CMm;
@@ -732,4 +738,4 @@ export const CONNECTIONS: Connection[] = [
 ];
 
 /** Bump whenever rule logic changes; stored compat edges with an older version are rebuilt. */
-export const RULES_VERSION = 7;
+export const RULES_VERSION = 8;
