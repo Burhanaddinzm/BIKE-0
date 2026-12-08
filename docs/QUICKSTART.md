@@ -41,6 +41,20 @@ Everywhere in the app, compatibility is one of four verdicts. They are the core 
 
 You'll also see **Verified** and **Needs review** on catalog parts. Only verified data can back a sale.
 
+### Simple or Expert
+
+The **Detail** switch at the bottom of the sidebar changes how much you see, never what the answer is.
+
+- **Simple** (the default) leads with a one-line answer ("It fits, with these extras: seatpost shim 27.2→31.6mm"),
+  uses plain names for specs ("Seatpost size it takes" instead of `seatTubeIdMm`), translates standard codes
+  (`ZS44` → "Zero-stack, 44mm bore"), and folds away connections that fit, raw specs and JSON editors.
+  Dotted words explain themselves on hover or keyboard focus.
+- **Expert** shows everything: spec keys, standard codes, the rule code on every finding, JSON spec editors,
+  the full list of sources and assumptions on bike models, and the Interfaces graph.
+
+**Help and glossary** in the sidebar lists the common tasks, explains every verdict and status, and has a
+searchable glossary (plus every standard code in Expert view).
+
 ## 3. A 10-minute tour: follow one part
 
 ### Overview: the shop at a glance
@@ -127,11 +141,12 @@ what to check first. *Start a build from this bike* copies it into a build you c
 | **Builds** | Assemble a bike slot by slot from stock or the catalog | In the commuter build, click the fork slot, then *Whole catalog* to see which forks fit the frame |
 | **Bike models** | Retail bikes and donor archetypes with their stock builds | Open *FX 1 Gen 4* and read what wasn't on Trek's spec sheet |
 | **Parts catalog** | The master list of part types and their specs; verify or edit them | Open a part marked *Needs review*: it's complete but unchecked, and verifying it is a human's job |
-| **Interfaces** | The standards parts connect through (BB shells, axles, freehubs…) and which parts use each | Click *BSA / English threaded … 68mm* to see every part that uses it |
-| **Check two parts** | Ask the rule engine about any two parts, real or made up | The example, a 27.0 post in a 27.2 frame, *fits with kit* (a shim); make it 31.6 to see *does not fit* |
+| **Interfaces** (Expert view) | The standards parts connect through (BB shells, axles, freehubs…) and which parts use each | Click *BSA / English threaded … 68mm* to see every part that uses it |
+| **Check two parts** | Ask the rule engine about any two parts, real or made up | Pick a *Marlin Gen 3* frame and a *27.2mm* seatpost: it *fits with kit* (a shim). In Expert view, edit the specs to try what-ifs |
 | **Identify a part** | Preview what the reader makes of a description; saves nothing | Type something you'd see on a marketplace |
 | **Rider fit** | Which frames a rider can stand over and reach the saddle height on | Enter your inseam and click *Find frames* |
-| **Settings** | API key, your name for the audit log, tyre/rim table, rebuild the graph | Put your name in so the activity log shows it |
+| **Help and glossary** | Common tasks, what each verdict and status means, a searchable glossary | Search *freehub* |
+| **Settings** | API key, your name for the audit log, Simple/Expert, tyre/rim table, rebuild the graph | Put your name in so the activity log shows it |
 
 | Inventory | Parts catalog | Interfaces |
 |---|---|---|
