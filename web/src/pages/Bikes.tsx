@@ -3,6 +3,8 @@ import { api, label, useApi } from '../lib/api';
 import { useToast } from '../lib/context';
 import { Action, ErrorBox, Loading, Page, Panel, StatusPill, VerdictTag } from '../components/ui';
 import { SlotBoard } from '../components/SlotBoard';
+import { BikeNotes, parseBikeNotes } from '../components/BikeNotes';
+import { useExpert } from '../lib/view';
 
 export const BikeList = () => {
   const { data, error, loading } = useApi<any[]>('/v1/bike-models');
@@ -38,19 +40,21 @@ export const BikeDetail = () => {
   const { data, error } = useApi<any>(`/v1/bike-models/${id}`);
   const nav = useNavigate();
   const toast = useToast();
+  const expert = useExpert();
   if (error) return <Page title="Bike model"><ErrorBox error={error} /></Page>;
   if (!data) return <Page title="Bike model"><Loading /></Page>;
   return (
     <Page
       title={`${data.brand} ${data.model}`}
-      sub={data.notes}
+      sub={parseBikeNotes(data.notes).summary}
       actions={<Action kind="primary" onRun={async () => {
         const b = await api.post(`/v1/bike-models/${id}/builds`, {});
         toast('ok', 'Build started from this bike');
         nav(`/builds/${b.id}`);
       }}>Start a build from this bike</Action>}
     >
-      <p className="row small muted" style={{ marginTop: -8 }}>Stock build check: <VerdictTag v={data.consistency.verdict} small /> Click any part on the bike to see what in stock could replace it.</p>
+      <BikeNotes notes={parseBikeNotes(data.notes)} />
+      <p className="row small muted" style={{ marginTop: 8 }}>{expert ? 'Stock build check:' : 'How the stock parts fit together:'} <VerdictTag v={data.consistency.verdict} small /> Click any part on the bike to see what in stock could replace it.</p>
       <SlotBoard display={data.components} report={data.consistency} candidatesUrl={`/v1/bike-models/${id}/fits`} />
     </Page>
   );

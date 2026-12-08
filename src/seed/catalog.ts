@@ -319,10 +319,11 @@ export type SeedBike = {
 };
 
 /** The notes stored with a bike: its own notes plus where the data came from and what to check. */
+/** Notes as stored: summary, then "Sources:" and "Not on the spec sheet" blocks with one "- " line each (the UI lists them). */
 export const bikeNotes = (b: SeedBike): string => [
   b.notes,
-  b.sources?.length ? `Sources: ${b.sources.join(' ; ')}` : '',
-  b.unverified?.length ? `Not on the spec sheet (verify first): ${b.unverified.join('; ')}` : '',
+  b.sources?.length ? `Sources:\n${b.sources.map((x) => `- ${x}`).join('\n')}` : '',
+  b.unverified?.length ? `Not on the spec sheet (verify first):\n${b.unverified.map((x) => `- ${x}`).join('\n')}` : '',
 ].filter(Boolean).join('\n');
 
 const REVIEW = 'Specs entered from general knowledge. Verify each component against the manufacturer spec sheet for the exact year/size before relying on it.';
