@@ -10,15 +10,18 @@ import '@fontsource/barlow-semi-condensed/700.css';
 import './styles.css';
 import { App } from './App';
 import { RegistryProvider, ToastProvider } from './lib/context';
+import { ViewModeProvider } from './lib/view';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter basename="/app">
-      <ToastProvider>
-        <RegistryProvider>
-          <App />
-        </RegistryProvider>
-      </ToastProvider>
+      <ViewModeProvider>
+        <ToastProvider>
+          <RegistryProvider>
+            <App />
+          </RegistryProvider>
+        </ToastProvider>
+      </ViewModeProvider>
     </BrowserRouter>
   </StrictMode>,
 );

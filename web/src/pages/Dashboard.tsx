@@ -1,6 +1,9 @@
 import { Link } from 'react-router-dom';
 import { label, money, useApi } from '../lib/api';
 import { Empty, ErrorBox, Loading, Page, Panel } from '../components/ui';
+import { STATUS_HELP } from '../lib/glossary';
+import { useExpert } from '../lib/view';
+import { TASKS } from './Help';
 
 type Stats = {
   catalog: { key: string; n: number }[];
@@ -20,6 +23,7 @@ const entityLink = (e: string, id: string) =>
 
 export const Dashboard = () => {
   const { data, error, loading } = useApi<Stats>('/v1/stats');
+  const expert = useExpert();
   if (loading && !data) return <Page title="Overview"><Loading /></Page>;
   if (error) return <Page title="Overview"><ErrorBox error={error} /></Page>;
   const s = data!;
@@ -33,6 +37,14 @@ export const Dashboard = () => {
       sub="Every part moves left to right. Nothing reaches a customer without passing the verification gate."
       actions={<><Link className="btn btn-primary" to="/intake">Register a donor bike</Link><Link className="btn btn-secondary" to="/builds">Start a build</Link></>}
     >
+      {!expert && (
+        <Panel title="What do you want to do?" actions={<Link to="/help" className="small">All help</Link>}>
+          <div className="tasks">
+            {TASKS.slice(0, 6).map((t) => <Link key={t.to} to={t.to} className="task"><strong>{t.title}</strong><span>{t.text}</span></Link>)}
+          </div>
+        </Panel>
+      )}
+
       <div className="counters">
         <div className="counter"><div className="counter-n">{sum(s.inventory)}</div><div className="counter-l">Items in the system</div></div>
         <div className="counter"><div className="counter-n">{money(listedValue)}</div><div className="counter-l">Listed for sale</div></div>
@@ -45,7 +57,7 @@ export const Dashboard = () => {
         <div className="pipeline">
           {FLOW.map((st) => (
             <div key={st} className={`pipe-step${GATES.has(st) ? ' is-gate' : ''}`}>
-              <Link to={`/inventory?status=${st}`}><b>{inv[st]?.n ?? 0}</b><span>{label(st)}{GATES.has(st) ? ' (gate)' : ''}</span></Link>
+              <Link to={`/inventory?status=${st}`}><b>{inv[st]?.n ?? 0}</b><span title={STATUS_HELP[st]}>{label(st)}{GATES.has(st) ? ' (gate)' : ''}</span></Link>
             </div>
           ))}
         </div>

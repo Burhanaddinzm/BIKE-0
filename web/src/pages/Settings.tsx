@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { api, getSettings, saveSettings, useApi } from '../lib/api';
 import { useRegistry, useToast } from '../lib/context';
-import { Action, ErrorBox, Field, Page, Panel } from '../components/ui';
+import { Action, Advanced, ErrorBox, Field, Page, Panel } from '../components/ui';
+import { ViewSwitch } from '../lib/view';
 
 type Row = [number, number, number];
 
@@ -24,6 +25,12 @@ export const SettingsPage = () => {
         <div className="row" style={{ marginTop: 12 }}><button className="btn btn-primary" onClick={() => { saveSettings(s); toast('ok', 'Settings saved'); }}>Save settings</button></div>
       </Panel>
 
+      <Panel title="How much detail to show">
+        <div className="row"><ViewSwitch /></div>
+        <p className="small muted" style={{ marginBottom: 0 }}>Simple: plain words and answers first, with technical details folded away. Expert: raw spec keys, standard codes, rule codes and JSON editors. The choice is remembered in this browser.</p>
+      </Panel>
+
+      <Advanced summary="Advanced: tyre/rim table and compatibility graph">
       <Panel title="Tyre / rim width table" actions={<span className="muted small">Rules version {reg?.rulesVersion ?? '?'}</span>}>
         <p className="small muted" style={{ marginTop: 0 }}>Inner rim width → permitted tyre widths (mm). Values between rows are interpolated. The default is calibrated to the ISO points we could confirm; replace it with your verified ETRTO chart. Saving rebuilds the compatibility graph.</p>
         <ErrorBox error={err ?? table.error} />
@@ -47,6 +54,7 @@ export const SettingsPage = () => {
         <p className="small muted" style={{ marginTop: 0 }}>Rebuilds happen automatically when rules change. Run one manually after bulk database edits.</p>
         <Action onRun={async () => { const r = await api.post('/v1/graph/rebuild'); toast('ok', `${r.edges} edges across ${r.parts} parts`); }}>Rebuild graph</Action>
       </Panel>
+      </Advanced>
     </Page>
   );
 };

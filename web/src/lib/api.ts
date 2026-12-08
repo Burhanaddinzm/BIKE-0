@@ -115,5 +115,5 @@ export const specLabel = (path: string) =>
       if (/^[A-Z0-9]{2,}$/.test(w)) return w;
       return j === 0 && i === 0 ? low.charAt(0).toUpperCase() + low.slice(1) : low;
     });
-    return `${words.join(' ')}${unit}${idx ? ` ${Number(idx[1]) + 1}` : ''}`;
+    return `${words.join(' ').replace(/\bA2 c\b/i, 'A2C')}${unit}${idx ? ` ${Number(idx[1]) + 1}` : ''}`;
   }).join(', ');

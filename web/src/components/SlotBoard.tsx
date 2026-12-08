@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { label, money, qs, useApi } from '../lib/api';
 import { BikeMap, slotVerdicts } from './BikeMap';
 import { Checks, Empty, ErrorBox, Loading, Panel, VerdictTag, type Verdict } from './ui';
+import { useExpert } from '../lib/view';
 
 export type SlotDisplay = Record<string, { kind: 'catalog'; part: any } | { kind: 'inventory'; item: any }>;
 export type BuildReport = {
@@ -24,20 +25,26 @@ const SLOT_ORDER = [
   'drive_unit', 'battery', 'ebike_display',
 ];
 
-/** Verdict summary line for a whole build. */
-export const ReportSummary = ({ r }: { r: BuildReport }) => (
-  <div className="stack">
-    <div className="row">
-      <VerdictTag v={r.verdict} />
-      {r.guaranteedFit ? <span className="ok-line">Guaranteed fit: complete, no adapters, all data verified.</span>
-        : <span className="muted small">Not a guaranteed fit yet.</span>}
+/** Verdict summary for a whole build. Simple view says what to do; Expert view lists every slot. */
+export const ReportSummary = ({ r }: { r: BuildReport }) => {
+  const expert = useExpert();
+  const n = r.unverifiedParts.length;
+  return (
+    <div className="stack">
+      <div className="row">
+        <VerdictTag v={r.verdict} />
+        {r.guaranteedFit ? <span className="ok-line">{expert ? 'Guaranteed fit: complete, no adapters, all data verified.' : 'Every part fits, nothing extra is needed, and a person has checked all the data.'}</span>
+          : <span className="muted small">{expert ? 'Not a guaranteed fit yet.' : 'Not something we can promise a customer yet. Here’s why:'}</span>}
+      </div>
+      {r.missingSlots.length > 0 && <p className="small" style={{ margin: 0 }}><strong>{expert ? 'Missing:' : 'Parts still to add:'}</strong> {r.missingSlots.map(label).join(', ')}</p>}
+      {n > 0 && (expert
+        ? <p className="small" style={{ margin: 0 }}><strong>Unverified data:</strong> {r.unverifiedParts.map(label).join(', ')}</p>
+        : <details className="small"><summary><strong>{n} part{n === 1 ? '' : 's'}</strong> still need a person to check {n === 1 ? 'its' : 'their'} specs</summary>{r.unverifiedParts.map(label).join(', ')}</details>)}
+      {r.requires.length > 0 && <p className="small" style={{ margin: 0, color: 'var(--kit-ink)' }}><strong>{expert ? 'Kit needed:' : 'Extra parts needed:'}</strong> {r.requires.join('; ')}</p>}
+      {r.slotErrors.map((e) => <p key={e.slot} className="small" style={{ margin: 0, color: 'var(--no)' }}>{e.message}</p>)}
     </div>
-    {r.missingSlots.length > 0 && <p className="small" style={{ margin: 0 }}><strong>Missing:</strong> {r.missingSlots.map(label).join(', ')}</p>}
-    {r.unverifiedParts.length > 0 && <p className="small" style={{ margin: 0 }}><strong>Unverified data:</strong> {r.unverifiedParts.map(label).join(', ')}</p>}
-    {r.requires.length > 0 && <p className="small" style={{ margin: 0, color: 'var(--kit-ink)' }}><strong>Kit needed:</strong> {r.requires.join('; ')}</p>}
-    {r.slotErrors.map((e) => <p key={e.slot} className="small" style={{ margin: 0, color: 'var(--no)' }}>{e.message}</p>)}
-  </div>
-);
+  );
+};
 
 type Props = {
   display: SlotDisplay;

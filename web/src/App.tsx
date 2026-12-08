@@ -11,6 +11,8 @@ import { CompatTool, CategorizeTool } from './pages/Tools';
 import { FitPage } from './pages/Fit';
 import { GraphPage } from './pages/Graph';
 import { SettingsPage } from './pages/Settings';
+import { HelpPage } from './pages/Help';
+import { useExpert, ViewSwitch } from './lib/view';
 
 const Mark = () => (
   <svg className="brand-mark" viewBox="0 0 32 32" aria-hidden>
@@ -20,15 +22,17 @@ const Mark = () => (
   </svg>
 );
 
-const NAV: { title: string; links: [string, string][] }[] = [
+/** [path, label, expert-only] */
+const NAV: { title: string; links: [string, string, boolean?][] }[] = [
   { title: 'Shop floor', links: [['/', 'Overview'], ['/intake', 'Donor bikes'], ['/inventory', 'Inventory'], ['/review', 'AI review']] },
-  { title: 'Compatibility', links: [['/builds', 'Builds'], ['/bikes', 'Bike models'], ['/catalog', 'Parts catalog'], ['/graph', 'Interfaces']] },
-  { title: 'Tools', links: [['/tools/compat', 'Check two parts'], ['/tools/categorize', 'Identify a part'], ['/fit', 'Rider fit'], ['/settings', 'Settings']] },
+  { title: 'Compatibility', links: [['/builds', 'Builds'], ['/bikes', 'Bike models'], ['/catalog', 'Parts catalog'], ['/graph', 'Interfaces', true]] },
+  { title: 'Tools', links: [['/tools/compat', 'Check two parts'], ['/tools/categorize', 'Identify a part'], ['/fit', 'Rider fit'], ['/help', 'Help and glossary'], ['/settings', 'Settings']] },
 ];
 
 export const App = () => {
   const health = useApi<{ ok: boolean; rulesVersion: number }>('/health');
   const stats = useApi<{ pendingReview: number }>('/v1/stats');
+  const expert = useExpert();
   return (
     <div className="shell">
       <aside className="side">
@@ -42,7 +46,7 @@ export const App = () => {
         {NAV.map((g) => (
           <nav key={g.title} className="nav nav-group" aria-label={g.title}>
             <span className="nav-title">{g.title}</span>
-            {g.links.map(([to, text]) => (
+            {g.links.filter(([, , expertOnly]) => expert || !expertOnly).map(([to, text]) => (
               <NavLink key={to} to={to} end={to === '/'}>
                 {text}
                 {to === '/review' && (stats.data?.pendingReview ?? 0) > 0 && <span className="nav-count">{stats.data!.pendingReview}</span>}
@@ -50,11 +54,16 @@ export const App = () => {
             ))}
           </nav>
         ))}
+        <div className="side-view">
+          <span className="nav-title">Detail</span>
+          <ViewSwitch dark />
+          <span className="side-view-note">{expert ? 'Spec keys, codes and JSON shown.' : 'Plain words. Switch for spec keys and codes.'}</span>
+        </div>
         <div className="side-foot">
           <span className={`dot ${health.data?.ok ? 'dot-ok' : health.error ? 'dot-bad' : ''}`} />
           {health.data?.ok ? `API connected, rules v${health.data.rulesVersion}` : health.error ? 'API unreachable' : 'Connecting…'}
           <br />
-          <a href="/docs" target="_blank" rel="noreferrer" style={{ color: '#8ea3b8' }}>API reference</a>
+          {expert && <a href="/docs" target="_blank" rel="noreferrer" style={{ color: '#8ea3b8' }}>API reference</a>}
         </div>
       </aside>
       <main>
@@ -76,6 +85,7 @@ export const App = () => {
           <Route path="/fit" element={<FitPage />} />
           <Route path="/graph" element={<GraphPage />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/help" element={<HelpPage />} />
           <Route path="*" element={<div className="page"><h1>Page not found</h1><p className="muted">Pick a section from the left.</p></div>} />
         </Routes>
       </main>

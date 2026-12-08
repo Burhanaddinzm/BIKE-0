@@ -1,19 +1,88 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiError, label, specLabel } from '../lib/api';
+import { useRegistry } from '../lib/context';
+import { SPEC_NAME, specHelp, STATUS_HELP, VALUE_TEXT, VERDICT_HELP } from '../lib/glossary';
+import { useExpert } from '../lib/view';
 
 export type Verdict = 'compatible' | 'conditional' | 'unknown' | 'incompatible';
 const VERDICT_TEXT: Record<Verdict, string> = { compatible: 'Fits', conditional: 'Fits with kit', unknown: 'Data missing', incompatible: 'Does not fit' };
 
 /** The punched hang-tag: the one shape every compatibility answer comes in. */
 export const VerdictTag = ({ v, small }: { v: Verdict | string; small?: boolean }) => (
-  <span className={`tag tag-${v}${small ? ' tag-sm' : ''}`} title={v}>
+  <span className={`tag tag-${v}${small ? ' tag-sm' : ''}`} title={VERDICT_HELP[v] ?? v}>
     <span className="tag-hole" aria-hidden />
     {VERDICT_TEXT[v as Verdict] ?? v}
   </span>
 );
 
-export const StatusPill = ({ s }: { s: string }) => <span className={`pill pill-${s}`}>{label(s)}</span>;
+export const StatusPill = ({ s }: { s: string }) => <span className={`pill pill-${s}`} title={STATUS_HELP[s]}>{label(s)}</span>;
+
+/**
+ * A word with an explanation that opens on hover or keyboard focus (and on tap, via focus).
+ * Without children it renders a small "?" marker after the preceding text.
+ */
+export const Hint = ({ text, children }: { text?: string; children?: ReactNode }) => {
+  const id = useId();
+  if (!text) return <>{children}</>;
+  return (
+    <span className={children ? 'term' : 'hint'} tabIndex={0} aria-describedby={id}>
+      {children ?? <span aria-hidden>?</span>}
+      {!children && <span className="sr-only">What is this?</span>}
+      <span role="tooltip" id={id} className="hint-pop">{text}</span>
+    </span>
+  );
+};
+
+/** Technical content: shown inline in Expert view, folded behind a summary line in Simple view. */
+export const Advanced = ({ children, summary = 'Technical details' }: { children: ReactNode; summary?: string }) =>
+  useExpert() ? <>{children}</> : <details className="advanced"><summary>{summary}</summary><div className="advanced-body">{children}</div></details>;
+
+/** Content that only makes sense to someone reading raw specs. */
+export const ExpertOnly = ({ children }: { children: ReactNode }) => (useExpert() ? <>{children}</> : null);
+
+/**
+ * Standard codes ("ZS44", "SQUARE_TAPER_JIS", 622) → the registry's human label, where one exists.
+ * Only code-like values (with capitals) are looked up across all tables: plain words such as "none"
+ * or "open" mean different things under different keys, so those use VALUE_TEXT by key.
+ */
+const KEY_TABLE: Record<string, string> = {
+  rearDerailleurMount: 'RD_MOUNT_FRAME', 'frontDerailleurMount.type': 'FD_MOUNT', rearDropout: 'REAR_DROPOUT',
+  hubGearing: 'HUB_GEARING', freehub: 'FREEHUB', discMount: 'ROTOR_MOUNT', brakeType: 'BRAKE_TYPE',
+  'rearBrakeMounts.type': 'FRAME_BRAKE_MOUNT', 'brakeMounts.type': 'FRAME_BRAKE_MOUNT',
+};
+
+export const useStandardLabel = () => {
+  const reg = useRegistry();
+  return useMemo(() => {
+    const byValue = new Map<string, string>();
+    const bsd = reg?.standards?.WHEEL_BSD ?? {};
+    Object.entries(reg?.standards ?? {}).forEach(([name, table]) => {
+      if (name === 'WHEEL_BSD') return; // numbers only mean a wheel size under a bsd key
+      Object.entries(table).forEach(([code, text]) => { if (/[A-Z]/.test(code) && !byValue.has(code)) byValue.set(code, text); });
+    });
+    const tables = reg?.standards ?? {};
+    const one = (path: string, v: string) => {
+      const clean = path.replace(/\[\d+\]/g, '');
+      const key = clean.split('.').pop()!;
+      const table = KEY_TABLE[clean] ?? KEY_TABLE[key];
+      return VALUE_TEXT[`${key}:${v}`] ?? (table ? tables[table]?.[v] : undefined) ?? (/[A-Z]/.test(v) ? byValue.get(v) : VALUE_TEXT[v]);
+    };
+    return (path: string, value: unknown): string | undefined => {
+      if (/bsd/i.test(path)) return String(value).split(', ').map((v) => bsd[v] ? `${bsd[v]} (${v})` : v).join(', ');
+      if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+      const parts = String(value).split(', ');
+      const out = parts.map((v) => one(path, v));
+      return out.some(Boolean) ? out.map((o, i) => o ?? parts[i]).join(', ') : undefined;
+    };
+  }, [reg]);
+};
+
+/** Spec path → label: plain name in Simple view where one exists, the generated label otherwise. */
+export const useSpecName = () => {
+  const expert = useExpert();
+  return (path: string) => (!expert && SPEC_NAME[path.replace(/\[\d+\]/g, '')]) || specLabel(path);
+};
 
 export const Page = ({ title, sub, actions, children }: { title: ReactNode; sub?: ReactNode; actions?: ReactNode; children: ReactNode }) => (
   <div className="page">
@@ -58,27 +127,46 @@ export const ErrorBox = ({ error }: { error: unknown }) => {
 export const Loading = () => <div className="loading" aria-busy>Loading…</div>;
 export const Empty = ({ children }: { children: ReactNode }) => <div className="empty">{children}</div>;
 
-/** Render nested spec objects as a readable definition list. */
+/**
+ * Render nested spec objects as a readable definition list.
+ * Simple view: plain labels with explanations, standard codes translated. Expert view adds the raw
+ * spec path and shows the raw code (its meaning on hover).
+ */
 export const SpecTable = ({ specs, highlight = [] }: { specs: Record<string, any>; highlight?: string[] }) => {
-  const rows: [string, string][] = [];
+  const expert = useExpert();
+  const std = useStandardLabel();
+  const nameOf = useSpecName();
+  const rows: [string, string, unknown][] = [];
   const walk = (o: any, prefix: string) => {
     Object.entries(o ?? {}).forEach(([k, v]) => {
       const p = prefix ? `${prefix}.${k}` : k;
       if (v && typeof v === 'object' && !Array.isArray(v)) walk(v, p);
-      else if (Array.isArray(v) && v.some((x) => x && typeof x === 'object')) v.forEach((x, i) => (typeof x === 'object' ? walk(x, `${p}[${i}]`) : rows.push([`${p}[${i}]`, String(x)])));
-      else rows.push([p, Array.isArray(v) ? v.join(', ') : String(v)]);
+      else if (Array.isArray(v) && v.some((x) => x && typeof x === 'object')) v.forEach((x, i) => (typeof x === 'object' ? walk(x, `${p}[${i}]`) : rows.push([`${p}[${i}]`, String(x), x])));
+      else rows.push([p, Array.isArray(v) ? v.join(', ') : String(v), v]);
     });
   };
   walk(specs, '');
   const missing = highlight.filter((h) => !rows.some(([k]) => k === h));
   if (!rows.length && !missing.length) return <Empty>No specifications recorded.</Empty>;
+  const name = (k: string) => (
+    <dt>
+      <Hint text={specHelp(k)}>{nameOf(k)}</Hint>
+      {expert && <code className="spec-key">{k}</code>}
+    </dt>
+  );
   return (
     <dl className="specs">
-      {rows.map(([k, v]) => (
-        <div key={k} className="spec-row"><dt title={k}>{specLabel(k)}</dt><dd>{v}</dd></div>
-      ))}
+      {rows.map(([k, v, raw]) => {
+        const nice = std(k, Array.isArray(raw) ? raw.join(', ') : raw);
+        return (
+          <div key={k} className="spec-row">
+            {name(k)}
+            <dd title={expert ? nice : v}>{expert ? v : nice ?? (/^[a-z][a-z0-9_]*$/.test(v) ? label(v) : v)}</dd>
+          </div>
+        );
+      })}
       {missing.map((k) => (
-        <div key={k} className="spec-row spec-missing"><dt title={k}>{specLabel(k)}</dt><dd>missing</dd></div>
+        <div key={k} className="spec-row spec-missing">{name(k)}<dd>{expert ? 'missing' : 'not known yet'}</dd></div>
       ))}
     </dl>
   );
@@ -87,31 +175,73 @@ export const SpecTable = ({ specs, highlight = [] }: { specs: Record<string, any
 type Finding = { verdict: Verdict; code: string; message: string; requires?: string[] };
 type Check = { connection?: string; rule?: string; label?: string; slots: string[]; verdict: Verdict; findings: Finding[] };
 
-/** Connection + build-rule results, worst first, with adapters called out. */
-export const Checks = ({ checks, onlyProblems }: { checks: Check[]; onlyProblems?: boolean }) => {
-  const order = ['incompatible', 'unknown', 'conditional', 'compatible'];
-  const list = [...checks].filter((c) => !onlyProblems || c.verdict !== 'compatible').sort((a, b) => order.indexOf(a.verdict) - order.indexOf(b.verdict));
-  if (!list.length) return <Empty>{onlyProblems ? 'No problems found.' : 'No connections to check yet.'}</Empty>;
+const ORDER = ['incompatible', 'unknown', 'conditional', 'compatible'];
+const worst = (checks: Check[]): Verdict => (ORDER.find((v) => checks.some((c) => c.verdict === v)) ?? 'compatible') as Verdict;
+const uniq = (xs: string[]) => [...new Set(xs)];
+
+/** One sentence that answers "does it fit, and what do I need?" before any detail. */
+export const CheckSummary = ({ checks }: { checks: Check[] }) => {
+  if (!checks.length) return null;
+  const w = worst(checks);
+  const findings = checks.flatMap((c) => c.findings);
+  const of = (v: Verdict) => uniq(findings.filter((f) => f.verdict === v).map((f) => f.message));
+  const needs = uniq(findings.flatMap((f) => (f.verdict === 'conditional' ? f.requires ?? [] : [])));
+  const text: Record<Verdict, ReactNode> = {
+    compatible: 'Everything that was checked fits. Nothing extra needed.',
+    conditional: <>It fits, with {needs.length ? <>these extras: <strong>{needs.join('; ')}</strong></> : 'a small extra part or job (see below)'}.</>,
+    unknown: <>We can’t confirm a fit yet: some measurements are missing. {of('unknown').length > 0 && <span className="muted">{of('unknown').slice(0, 3).join('; ')}</span>}</>,
+    incompatible: <>It does not fit: <strong>{of('incompatible').slice(0, 2).join('; ')}</strong>{of('incompatible').length > 2 ? ` (and ${of('incompatible').length - 2} more)` : ''}.</>,
+  };
   return (
-    <ul className="checks">
-      {list.map((c, i) => (
-        <li key={i} className={`check check-${c.verdict}`}>
-          <div className="check-head">
-            <VerdictTag v={c.verdict} small />
-            <span className="check-name">{c.label ?? label(c.rule ?? c.connection)}</span>
-            <span className="check-slots">{c.slots.map(label).join(' ↔ ')}</span>
-          </div>
-          <ul className="findings">
-            {c.findings.map((f, j) => (
-              <li key={j} className={`finding finding-${f.verdict}`}>
-                {f.message}
-                {f.requires?.length ? <span className="requires">Needs: {f.requires.join('; ')}</span> : null}
-              </li>
-            ))}
-          </ul>
+    <div className={`summary summary-${w}`} role="status">
+      <VerdictTag v={w} />
+      <p>{text[w]}</p>
+    </div>
+  );
+};
+
+const CheckItem = ({ c, expert }: { c: Check; expert: boolean }) => (
+  <li className={`check check-${c.verdict}`}>
+    <div className="check-head">
+      <VerdictTag v={c.verdict} small />
+      <span className="check-name">{c.label ?? label(c.rule ?? c.connection)}</span>
+      <span className="check-slots">{c.slots.map(label).join(' ↔ ')}</span>
+    </div>
+    <ul className="findings">
+      {c.findings.filter((f) => expert || c.verdict === 'compatible' || f.verdict !== 'compatible').map((f, j) => (
+        <li key={j} className={`finding finding-${f.verdict}`}>
+          {expert && <code className="finding-code" title={f.verdict}>{f.code}</code>}
+          {f.message}
+          {f.requires?.length ? <span className="requires">Needs: {f.requires.join('; ')}</span> : null}
         </li>
       ))}
     </ul>
+  </li>
+);
+
+/**
+ * Connection + build-rule results, worst first, with adapters called out.
+ * Simple view leads with a one-line answer and folds the connections that fit; Expert view lists
+ * every check with its rule code.
+ */
+export const Checks = ({ checks, onlyProblems }: { checks: Check[]; onlyProblems?: boolean }) => {
+  const expert = useExpert();
+  const list = [...checks].filter((c) => !onlyProblems || c.verdict !== 'compatible').sort((a, b) => ORDER.indexOf(a.verdict) - ORDER.indexOf(b.verdict));
+  if (!list.length) return <Empty>{onlyProblems ? 'No problems found.' : 'No connections to check yet.'}</Empty>;
+  if (expert) return <ul className="checks">{list.map((c, i) => <CheckItem key={i} c={c} expert />)}</ul>;
+  const problems = list.filter((c) => c.verdict !== 'compatible');
+  const fine = list.filter((c) => c.verdict === 'compatible');
+  return (
+    <div className="stack">
+      {!onlyProblems && <CheckSummary checks={list} />}
+      {problems.length > 0 && <ul className="checks">{problems.map((c, i) => <CheckItem key={i} c={c} expert={false} />)}</ul>}
+      {fine.length > 0 && (
+        <details className="advanced">
+          <summary>{fine.length} connection{fine.length === 1 ? '' : 's'} that fit{fine.length === 1 ? 's' : ''}</summary>
+          <ul className="checks advanced-body">{fine.map((c, i) => <CheckItem key={i} c={c} expert={false} />)}</ul>
+        </details>
+      )}
+    </div>
   );
 };
 

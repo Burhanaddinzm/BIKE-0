@@ -1,8 +1,9 @@
 import { Fragment, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { api, label, qs, useApi } from '../lib/api';
+import { api, label, qs, specLabel, useApi } from '../lib/api';
 import { useRegistry, useToast } from '../lib/context';
-import { Action, Empty, ErrorBox, Field, JsonEditor, Loading, Modal, Page, Panel, SpecTable, StatusPill, VerdictTag } from '../components/ui';
+import { Action, Empty, ErrorBox, Field, Hint, JsonEditor, Loading, Modal, Page, Panel, SpecTable, StatusPill, VerdictTag } from '../components/ui';
+import { specHelp } from '../lib/glossary';
 
 export type CatalogPart = {
   id: string; partType: string; brand: string; model: string; modelCode: string | null; specs: Record<string, any>;
@@ -122,7 +123,7 @@ export const CatalogForm = ({ initial, onSaved }: { initial?: Partial<CatalogPar
           <div>
             <h3>Required for verification</h3>
             <p className="muted small">Missing fields block verification and every sale built on this part.</p>
-            <ul className="small">{req.map((r) => <li key={r}><code>{r}</code></li>)}</ul>
+            <ul className="small">{req.map((r) => <li key={r}><Hint text={specHelp(r)}>{specLabel(r)}</Hint> <code>{r}</code></li>)}</ul>
           </div>
           <StandardsLookup />
         </div>
