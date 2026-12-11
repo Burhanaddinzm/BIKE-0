@@ -70,15 +70,21 @@ export const getCatalogPart = async (db: Db, id: string) => {
   return toCatalogDto(r.rows[0]);
 };
 
+/** Search words in any order: "HG31 11-32" finds "CS-HG31 8-speed 11-32". Each word must appear. */
+const searchWords = (s?: string) => {
+  const words = (s ?? '').trim().split(/\s+/).filter(Boolean).map((w) => `%${w.replace(/[\\%_]/g, (c) => `\\${c}`)}%`);
+  return words.length ? words : null;
+};
+
 export const listCatalogParts = async (db: Db, q: { partType?: string; brand?: string; search?: string; specStatus?: string; limit: number; offset: number }) => {
   const r = await db.query(
     `select *, count(*) over() as total from catalog_parts
      where ($1::text is null or part_type = $1)
        and ($2::text is null or lower(brand) = lower($2))
-       and ($3::text is null or (brand || ' ' || model || ' ' || coalesce(model_code,'')) ilike '%' || $3 || '%')
+       and ($3::text[] is null or (brand || ' ' || model || ' ' || coalesce(model_code,'')) ilike all ($3::text[]))
        and ($4::text is null or spec_status = $4)
      order by part_type, brand, model limit $5 offset $6`,
-    [q.partType ?? null, q.brand ?? null, q.search ?? null, q.specStatus ?? null, q.limit, q.offset],
+    [q.partType ?? null, q.brand ?? null, searchWords(q.search), q.specStatus ?? null, q.limit, q.offset],
   );
   return { total: Number(r.rows[0]?.total ?? 0), items: r.rows.map(toCatalogDto) };
 };

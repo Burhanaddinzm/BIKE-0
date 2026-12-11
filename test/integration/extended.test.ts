@@ -34,6 +34,13 @@ beforeAll(async () => {
 afterAll(async () => { await app?.close(); await closePool(); });
 
 describe('catalog retrieval on Postgres', () => {
+  it('catalog search matches every word in any order', async () => {
+    const r = (await call('GET', `/v1/catalog-parts?search=${encodeURIComponent('11-32 hg31')}`)).body;
+    expect(r.items.length).toBeGreaterThan(0);
+    expect(r.items.every((p: any) => /hg31/i.test(`${p.model} ${p.modelCode ?? ''}`) && /11-32/.test(`${p.model} ${p.modelCode ?? ''}`))).toBe(true);
+    expect((await call('GET', `/v1/catalog-parts?search=${encodeURIComponent('100%_')}`)).body.total).toBe(0); // wildcards are literal
+  });
+
   it('pg_trgm is installed and the name index exists', async () => {
     const ext = await getPool().query("select 1 from pg_extension where extname = 'pg_trgm'");
     expect(ext.rowCount).toBe(1);
