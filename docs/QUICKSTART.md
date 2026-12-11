@@ -142,7 +142,7 @@ what to check first. *Start a build from this bike* copies it into a build you c
 | **Bike models** | Retail bikes and donor archetypes with their stock builds | Open *FX 1 Gen 4* and read what wasn't on Trek's spec sheet |
 | **Parts catalog** | The master list of part types and their specs; verify or edit them | Open a part marked *Needs review*: it's complete but unchecked, and verifying it is a human's job |
 | **Interfaces** (Expert view) | The standards parts connect through (BB shells, axles, freehubs…) and which parts use each | Click *BSA / English threaded … 68mm* to see every part that uses it |
-| **Check two parts** | Ask the rule engine about any two parts, real or made up | Pick a *Marlin Gen 3* frame and a *27.2mm* seatpost: it *fits with kit* (a shim). In Expert view, edit the specs to try what-ifs |
+| **Check two parts** | Ask about any two parts: pick from the catalog or describe one in words. Answers as soon as both are set, lists other parts that fit, and the link can be shared | Pick a *Marlin Gen 3* frame and a *27.2mm* seatpost: it *fits with kit* (a shim). Then try *Other seatposts*. In Expert view, edit the specs for a what-if |
 | **Identify a part** | Preview what the reader makes of a description; saves nothing | Type something you'd see on a marketplace |
 | **Rider fit** | Which frames a rider can stand over and reach the saddle height on | Enter your inseam and click *Find frames* |
 | **Help and glossary** | Common tasks, what each verdict and status means, a searchable glossary | Search *freehub* |
