@@ -13,6 +13,7 @@ export const TASKS: { to: string; title: string; text: string }[] = [
   { to: '/intake', title: 'Take apart a used bike', text: 'Register a donor bike, list what comes off it, and each part joins the inventory.' },
   { to: '/inventory', title: 'Sell a part', text: 'Measure and check a part, then list it. A part can’t be listed until its specs are checked.' },
   { to: '/builds', title: 'Build a bike from parts', text: 'Pick a frame and add parts one by one. Every connection is checked as you go.' },
+  { to: '/bikes/import', title: 'Add bikes from a spreadsheet', text: 'Fill in a template with each bike’s parts. Every bike is checked before it is saved.' },
   { to: '/fit', title: 'Find a frame for a rider', text: 'Enter inseam and height to see which frames the rider can stand over and set up safely.' },
 ];
 

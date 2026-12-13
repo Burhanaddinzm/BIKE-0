@@ -11,7 +11,11 @@ export const BikeList = () => {
   const nav = useNavigate();
   const groups = [['retail', 'Retail bikes'], ['archetype', 'Donor archetypes']] as const;
   return (
-    <Page title="Bike models" sub="Stock builds of known bikes. Use them to answer “what fits my bike?” and as templates when stripping donors.">
+    <Page
+      title="Bike models"
+      sub="Stock builds of known bikes. Use them to answer “what fits my bike?” and as templates when stripping donors."
+      actions={<Link className="btn btn-secondary" to="/bikes/import">Import bikes</Link>}
+    >
       <ErrorBox error={error} />
       {loading && !data ? <Loading /> : groups.map(([kind, title]) => (
         <Panel key={kind} title={title}>

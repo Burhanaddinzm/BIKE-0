@@ -9,6 +9,7 @@ import { ReviewQueue } from './pages/Review';
 import { BuildList, BuildDetail } from './pages/Builds';
 import { CategorizeTool } from './pages/Tools';
 import { CompatTool } from './pages/Compat';
+import { ImportBikes } from './pages/ImportBikes';
 import { FitPage } from './pages/Fit';
 import { GraphPage } from './pages/Graph';
 import { SettingsPage } from './pages/Settings';
@@ -73,6 +74,7 @@ export const App = () => {
           <Route path="/catalog" element={<CatalogList />} />
           <Route path="/catalog/:id" element={<CatalogDetail />} />
           <Route path="/bikes" element={<BikeList />} />
+          <Route path="/bikes/import" element={<ImportBikes />} />
           <Route path="/bikes/:id" element={<BikeDetail />} />
           <Route path="/intake" element={<DonorList />} />
           <Route path="/intake/:id" element={<DonorDetail />} />

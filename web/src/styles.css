@@ -381,3 +381,22 @@ textarea { resize: vertical; }
 .side-name { font-family: var(--font-cond); font-size: var(--t-lg); font-weight: 600; }
 .trust-note { margin: 10px 0 0; padding: 8px 12px; border-radius: var(--r-sm); background: var(--kit-wash); color: var(--ink-2); }
 .recent { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+
+/* import bikes */
+.import-templates { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.import-template { border: 1px solid var(--line); border-radius: var(--r-md); padding: 12px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.import-template p { margin: 0; flex: 1; }
+.import-paste { width: 100%; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--t-sm); }
+.import-problem { color: var(--no); font-size: var(--t-sm); margin-top: 8px; }
+.import-summary { font-weight: 600; margin: 0 0 8px; }
+.import-summary.is-ok { color: var(--fit); }
+.import-summary.is-bad { color: var(--no); }
+.import-issues { list-style: none; padding: 0; margin: 6px 0; display: grid; gap: 4px; font-size: var(--t-sm); }
+.import-issues li { padding: 6px 8px; border-left: 3px solid var(--line); background: var(--white); }
+.import-issues li.is-error { border-left-color: var(--no); }
+.import-issues li.is-warning { border-left-color: var(--kit); }
+.import-where { font-weight: 600; margin-right: 4px; }
+.import-bike { border-top: 1px solid var(--line); padding: 10px 0; }
+.import-bike-head { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.import-parts { margin-top: 6px; }
+.import-done ul { margin: 8px 0 12px; }
