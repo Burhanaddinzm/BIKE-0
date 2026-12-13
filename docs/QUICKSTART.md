@@ -139,7 +139,7 @@ what to check first. *Start a build from this bike* copies it into a build you c
 | **Inventory** | Every physical part: lifecycle, measurements, photos, grade, price, fits, listing | Drag a photo onto an item; watch the blockers update |
 | **AI review** | Accept, correct or reject each identification suggestion | Link one of the five demo suggestions |
 | **Builds** | Assemble a bike slot by slot from stock or the catalog | In the commuter build, click the fork slot, then *Whole catalog* to see which forks fit the frame |
-| **Bike models** | Retail bikes and donor archetypes with their stock builds | Open *FX 1 Gen 4* and read what wasn't on Trek's spec sheet |
+| **Bike models** | Retail bikes and donor archetypes with their stock builds. **Import bikes** adds more from a spreadsheet | Open *FX 1 Gen 4* and read what wasn't on Trek's spec sheet |
 | **Parts catalog** | The master list of part types and their specs; verify or edit them | Open a part marked *Needs review*: it's complete but unchecked, and verifying it is a human's job |
 | **Interfaces** (Expert view) | The standards parts connect through (BB shells, axles, freehubs…) and which parts use each | Click *BSA / English threaded … 68mm* to see every part that uses it |
 | **Check two parts** | Ask about any two parts: pick from the catalog or describe one in words. Answers as soon as both are set, lists other parts that fit, and the link can be shared | Pick a *Marlin Gen 3* frame and a *27.2mm* seatpost: it *fits with kit* (a shim). Then try *Other seatposts*. In Expert view, edit the specs for a what-if |
