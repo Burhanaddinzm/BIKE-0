@@ -67,6 +67,47 @@
       "origin": "china_generic",
       "trust": true,
       "specs": { "bsd": 584, "widthMm": 56, "tubeless": false }
+    },
+    {
+      "key": "frame_bignine_15",
+      "partType": "frame",
+      "brand": "Merida",
+      "model": "Big.Nine Speed alloy frame, external routing (Big.Nine 15, 2021)",
+      "specs": {
+        "rearSuspension": "none",
+        "material": "aluminium",
+        "bbShell": { "family": "BSA", "widthMm": 73 },
+        "headTube": { "upper": "ZS44", "lower": "ZS56" },
+        "seatTubeIdMm": 30.9,
+        "rearAxle": { "kind": "open", "olnMm": 135 },
+        "wheelBsds": [622],
+        "maxTireWidthMm": 57,
+        "rearBrakeMounts": [{ "type": "DISC_POST", "baseRotorMm": 160, "maxRotorMm": 160 }],
+        "frontDerailleurMount": { "type": "clamp", "clampDiameterMm": 34.9 },
+        "fdCablePull": "top",
+        "rearDerailleurMount": "hanger",
+        "downtubeShifterBosses": false,
+        "downtubeBottleBosses": true,
+        "seatpostRouting": ["external"],
+        "rearDropout": "vertical",
+        "geometry": { "designForkA2CMm": 506, "maxForkTravelMm": 100 }
+      }
+    },
+    {
+      "key": "fork_xct30_29_nolock",
+      "partType": "fork",
+      "brand": "SR Suntour",
+      "model": "XCT30 29\" coil, no lockout, QR, 100mm",
+      "specs": {
+        "steerer": { "threaded": false, "upperMm": 28.6, "crownRaceMm": 30 },
+        "axle": { "kind": "open", "olnMm": 100 },
+        "wheelBsds": [622],
+        "maxTireWidthMm": 57,
+        "brakeMounts": [{ "type": "DISC_POST", "baseRotorMm": 160, "maxRotorMm": 160 }],
+        "suspension": "coil",
+        "travelMm": 100,
+        "axleToCrownMm": 506
+      }
     }
   ],
   "bikes": [
@@ -112,6 +153,51 @@
         "wheel_rear": "wh_275_disc_17_cl_r",
         "tire_front": "tire_56_584",
         "tire_rear": "tire_56_584"
+      }
+    },
+    {
+      "brand": "Merida",
+      "model": "Big.Nine 15 (3x8)",
+      "yearFrom": 2021,
+      "yearTo": 2021,
+      "category": "mtb",
+      "notes": "Entry Big.Nine: Altus RD-M310 rear, no fork lockout, external cable routing. Later Big.Nine 15s change shifters (microSHIFT TS39) or go 2x: check the drivetrain. The stock 2.2\" tyre on the 17mm rim is outside the usual ETRTO band, so the build validates as conditional on that pair.",
+      "sources": ["https://www.merida-bikes.com/fi-fi/bike/archive/1946-2639/bignine-15"],
+      "unverified": [
+        "BB shell width 73mm assumed (Merida says \"BSA bottom bracket standard\"); FSA TH-7420ST-W spindle length unknown, a 73x122.5 square-taper BB stands in",
+        "head tube cups ZS44/ZS56 assumed; headset is an FSA No.10 whose cup sizes are not stated. The XCT30 steerer is assumed straight 1-1/8\"",
+        "axle-to-crown taken from Merida's fork length (506mm)",
+        "rim inner width 17mm and Center Lock 100x9 / 135x9 hubs are from Merida's listing for the same model, not this page",
+        "rear brake mount (post), max rotor (stock 160mm), FD clamp 34.9mm and top pull assumed",
+        "cassette listed as \"Sunrace CSM668\" (8-speed 11-32); a SunRace CSM66 cassette is assumed",
+        "tyre ETRTO 56-622 for Merida K1080 29x2.2\""
+      ],
+      "components": {
+        "frame": "frame_bignine_15",
+        "fork": "fork_xct30_29_nolock",
+        "headset": "hs_zs44_zs56_30",
+        "stem": "stem_tl_286_318",
+        "handlebar": "bar_riser_31_8",
+        "seatpost": "seatpost_30.9",
+        "saddle": "saddle_round7",
+        "bottom_bracket": "BB-UN300 73x122.5",
+        "crankset": "FC-TY301",
+        "chain": "CNM84",
+        "cassette": "CSM66 11-32",
+        "rear_derailleur": "RD-M310",
+        "front_derailleur": "FD-TY700",
+        "shifter_rear": "ST-EF505-8R",
+        "shifter_front": "ST-EF505-3L",
+        "brake_lever_rear": "ST-EF505-8R",
+        "brake_lever_front": "ST-EF505-3L",
+        "brake_front": "BR-MT200",
+        "brake_rear": "BR-MT200",
+        "rotor_front": "SM-RT10 160",
+        "rotor_rear": "SM-RT10 160",
+        "wheel_front": "wh_29_disc_17_cl_f",
+        "wheel_rear": "wh_29_disc_17_cl_r",
+        "tire_front": "tire_56_622",
+        "tire_rear": "tire_56_622"
       }
     }
   ]
