@@ -14,6 +14,7 @@
     "migrate": "tsx src/db/migrate.ts",
     "seed": "tsx src/seed/run.ts",
     "demo": "tsx src/seed/demo.ts",
+    "bikes:check": "tsx src/seed/checkPacks.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:unit": "vitest run test/unit",
