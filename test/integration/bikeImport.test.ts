@@ -4,6 +4,7 @@ import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../../src/app.js';
 import { closePool, getPool } from '../../src/db/pool.js';
 import { seed } from '../../src/seed/run.js';
+import { SEED_BIKES } from '../../src/seed/catalog.js';
 
 let app: FastifyInstance;
 const call = async (method: string, url: string, payload?: unknown) => {
@@ -21,6 +22,15 @@ beforeAll(async () => {
 afterAll(async () => { await app?.close(); await closePool(); });
 
 describe('bike packs', () => {
+  it('seeds the bikes in catalog/bikes', async () => {
+    const names = SEED_BIKES.map((b) => b.model);
+    expect(names).toEqual(expect.arrayContaining(['Big.Seven 20 (3x8)', 'Big.Nine 15 (3x8)', 'Crossway 20']));
+    const list = (await call('GET', '/v1/bike-models?search=Crossway')).body;
+    expect(list).toHaveLength(1);
+    const m = (await call('GET', `/v1/bike-models/${list[0].id}`)).body;
+    expect(m.notes).toMatch(/Sources:\n- https:\/\/www\.merida-bikes\.com/);
+  });
+
   it('serves the templates', async () => {
     for (const name of ['bike-pack.json', 'bikes.csv', 'parts.csv']) {
       const r = await call('GET', `/v1/bike-models/import/templates/${name}`);
