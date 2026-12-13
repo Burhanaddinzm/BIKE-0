@@ -1,0 +1,118 @@
+{
+  "parts": [
+    {
+      "key": "frame_bigseven_20",
+      "partType": "frame",
+      "brand": "Merida",
+      "model": "Big.Seven TFS III alloy frame, X-Taper head tube (Big.Seven 20, 2021)",
+      "specs": {
+        "rearSuspension": "none",
+        "material": "aluminium",
+        "bbShell": { "family": "BSA", "widthMm": 73 },
+        "headTube": { "upper": "ZS44", "lower": "ZS56" },
+        "seatTubeIdMm": 30.9,
+        "rearAxle": { "kind": "open", "olnMm": 135 },
+        "wheelBsds": [584],
+        "maxTireWidthMm": 57,
+        "rearBrakeMounts": [{ "type": "DISC_POST", "baseRotorMm": 160, "maxRotorMm": 160 }],
+        "frontDerailleurMount": { "type": "clamp", "clampDiameterMm": 34.9 },
+        "fdCablePull": "top",
+        "rearDerailleurMount": "hanger",
+        "downtubeShifterBosses": false,
+        "downtubeBottleBosses": true,
+        "seatpostRouting": ["external"],
+        "rearDropout": "vertical",
+        "geometry": { "designForkA2CMm": 487, "maxForkTravelMm": 100 }
+      }
+    },
+    {
+      "key": "fork_xct30_275",
+      "partType": "fork",
+      "brand": "SR Suntour",
+      "model": "XCT30 HLO 27.5\" coil, lockout, QR, 100mm",
+      "specs": {
+        "steerer": { "threaded": false, "upperMm": 28.6, "crownRaceMm": 30 },
+        "axle": { "kind": "open", "olnMm": 100 },
+        "wheelBsds": [584],
+        "maxTireWidthMm": 57,
+        "brakeMounts": [{ "type": "DISC_POST", "baseRotorMm": 160, "maxRotorMm": 160 }],
+        "suspension": "coil",
+        "travelMm": 100,
+        "axleToCrownMm": 487
+      }
+    },
+    {
+      "key": "wh_275_disc_17_cl_f",
+      "partType": "wheel",
+      "brand": "Generic",
+      "model": "27.5\" disc front, Center Lock, QR 100, 17mm inner",
+      "origin": "china_generic",
+      "trust": true,
+      "specs": { "position": "front", "bsd": 584, "rimInnerWidthMm": 17, "rimType": "hooked", "axle": { "kind": "open", "olnMm": 100 }, "brakeSurface": "disc", "discMount": "centerlock" }
+    },
+    {
+      "key": "wh_275_disc_17_cl_r",
+      "partType": "wheel",
+      "brand": "Generic",
+      "model": "27.5\" disc rear, Center Lock, HG 8-10, QR 135, 17mm inner",
+      "origin": "china_generic",
+      "trust": true,
+      "specs": { "position": "rear", "coasterBrake": false, "bsd": 584, "rimInnerWidthMm": 17, "rimType": "hooked", "axle": { "kind": "open", "olnMm": 135 }, "brakeSurface": "disc", "discMount": "centerlock", "freehub": "HG_8_10" }
+    },
+    {
+      "key": "tire_56_584",
+      "partType": "tire",
+      "brand": "Generic",
+      "model": "Tyre 56-584",
+      "origin": "china_generic",
+      "trust": true,
+      "specs": { "bsd": 584, "widthMm": 56, "tubeless": false }
+    }
+  ],
+  "bikes": [
+    {
+      "brand": "Merida",
+      "model": "Big.Seven 20 (3x8)",
+      "yearFrom": 2021,
+      "yearTo": 2021,
+      "category": "mtb",
+      "notes": "27.5\" sibling of the Big.Nine 20: same 3x8 Tourney/Acera drivetrain and BR-MT200 hydraulic brakes. Later Big.Seven 20s use microSHIFT shifters or a 2x drivetrain: check the shifters. The stock 2.2\" tyre on the 17mm rim is outside the usual ETRTO band, so the build validates as conditional on that pair.",
+      "sources": ["https://www.merida-bikes.com/en/bike/1949-2948/bigseven-20"],
+      "unverified": [
+        "BB shell width 73mm assumed (Merida says \"BSA bottom bracket standard\"); FSA TH-7420ST-W spindle length unknown, a 73x122.5 square-taper BB stands in",
+        "head tube cups ZS44/ZS56 assumed from Merida's X-Taper head tube; headset \"Merida M2345\" type not stated. The XCT30 steerer is assumed straight 1-1/8\"",
+        "axle-to-crown taken from Merida's fork length (487mm)",
+        "rear brake mount (post), max rotor (stock 160mm), FD clamp 34.9mm and top pull assumed",
+        "cassette listed as \"Sunrace CSM668\" (8-speed 11-32); the TX505 rear hub has a freehub, so a SunRace CSM66 cassette is assumed",
+        "tyre ETRTO 56-584 for Merida K1080 27.5x2.2\""
+      ],
+      "components": {
+        "frame": "frame_bigseven_20",
+        "fork": "fork_xct30_275",
+        "headset": "hs_zs44_zs56_30",
+        "stem": "stem_tl_286_318",
+        "handlebar": "bar_riser_31_8",
+        "seatpost": "seatpost_30.9",
+        "saddle": "saddle_round7",
+        "bottom_bracket": "BB-UN300 73x122.5",
+        "crankset": "FC-TY301",
+        "chain": "CNM84",
+        "cassette": "CSM66 11-32",
+        "rear_derailleur": "RD-M360-SGS",
+        "front_derailleur": "FD-TY700",
+        "shifter_rear": "ST-EF505-8R",
+        "shifter_front": "ST-EF505-3L",
+        "brake_lever_rear": "ST-EF505-8R",
+        "brake_lever_front": "ST-EF505-3L",
+        "brake_front": "BR-MT200",
+        "brake_rear": "BR-MT200",
+        "rotor_front": "SM-RT10 160",
+        "rotor_rear": "SM-RT10 160",
+        "wheel_front": "wh_275_disc_17_cl_f",
+        "wheel_rear": "wh_275_disc_17_cl_r",
+        "tire_front": "tire_56_584",
+        "tire_rear": "tire_56_584"
+      }
+    }
+  ]
+}
