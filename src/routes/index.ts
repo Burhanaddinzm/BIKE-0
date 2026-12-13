@@ -15,6 +15,8 @@ import * as catalog from '../services/catalog.js';
 import * as cat from '../services/categorize.js';
 import * as graph from '../services/graph.js';
 import * as intake from '../services/intake.js';
+import * as bikeImport from '../services/bikeImport.js';
+import { readTemplate, TEMPLATES } from '../seed/packs.js';
 import * as inv from '../services/inventory.js';
 import * as listing from '../services/listing.js';
 import * as fit from '../services/fit.js';
@@ -117,6 +119,13 @@ export const registerRoutes = async (app: FastifyInstance) => {
   // ─────────── bike models ───────────
   app.get('/v1/bike-models', async (req) => intake.listBikeModels(db, parse(z.object({ search: z.string().optional(), kind: z.string().optional() }), req.query)));
   app.post('/v1/bike-models', async (req, reply) => { reply.code(201); return intake.createBikeModel(parse(intake.bikeModelInput, req.body), actor(req)); });
+  /** Bikes from a pack: JSON, or CSV sheets. dryRun (default) reports without writing. See docs/ADDING_BIKES.md. */
+  app.post('/v1/bike-models/import', async (req) => bikeImport.importBikes(db, parse(bikeImport.importInput, req.body), actor(req)));
+  app.get('/v1/bike-models/import/templates/:name', async (req, reply) => {
+    const { name } = parse(z.object({ name: z.enum(Object.keys(TEMPLATES) as [keyof typeof TEMPLATES, ...(keyof typeof TEMPLATES)[]]) }), req.params);
+    reply.header('content-type', `${TEMPLATES[name]}; charset=utf-8`).header('content-disposition', `attachment; filename="${name}"`);
+    return readTemplate(name);
+  });
   app.get('/v1/bike-models/:id', async (req) => intake.getBikeModel(db, parse(idParam, req.params).id));
   /** "What in stock fits my <retail bike> as a replacement <slot>?" */
   app.get('/v1/bike-models/:id/fits', async (req) => {

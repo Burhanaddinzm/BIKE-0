@@ -50,6 +50,12 @@ const DOCS: Record<string, Doc> = {
 
   'GET /v1/bike-models': { tags: ['bikes'], summary: 'Retail bikes and donor archetypes', query: z.object({ search: z.string().optional(), kind: z.enum(['retail', 'archetype']).optional() }) },
   'POST /v1/bike-models': { tags: ['bikes'], summary: 'Create a bike model from catalog parts', body: bikeModelInput },
+  'POST /v1/bike-models/import': {
+    tags: ['bikes'],
+    summary: 'Check (dryRun, the default) or import bikes from a JSON pack or CSV sheets; nothing is written unless every bike passes. See docs/ADDING_BIKES.md',
+    body: z.object({ json: z.any().optional(), bikesCsv: z.string().optional(), partsCsv: z.string().optional(), dryRun: z.boolean().default(true) }),
+  },
+  'GET /v1/bike-models/import/templates/:name': { tags: ['bikes'], summary: 'Starter files for a bike pack: bike-pack.json, bikes.csv or parts.csv' },
   'GET /v1/bike-models/:id': { tags: ['bikes'], summary: 'Bike model with components and self-consistency report' },
   'GET /v1/bike-models/:id/fits': { tags: ['bikes'], summary: 'What fits this bike in a slot (stock or catalog)', query: candidateQuery },
   'POST /v1/bike-models/:id/builds': { tags: ['bikes'], summary: 'Start a build from a stock bike', body: z.object({ name: z.string().optional() }) },
