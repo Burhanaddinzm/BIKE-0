@@ -22,10 +22,10 @@
     "ai:eval": "tsx src/ai/eval.ts"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1183.0",
+    "@aws-sdk/client-s3": "^3.1187.0",
     "@fastify/multipart": "^10.1.9",
     "@fastify/static": "^11.0.0",
-    "@fastify/swagger": "^9.9.5",
+    "@fastify/swagger": "^9.9.6",
     "@fastify/swagger-ui": "^6.1.5",
     "dotenv": "^18.0.10",
     "fastify": "^5.12.8",
