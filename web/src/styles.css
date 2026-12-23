@@ -400,3 +400,13 @@ textarea { resize: vertical; }
 .import-bike-head { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .import-parts { margin-top: 6px; }
 .import-done ul { margin: 8px 0 12px; }
+
+/* price estimates: always set apart from real prices */
+.est { color: var(--steel); font-style: italic; white-space: nowrap; }
+.est small, .est-big small { font-style: normal; }
+.est.is-old { color: var(--kit-ink); text-decoration: underline dotted; text-underline-offset: 3px; }
+.est-big { font-family: var(--font-cond); font-size: var(--t-2xl); font-weight: 600; line-height: 1.15; margin: 0 0 8px; }
+.est-big small { font-family: var(--font); font-size: var(--t-sm); font-weight: 500; color: var(--steel); }
+.est-old { color: var(--kit-ink); font-weight: 600; margin-left: 4px; }
+.est-warning { background: var(--kit-wash); color: var(--kit-ink); border-radius: var(--r-sm); padding: 8px 10px; font-size: var(--t-sm); margin: 12px 0 0; }
+.slot-est { display: block; font-size: var(--t-xs); }

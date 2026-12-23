@@ -3,11 +3,12 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api, label, qs, specLabel, useApi } from '../lib/api';
 import { useRegistry, useToast } from '../lib/context';
 import { Action, Empty, ErrorBox, Field, Hint, JsonEditor, Loading, Modal, Page, Panel, SpecTable, StatusPill, VerdictTag } from '../components/ui';
+import { EstNote, EstPrice, PricePanel, type Estimate } from '../components/price';
 import { specHelp } from '../lib/glossary';
 
 export type CatalogPart = {
   id: string; partType: string; brand: string; model: string; modelCode: string | null; specs: Record<string, any>;
-  specStatus: string; source: string; origin: string | null; missingFields: string[]; verifiedBy: string | null; notes: string | null;
+  specStatus: string; source: string; origin: string | null; missingFields: string[]; verifiedBy: string | null; notes: string | null; estimate?: Estimate | null;
 };
 
 export const PartTypeSelect = ({ value, onChange, allowAll }: { value: string; onChange: (v: string) => void; allowAll?: boolean }) => {
@@ -43,7 +44,7 @@ export const CatalogList = () => {
           {data.items.length === 0 ? <Empty>No parts match. Clear the filters or add a catalog part.</Empty> : (
             <div className="table-wrap">
               <table>
-                <thead><tr><th>Part</th><th>Type</th><th>Part number</th><th>Origin</th><th>Status</th><th className="num">Missing</th></tr></thead>
+                <thead><tr><th>Part</th><th>Type</th><th>Part number</th><th>Origin</th><th>Status</th><th className="num">Est. price</th><th className="num">Missing</th></tr></thead>
                 <tbody>
                   {data.items.map((p) => (
                     <tr key={p.id} className="clickable" onClick={() => nav(`/catalog/${p.id}`)}>
@@ -52,6 +53,7 @@ export const CatalogList = () => {
                       <td>{p.modelCode ?? <span className="muted">—</span>}</td>
                       <td>{label(p.origin)}</td>
                       <td><StatusPill s={p.specStatus} /></td>
+                      <td className="num"><EstPrice e={p.estimate} /></td>
                       <td className="num">{p.missingFields.length || ''}</td>
                     </tr>
                   ))}
@@ -60,6 +62,7 @@ export const CatalogList = () => {
             </div>
           )}
           <Pager total={data.total} offset={f.offset} limit={50} onPage={(o) => { const n = new URLSearchParams(sp); n.set('offset', String(o)); setSp(n); }} />
+          <EstNote />
         </Panel>
       )}
       <Modal open={creating} onClose={() => setCreating(false)} title="Add a catalog part" wide>
@@ -206,6 +209,7 @@ export const CatalogDetail = () => {
           </Panel>
         </div>
         <div>
+          <PricePanel key={`${p.id}|${p.brand}|${p.model}|${p.modelCode}`} partId={p.id} />
           <Panel title="Verification">
             {p.specStatus === 'verified' ? <p className="ok-line">Verified by {p.verifiedBy}.</p> : (
               <div className="stack">

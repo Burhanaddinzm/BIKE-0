@@ -3,6 +3,7 @@ import { api, getSettings, saveSettings, useApi } from '../lib/api';
 import { useRegistry, useToast } from '../lib/context';
 import { Action, Advanced, ErrorBox, Field, Page, Panel } from '../components/ui';
 import { ViewSwitch } from '../lib/view';
+import { PriceStatus } from '../components/price';
 
 type Row = [number, number, number];
 
@@ -29,6 +30,8 @@ export const SettingsPage = () => {
         <div className="row"><ViewSwitch /></div>
         <p className="small muted" style={{ marginBottom: 0 }}>Simple: plain words and answers first, with technical details folded away. Expert: raw spec keys, standard codes, rule codes and JSON editors. The choice is remembered in this browser.</p>
       </Panel>
+
+      <PriceStatus />
 
       <Advanced summary="Advanced: tyre/rim table and compatibility graph">
       <Panel title="Tyre / rim width table" actions={<span className="muted small">Rules version {reg?.rulesVersion ?? '?'}</span>}>

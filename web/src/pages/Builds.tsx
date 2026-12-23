@@ -4,6 +4,7 @@ import { api, label, useApi } from '../lib/api';
 import { useToast } from '../lib/context';
 import { Action, Empty, ErrorBox, Field, Loading, Page, Panel } from '../components/ui';
 import { SlotBoard } from '../components/SlotBoard';
+import { EstValue } from '../components/price';
 
 export const BuildList = () => {
   const { data, error, loading } = useApi<any[]>('/v1/builds');
@@ -37,7 +38,7 @@ export const BuildList = () => {
         <Panel title="All builds">
           {!data?.length ? <Empty>No builds yet. Start one above — pick a frame first, then let the slots tell you what fits.</Empty> : (
             <table>
-              <thead><tr><th>Name</th><th>Type</th><th>Based on</th><th className="num">Slots filled</th><th>Created</th></tr></thead>
+              <thead><tr><th>Name</th><th>Type</th><th>Based on</th><th className="num">Slots filled</th><th className="num">Est. value</th><th>Created</th></tr></thead>
               <tbody>
                 {data.map((b) => (
                   <tr key={b.id} className="clickable" onClick={() => nav(`/builds/${b.id}`)}>
@@ -45,6 +46,7 @@ export const BuildList = () => {
                     <td>{label(b.kind)}</td>
                     <td>{b.model_brand ? `${b.model_brand} ${b.model_name}` : <span className="muted">—</span>}</td>
                     <td className="num">{b.slot_count}</td>
+                    <td className="num"><EstValue v={b.value} /></td>
                     <td>{new Date(b.created_at).toLocaleDateString()}</td>
                   </tr>
                 ))}
@@ -70,6 +72,8 @@ export const BuildDetail = () => {
       <SlotBoard
         display={data.slots}
         report={data.report}
+        value={data.value}
+        what="build"
         candidatesUrl={`/v1/builds/${id}/candidates`}
         onPick={async (slot, c) => {
           try {

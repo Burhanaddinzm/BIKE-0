@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api, currencyCode, label, money, qs, useApi } from '../lib/api';
 import { useRegistry, useToast } from '../lib/context';
 import { Action, Empty, ErrorBox, Field, Loading, Modal, Page, Panel, SpecTable, StatusPill, VerdictTag } from '../components/ui';
+import { EstNote, EstPrice, PricePanel } from '../components/price';
 import { Pager, PartTypeSelect } from './Catalog';
 
 const STATUSES = ['intake', 'categorized', 'measured', 'verified', 'listed', 'reserved', 'sold', 'scrapped'];
@@ -41,7 +42,7 @@ export const InventoryList = () => {
           {!data.items.length ? <Empty>No items here. Strip a donor bike or add an item.</Empty> : (
             <div className="table-wrap">
               <table>
-                <thead><tr><th>SKU</th><th>Part</th><th>Source</th><th>Grade</th><th>Status</th><th>Bin</th><th className="num">Price</th></tr></thead>
+                <thead><tr><th>SKU</th><th>Part</th><th>Source</th><th>Grade</th><th>Status</th><th>Bin</th><th className="num">Est. new</th><th className="num">Your price</th></tr></thead>
                 <tbody>
                   {data.items.map((i) => (
                     <tr key={i.id} className="clickable" onClick={() => nav(`/inventory/${i.id}`)}>
@@ -51,6 +52,7 @@ export const InventoryList = () => {
                       <td>{i.conditionGrade ?? '—'}</td>
                       <td><StatusPill s={i.status} /></td>
                       <td>{i.locationBin ?? '—'}</td>
+                      <td className="num"><EstPrice e={i.estimate} /></td>
                       <td className="num">{money(i.price, i.currency)}</td>
                     </tr>
                   ))}
@@ -59,6 +61,7 @@ export const InventoryList = () => {
             </div>
           )}
           <Pager total={data.total} offset={f.offset} limit={50} onPage={(o) => { const n = new URLSearchParams(sp); n.set('offset', String(o)); setSp(n); }} />
+          <EstNote />
         </Panel>
       )}
       <Modal open={adding} onClose={() => setAdding(false)} title="Add an item">
@@ -202,6 +205,7 @@ export const ItemDetail = () => {
             </div>
           </Panel>
           {it.catalogPart && <ListingPanel itemId={it.id} version={`${it.status}|${it.price}|${it.photos.length}|${JSON.stringify(it.measurements)}`} />}
+          {it.catalogPart && <PricePanel key={it.catalogPart.id} partId={it.catalogPart.id} />}
           <ItemFields item={it} onSave={(patch) => run(() => api.patch(`/v1/inventory/${id}`, patch), 'Item saved')} />
           {it.catalogPart && !locked && <div className="row"><button className="btn btn-ghost" onClick={() => setLinking(true)}>Link to a different catalog part</button></div>}
         </div>
@@ -298,7 +302,7 @@ const ItemFields = ({ item, onSave }: { item: any; onSave: (patch: any) => void 
             <option value="">Not graded</option><option value="new">New</option><option value="A">A</option><option value="B">B</option><option value="C">C</option>
           </select>
         </Field>
-        <Field label={`Price (${item.currency ?? currencyCode()})`}><input type="number" min={0} step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} /></Field>
+        <Field label={`Your price (${item.currency ?? currencyCode()})`} hint="What you ask for this item. The estimate never changes it."><input type="number" min={0} step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} /></Field>
         <Field label="Storage bin"><input value={bin} onChange={(e) => setBin(e.target.value)} /></Field>
         <Field label="Notes"><textarea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
         <dl className="kv small">

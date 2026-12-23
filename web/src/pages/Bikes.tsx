@@ -5,6 +5,7 @@ import { Action, ErrorBox, Loading, Page, Panel, StatusPill, VerdictTag } from '
 import { SlotBoard } from '../components/SlotBoard';
 import { BikeNotes, parseBikeNotes } from '../components/BikeNotes';
 import { useExpert } from '../lib/view';
+import { EstValue } from '../components/price';
 
 export const BikeList = () => {
   const { data, error, loading } = useApi<any[]>('/v1/bike-models');
@@ -20,7 +21,7 @@ export const BikeList = () => {
       {loading && !data ? <Loading /> : groups.map(([kind, title]) => (
         <Panel key={kind} title={title}>
           <table>
-            <thead><tr><th>Model</th><th>Years</th><th>Category</th><th className="num">Components</th><th>Data</th></tr></thead>
+            <thead><tr><th>Model</th><th>Years</th><th>Category</th><th className="num">Components</th><th className="num">Est. parts value</th><th>Data</th></tr></thead>
             <tbody>
               {(data ?? []).filter((b) => b.kind === kind).map((b) => (
                 <tr key={b.id} className="clickable" onClick={() => nav(`/bikes/${b.id}`)}>
@@ -28,6 +29,7 @@ export const BikeList = () => {
                   <td>{b.year_from ? `${b.year_from}${b.year_to ? `–${b.year_to}` : '+'}` : <span className="muted">—</span>}</td>
                   <td>{label(b.category)}</td>
                   <td className="num">{b.component_count}</td>
+                  <td className="num"><EstValue v={b.value} /></td>
                   <td><StatusPill s={b.spec_status} /></td>
                 </tr>
               ))}
@@ -59,7 +61,7 @@ export const BikeDetail = () => {
     >
       <BikeNotes notes={parseBikeNotes(data.notes)} />
       <p className="row small muted" style={{ marginTop: 8 }}>{expert ? 'Stock build check:' : 'How the stock parts fit together:'} <VerdictTag v={data.consistency.verdict} small /> Click any part on the bike to see what in stock could replace it.</p>
-      <SlotBoard display={data.components} report={data.consistency} candidatesUrl={`/v1/bike-models/${id}/fits`} />
+      <SlotBoard display={data.components} report={data.consistency} value={data.value} what="bike" candidatesUrl={`/v1/bike-models/${id}/fits`} />
     </Page>
   );
 };

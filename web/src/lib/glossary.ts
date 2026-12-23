@@ -205,6 +205,8 @@ export const TERMS: [string, string][] = [
   ['Catalog part', 'A part model (e.g. "Shimano Altus RD-M2000") with its specs. One catalog part can have many physical items in stock.'],
   ['Inventory item', 'One real, physical part on the shelf, with its own condition, measurements and price.'],
   ['Build', 'A bike being put together from parts. Every connection between parts is checked.'],
+  ['Estimated price', 'The average of what online shops ask for a part right now, new. A guide only: it is never copied into your own prices or a listing.'],
+  ['Estimated value', 'The estimated prices of a bike\'s parts added up. Parts without an estimate are named and left out of the total.'],
   ['Verification gate', 'Nothing is sold until a person has checked its specs. Missing data is never treated as a fit.'],
   ['Adapter / shim / spacer', 'Small extra parts that make two otherwise mismatched parts fit, e.g. a seatpost shim or a brake mount adapter.'],
   ['Slot', 'A place on the bike a part goes: frame, fork, crankset, rear wheel and so on.'],

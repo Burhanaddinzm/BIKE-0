@@ -4,6 +4,7 @@ import { label, money, qs, useApi } from '../lib/api';
 import { BikeMap, slotVerdicts } from './BikeMap';
 import { Checks, Empty, ErrorBox, Loading, Panel, VerdictTag, type Verdict } from './ui';
 import { useExpert } from '../lib/view';
+import { approx, EstPrice, ValuePanel, type BikeValue } from './price';
 
 export type SlotDisplay = Record<string, { kind: 'catalog'; part: any } | { kind: 'inventory'; item: any }>;
 export type BuildReport = {
@@ -49,13 +50,15 @@ export const ReportSummary = ({ r }: { r: BuildReport }) => {
 type Props = {
   display: SlotDisplay;
   report: BuildReport;
+  value?: BikeValue | null;
+  what: 'build' | 'bike';
   /** Base URL for candidates, e.g. /v1/builds/:id/candidates or /v1/bike-models/:id/fits */
   candidatesUrl: string;
   onPick?: (slot: string, c: any) => Promise<void>;
   onClear?: (slot: string) => Promise<void>;
 };
 
-export const SlotBoard = ({ display, report, candidatesUrl, onPick, onClear }: Props) => {
+export const SlotBoard = ({ display, report, value, what, candidatesUrl, onPick, onClear }: Props) => {
   const filled = useMemo(() => new Set(Object.keys(display)), [display]);
   const required = useMemo(() => new Set([...report.missingSlots, ...Object.keys(display)]), [report, display]);
   const verdicts = useMemo(() => slotVerdicts([...report.connections, ...report.buildRules], filled), [report, filled]);
@@ -88,12 +91,13 @@ export const SlotBoard = ({ display, report, candidatesUrl, onPick, onClear }: P
       </div>
       <div>
         <Panel title="Verdict"><ReportSummary r={report} /></Panel>
+        <ValuePanel v={value} what={what} />
         <Panel title="Slots">
           <ul className="slots">
             {slotList.map((s) => (
               <li key={s} className={`slot${selected === s ? ' is-selected' : ''}`} onClick={() => setSelected(s)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && setSelected(s)}>
                 <span className="slot-name">{label(s)}</span>
-                <span className="slot-part">{partName(display[s]) ?? <span className={required.has(s) ? 'slot-req' : 'slot-empty'}>{required.has(s) ? 'Required' : 'Empty'}</span>}</span>
+                <span className="slot-part">{partName(display[s]) ?? <span className={required.has(s) ? 'slot-req' : 'slot-empty'}>{required.has(s) ? 'Required' : 'Empty'}</span>}{value?.slots[s] != null && <span className="est slot-est" title="Estimate: average of online shops, new">≈ {approx(value.slots[s]!, value.currency)} est.</span>}</span>
                 <span>{verdicts[s] && <VerdictTag v={verdicts[s]!} small />}</span>
               </li>
             ))}
@@ -143,7 +147,7 @@ const Candidates = ({ url, slot, onPick }: { url: string; slot: string; onPick?:
         : (
           <div className="table-wrap" style={{ marginTop: 8 }}>
             <table>
-              <thead><tr><th>Part</th><th>Verdict</th><th>Needs</th>{scope === 'inventory' && <th className="num">Price</th>}{onPick && <th />}</tr></thead>
+              <thead><tr><th>Part</th><th>Verdict</th><th>Needs</th><th className="num">Est. new</th>{scope === 'inventory' && <th className="num">Your price</th>}{onPick && <th />}</tr></thead>
               <tbody>
                 {data.candidates.map((c: any) => {
                   const id = c.item?.id ?? c.catalogPart?.id;
@@ -156,7 +160,8 @@ const Candidates = ({ url, slot, onPick }: { url: string; slot: string; onPick?:
                       </td>
                       <td>{c.guaranteedFit ? <span className="ok-line">Guaranteed</span> : <VerdictTag v={c.verdict} small />}</td>
                       <td className="small">{c.requires.join('; ')}</td>
-                      {scope === 'inventory' && <td className="num">{money(c.item?.price)}</td>}
+                      <td className="num"><EstPrice e={c.estimate} /></td>
+                      {scope === 'inventory' && <td className="num">{money(c.item?.price, c.item?.currency)}</td>}
                       {onPick && <td><button className="btn btn-secondary" disabled={busy === id} onClick={async () => { setBusy(id); try { await onPick(c); } finally { setBusy(null); } }}>Use</button></td>}
                     </tr>
                   );
