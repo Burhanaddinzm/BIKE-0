@@ -32,6 +32,22 @@ export const config = {
   /** Public base URL (e.g. https://shop.example.com) used to make photo links in listings absolute. */
   publicUrl: process.env.PUBLIC_URL ?? '',
   defaultCurrency: (process.env.DEFAULT_CURRENCY ?? 'USD').toUpperCase(),
+  /** Estimated market prices from online shop searches (src/pricing). Off without a key. */
+  pricing: {
+    provider: (process.env.PRICE_PROVIDER || 'none').toLowerCase(),
+    apiKey: process.env.PRICE_API_KEY ?? '',
+    baseUrl: process.env.PRICE_BASE_URL ?? '',
+    /** Two-letter market to search. Empty = from DEFAULT_CURRENCY (USD → us, PLN → pl). */
+    country: (process.env.PRICE_COUNTRY ?? '').toLowerCase(),
+    /** Searches allowed per calendar month. One part costs one search. */
+    monthlySearches: num(process.env.PRICE_MONTHLY_SEARCHES, 250),
+    /** Refresh parts that are in stock or in a build after this many days, */
+    stockAgeDays: num(process.env.PRICE_STOCK_AGE_DAYS, 7),
+    /** and everything else after this many. Older than this is shown as out of date. */
+    maxAgeDays: num(process.env.PRICE_MAX_AGE_DAYS, 30),
+    pollMinutes: num(process.env.PRICE_POLL_MINUTES, 10),
+    timeoutMs: num(process.env.PRICE_TIMEOUT_MS, 20_000),
+  },
   minPhotosForListing: num(process.env.MIN_PHOTOS_FOR_LISTING, 2),
   storage: {
     kind: (process.env.STORAGE ?? 'local') as 'local' | 's3',

@@ -21,6 +21,7 @@ import * as inv from '../services/inventory.js';
 import * as listing from '../services/listing.js';
 import * as fit from '../services/fit.js';
 import * as photos from '../services/photos.js';
+import * as prices from '../services/prices.js';
 import { DEFAULT_TIRE_RIM_TABLE, getTireRimTable } from '../domain/rules.js';
 
 const parse = <T extends z.ZodTypeAny>(schema: T, data: unknown): z.infer<T> => {
@@ -35,6 +36,8 @@ const specPart = z.object({ partType: z.string().refine(isPartType, 'unknown par
 
 export const registerRoutes = async (app: FastifyInstance) => {
   const db = getPool();
+  const priced = async (r: Awaited<ReturnType<typeof builds.findCandidates>>) =>
+    ({ ...r, candidates: await prices.withEstimates(db, r.candidates, (c: any) => c.catalogPart?.id ?? c.item?.catalogPart?.id) });
 
   app.get('/health', async () => {
     await db.query('select 1');
@@ -92,13 +95,19 @@ export const registerRoutes = async (app: FastifyInstance) => {
   });
 
   // ─────────── catalog ───────────
-  app.get('/v1/catalog-parts', async (req) => catalog.listCatalogParts(db, parse(page.extend({ partType: z.string().optional(), brand: z.string().optional(), search: z.string().optional(), specStatus: z.string().optional() }), req.query)));
+  app.get('/v1/catalog-parts', async (req) => {
+    const r = await catalog.listCatalogParts(db, parse(page.extend({ partType: z.string().optional(), brand: z.string().optional(), search: z.string().optional(), specStatus: z.string().optional() }), req.query));
+    return { ...r, items: await prices.withEstimates(db, r.items, (p: any) => p.id) };
+  });
   app.post('/v1/catalog-parts', async (req, reply) => {
     const body = parse(catalog.catalogInput, req.body);
     reply.code(201);
     return tx((c) => catalog.createCatalogPart(c, body, actor(req)));
   });
-  app.get('/v1/catalog-parts/:id', async (req) => catalog.getCatalogPart(db, parse(idParam, req.params).id));
+  app.get('/v1/catalog-parts/:id', async (req) => {
+    const p = await catalog.getCatalogPart(db, parse(idParam, req.params).id);
+    return (await prices.withEstimates(db, [p], (x: any) => x.id))[0];
+  });
   app.patch('/v1/catalog-parts/:id', async (req) => catalog.updateCatalogPart(parse(idParam, req.params).id, parse(catalog.catalogInput.partial(), req.body), actor(req)));
   app.post('/v1/catalog-parts/:id/verify', async (req) => {
     const body = parse(z.object({ reference: z.string().max(500).optional() }), req.body ?? {});
@@ -106,6 +115,11 @@ export const registerRoutes = async (app: FastifyInstance) => {
   });
   app.get('/v1/catalog-parts/:id/neighbours', async (req) =>
     graph.partNeighbours(db, parse(idParam, req.params).id, parse(z.object({ connection: z.string().optional(), verdict: z.enum(['compatible', 'conditional']).optional() }), req.query)));
+
+  // ─────────── price estimates (never an asking price, never part of a verdict) ───────────
+  app.get('/v1/catalog-parts/:id/price', async (req) => prices.partPrice(db, parse(idParam, req.params).id));
+  app.post('/v1/catalog-parts/:id/price/refresh', async (req) => prices.refreshPart(db, parse(idParam, req.params).id));
+  app.get('/v1/prices/status', async () => prices.priceStatus(db));
 
   // ─────────── graph ───────────
   app.get('/v1/graph/interfaces', async (req) => graph.listInterfaces(db, parse(z.object({ port: z.string().optional() }), req.query).port));
@@ -117,7 +131,7 @@ export const registerRoutes = async (app: FastifyInstance) => {
   app.post('/v1/graph/rebuild', async () => graph.rebuildAllEdges(db));
 
   // ─────────── bike models ───────────
-  app.get('/v1/bike-models', async (req) => intake.listBikeModels(db, parse(z.object({ search: z.string().optional(), kind: z.string().optional() }), req.query)));
+  app.get('/v1/bike-models', async (req) => prices.withValues(db, 'bike', await intake.listBikeModels(db, parse(z.object({ search: z.string().optional(), kind: z.string().optional() }), req.query))));
   app.post('/v1/bike-models', async (req, reply) => { reply.code(201); return intake.createBikeModel(parse(intake.bikeModelInput, req.body), actor(req)); });
   /** Bikes from a pack: JSON, or CSV sheets. dryRun (default) reports without writing. See docs/ADDING_BIKES.md. */
   app.post('/v1/bike-models/import', async (req) => bikeImport.importBikes(db, parse(bikeImport.importInput, req.body), actor(req)));
@@ -126,11 +140,14 @@ export const registerRoutes = async (app: FastifyInstance) => {
     reply.header('content-type', `${TEMPLATES[name]}; charset=utf-8`).header('content-disposition', `attachment; filename="${name}"`);
     return readTemplate(name);
   });
-  app.get('/v1/bike-models/:id', async (req) => intake.getBikeModel(db, parse(idParam, req.params).id));
+  app.get('/v1/bike-models/:id', async (req) => {
+    const { id } = parse(idParam, req.params);
+    return { ...(await intake.getBikeModel(db, id)), value: (await prices.bikeValues(db, 'bike', [id])).get(id) ?? null };
+  });
   /** "What in stock fits my <retail bike> as a replacement <slot>?" */
   app.get('/v1/bike-models/:id/fits', async (req) => {
     const loaded = await builds.loadBikeModel(db, parse(idParam, req.params).id);
-    return builds.findCandidates(db, loaded, parse(builds.candidateQuery, req.query), await builds.allocatedItemIds(db));
+    return priced(await builds.findCandidates(db, loaded, parse(builds.candidateQuery, req.query), await builds.allocatedItemIds(db)));
   });
   app.post('/v1/bike-models/:id/builds', async (req, reply) => {
     const body = parse(z.object({ name: z.string().optional() }), req.body ?? {});
@@ -145,7 +162,10 @@ export const registerRoutes = async (app: FastifyInstance) => {
   app.post('/v1/donor-bikes/:id/strip', async (req, reply) => { reply.code(201); return intake.stripDonor(parse(idParam, req.params).id, parse(intake.stripInput, req.body), actor(req)); });
 
   // ─────────── inventory ───────────
-  app.get('/v1/inventory', async (req) => inv.listItems(db, parse(page.extend({ status: z.string().optional(), partType: z.string().optional(), donorBikeId: z.string().uuid().optional(), catalogPartId: z.string().uuid().optional(), search: z.string().optional() }), req.query)));
+  app.get('/v1/inventory', async (req) => {
+    const r = await inv.listItems(db, parse(page.extend({ status: z.string().optional(), partType: z.string().optional(), donorBikeId: z.string().uuid().optional(), catalogPartId: z.string().uuid().optional(), search: z.string().optional() }), req.query));
+    return { ...r, items: await prices.withEstimates(db, r.items, (i: any) => i.catalogPart?.id) };
+  });
   app.post('/v1/inventory', async (req, reply) => {
     const body = parse(inv.itemInput, req.body);
     reply.code(201);
@@ -226,11 +246,14 @@ export const registerRoutes = async (app: FastifyInstance) => {
   app.post('/v1/categorizations/:id/reject', async (req) => cat.rejectRun(db, parse(idParam, req.params).id, actor(req), parse(z.object({ reason: z.string().optional() }), req.body ?? {}).reason));
 
   // ─────────── builds (frankenstein + retail) ───────────
-  app.get('/v1/builds', async () =>
+  app.get('/v1/builds', async () => prices.withValues(db, 'build',
     (await db.query(`select b.*, m.brand as model_brand, m.model as model_name, (select count(*)::int from build_slots s where s.build_id = b.id) as slot_count
-                     from builds b left join bike_models m on m.id = b.bike_model_id order by b.created_at desc`)).rows);
+                     from builds b left join bike_models m on m.id = b.bike_model_id order by b.created_at desc`)).rows));
   app.post('/v1/builds', async (req, reply) => { reply.code(201); return builds.createBuild(db, parse(z.object({ name: z.string().min(1), notes: z.string().nullish() }), req.body), actor(req)); });
-  app.get('/v1/builds/:id', async (req) => builds.buildReport(db, parse(idParam, req.params).id));
+  app.get('/v1/builds/:id', async (req) => {
+    const { id } = parse(idParam, req.params);
+    return { ...(await builds.buildReport(db, id)), value: (await prices.bikeValues(db, 'build', [id])).get(id) ?? null };
+  });
   app.put('/v1/builds/:id/slots/:slot', async (req) => {
     const p = parse(z.object({ id: z.string().uuid(), slot: z.string() }), req.params);
     return builds.setSlot(p.id, p.slot, parse(z.object({ inventoryItemId: z.string().uuid().optional(), catalogPartId: z.string().uuid().optional() }), req.body), actor(req));
@@ -244,6 +267,6 @@ export const registerRoutes = async (app: FastifyInstance) => {
   app.get('/v1/builds/:id/candidates', async (req) => {
     const { id } = parse(idParam, req.params);
     const loaded = await builds.loadBuild(db, id);
-    return builds.findCandidates(db, loaded, parse(builds.candidateQuery, req.query), await builds.allocatedItemIds(db, id));
+    return priced(await builds.findCandidates(db, loaded, parse(builds.candidateQuery, req.query), await builds.allocatedItemIds(db, id)));
   });
 };

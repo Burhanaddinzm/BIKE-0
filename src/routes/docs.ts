@@ -48,6 +48,9 @@ const DOCS: Record<string, Doc> = {
   'GET /v1/graph/export': { tags: ['graph'], summary: 'Nodes/edges JSON for Cytoscape / Gephi', query: z.object({ compat: z.boolean().optional() }) },
   'POST /v1/graph/rebuild': { tags: ['graph'], summary: 'Rebuild all compatibility edges' },
 
+  'GET /v1/catalog-parts/:id/price': { tags: ['prices'], summary: 'Estimated market price (average of current online shop offers, new) with the offers behind it, or why there is none' },
+  'POST /v1/catalog-parts/:id/price/refresh': { tags: ['prices'], summary: 'Check the price now. Uses one search from the monthly allowance; within an hour of the last check the stored result is returned' },
+  'GET /v1/prices/status': { tags: ['prices'], summary: 'Is price estimation on, how many parts are priced, searches used this month, last error' },
   'GET /v1/bike-models': { tags: ['bikes'], summary: 'Retail bikes and donor archetypes', query: z.object({ search: z.string().optional(), kind: z.enum(['retail', 'archetype']).optional() }) },
   'POST /v1/bike-models': { tags: ['bikes'], summary: 'Create a bike model from catalog parts', body: bikeModelInput },
   'POST /v1/bike-models/import': {
