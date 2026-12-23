@@ -41,6 +41,11 @@ Everywhere in the app, compatibility is one of four verdicts. They are the core 
 
 You'll also see **Verified** and **Needs review** on catalog parts. Only verified data can back a sale.
 
+### Estimated prices
+
+`≈ $21 est.` is an average of online shop prices for a new part, not a price to rely on. It is off until the server has a
+search key; see [Price estimates](../README.md#price-estimates).
+
 ### Simple or Expert
 
 The **Detail** switch at the bottom of the sidebar changes how much you see, never what the answer is.

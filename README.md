@@ -189,6 +189,25 @@ Cheapest and safest evidence first. Most listings never need a model, and when o
 
 Generic/definitional parts are seeded as verified. **Branded and bike-specific values were entered from general knowledge and are `needs_review`.** That includes derailleur capacities, frame/fork geometry and A2C, chainlines, caliper rotor-thickness ranges, BBS02 specs and the Nexus hub's spacing. Verify them against manufacturer sheets before relying on the no-return promise.
 
+## Price estimates
+
+Every part can show an **estimated price**: the average of what online shops ask for it right now, new. Builds and bike models add those up into an **estimated value**. Estimates are a guide. They are always marked `≈ … est.`, they never change your own prices or a marketplace listing, and no verdict reads them.
+
+They are off until you add a key for a shopping search service. In `.env`:
+
+```
+PRICE_PROVIDER=serpapi      # or serper
+PRICE_API_KEY=your-key
+```
+
+Restart, and the server starts filling in prices by itself. **Settings → Price estimates** shows progress, searches used and the last error.
+
+* **How the average is made** (`src/pricing/`): one search per part. Only new offers in the shop's currency whose title is that part count; pads, spares, bundles, other part numbers and used offers are left out. Each shop counts once, prices under half or over double the median are dropped, and fewer than three shops means no estimate. The part page lists the shops used.
+* **Parts without a part number** (a 27.2mm seatpost, a 38-622 tyre) are averaged from similar ones and marked *Rough guess*. Archetype frames and forks are never looked up, and most branded frames won't have an estimate because shops rarely sell them alone. A build names whatever is missing from its total.
+* **Freshness:** parts in stock or in a build are re-checked every 7 days, everything else every 30. Older prices are marked out of date. The seed catalog needs about 220 searches for one full pass, so the default limit of 250 a month covers it roughly once; 10% is kept back for **Check price now**. For weekly prices on a lot of stock, use a bigger plan and raise `PRICE_MONTHLY_SEARCHES`.
+* **Currency:** offers are searched in the market of `DEFAULT_CURRENCY` (or `PRICE_COUNTRY`) and never converted. Part names are matched in English, so parts without a part number do best in English-speaking markets.
+* **Why not eBay or Allegro directly?** eBay's API licence does not allow using its listings to model prices, and Allegro opens its offer search only to verified apps. Both services above read Google Shopping results; check that their terms suit your use.
+
 ## 8. API (v1)
 
 **Workshop UI:** `/app/` (see above). **Interactive docs:** open `http://localhost:3000/docs` (Swagger UI, "Try it out" enabled). The OpenAPI JSON is at `/docs/json`; import it into Postman/Insomnia or generate a typed client for the e-commerce app. Request schemas are generated from the same Zod schemas the handlers validate with, so they can't drift, and a test fails if a route is added without docs. `GET /` returns a JSON index, or redirects browsers to `/docs`.
@@ -200,6 +219,7 @@ Generic/definitional parts are seeded as verified. **Branded and bike-specific v
 | `GET/POST /v1/catalog-parts`, `GET/PATCH /:id`, `POST /:id/verify`, `GET /:id/neighbours` | Catalog + graph neighbours |
 | `GET /v1/graph/interfaces[/:port/:value]`, `GET /v1/graph/export?compat=true`, `POST /v1/graph/rebuild` | Graph |
 | `GET/POST /v1/bike-models`, `GET /:id`, `GET /:id/fits?slot=`, `POST /:id/builds` | Retail bikes and archetypes |
+| `GET /v1/catalog-parts/:id/price`, `POST /:id/price/refresh`, `GET /v1/prices/status` | Estimated price with the shops behind it, check it now, and how the monthly searches are doing |
 | `POST /v1/bike-models/import`, `GET /v1/bike-models/import/templates/:name` | Check (dry run) or import bikes from a JSON pack or CSV sheets |
 | `GET/POST /v1/donor-bikes`, `GET /:id`, `POST /:id/strip` | Intake |
 | `GET/POST /v1/inventory`, `GET/PATCH /:id`, `POST /:id/{categorize,link,measurements,transition}`, `GET /:id/{sellability,compatible-bikes}` | Stock lifecycle |
