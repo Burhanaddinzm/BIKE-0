@@ -7,7 +7,15 @@ pg.types.setTypeParser(1700, (v) => Number(v));
 export type Db = pg.Pool | pg.PoolClient;
 
 let pool: pg.Pool | null = null;
-export const getPool = (url = config.databaseUrl) => (pool ??= new pg.Pool({ connectionString: url, max: 10 }));
+export const getPool = (url = config.databaseUrl) => {
+  if (!pool) {
+    pool = new pg.Pool({ connectionString: url, max: 10 });
+    // Postgres restarting drops idle connections. Without a listener Node treats that as fatal and the API exits;
+    // the pool simply opens new connections for the next query.
+    pool.on('error', (e) => console.error(`[bike0] lost an idle database connection: ${e.message}`));
+  }
+  return pool;
+};
 export const closePool = async () => {
   await pool?.end();
   pool = null;
@@ -15,16 +23,18 @@ export const closePool = async () => {
 
 export const tx = async <T>(fn: (c: pg.PoolClient) => Promise<T>, p: pg.Pool = getPool()): Promise<T> => {
   const c = await p.connect();
+  let broken: Error | undefined;
   try {
     await c.query('begin');
     const r = await fn(c);
     await c.query('commit');
     return r;
   } catch (e) {
-    await c.query('rollback');
+    // If even the rollback fails the connection is unusable: drop it, and still report the first error.
+    await c.query('rollback').catch((r: Error) => { broken = r; });
     throw e;
   } finally {
-    c.release();
+    c.release(broken);
   }
 };
 

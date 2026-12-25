@@ -217,7 +217,7 @@ const queue = async (db: Db) => {
 
 const FATAL_PAUSE_MS = 6 * 3_600_000;
 /** One background round. Stops at the first failure; a refused key or used-up plan is retried after six hours. */
-export const refreshDue = async (batch = BATCH): Promise<number> => {
+export const refreshDue = async (batch = BATCH, stopped = () => false): Promise<number> => {
   if (!getProvider().provider || (lastError?.fatal && Date.now() - Date.parse(lastError.at) < FATAL_PAUSE_MS)) return 0;
   const pool = getPool();
   const lock = await pool.connect();
@@ -227,7 +227,7 @@ export const refreshDue = async (batch = BATCH): Promise<number> => {
     if (!locked) return 0;
     const limit = Math.floor(config.pricing.monthlySearches * (1 - RESERVE));
     for (const wanted of (await queue(pool)).due.slice(0, batch)) {
-      if (!(await fetchPrice(pool, wanted, limit))) break;
+      if (stopped() || !(await fetchPrice(pool, wanted, limit))) break;
       done += wanted.length;
     }
     return done;
@@ -249,15 +249,23 @@ export const priceStatus = async (db: Db) => {
   };
 };
 
+/** How long a shutdown waits for a search that is already under way. Docker kills the container after ten seconds. */
+const STOP_WAIT_MS = 5_000;
+
 /** Keeps estimates fresh while the server runs. Returns a stop function. */
 export const startPriceRefresh = (log: { info: (o: unknown, m: string) => void; warn: (o: unknown, m: string) => void }) => {
-  if (!getProvider().provider) return () => {};
-  const round = () => refreshDue()
+  if (!getProvider().provider) return async () => {};
+  let stopped = false;
+  const round = () => refreshDue(BATCH, () => stopped)
     .then((n) => { if (n) log.info({ parts: n }, 'Price estimates refreshed'); })
-    .catch((e) => log.warn({ err: (e as Error).message }, 'Price refresh failed'));
+    .catch((e) => { if (!stopped) log.warn({ err: (e as Error).message }, 'Price refresh failed'); });
   let running: Promise<void> | null = null;
   const tick = () => { running ??= round().finally(() => { running = null; }); };
   const first = setTimeout(tick, 5_000);
   const timer = setInterval(tick, Math.max(1, config.pricing.pollMinutes) * 60_000);
-  return async () => { clearTimeout(first); clearInterval(timer); await running; };
+  return async () => {
+    stopped = true;
+    clearTimeout(first); clearInterval(timer);
+    if (running) await Promise.race([running, new Promise((r) => setTimeout(r, STOP_WAIT_MS))]);
+  };
 };

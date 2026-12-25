@@ -15,7 +15,8 @@ case "${SEED_ON_START:-if-empty}" in
 esac
 
 if [ "${DEMO_DATA:-false}" = "true" ]; then
-  $TSX src/seed/demo.ts --if-empty
+  # The shop works without demo data, so a problem here must not keep the API from starting.
+  $TSX src/seed/demo.ts --if-empty || echo "[bike0] demo data was not loaded completely (reason above); starting anyway"
 fi
 
 echo "[bike0] starting API on port ${PORT:-3000}"
