@@ -207,8 +207,12 @@ describe('frankenstein builds & retail fit', () => {
     const build = (await call('POST', '/v1/builds', { name: 'Frankenstein #1' })).body;
     expect((await call('PUT', `/v1/builds/${build.id}/slots/frame`, { catalogPartId: frame.id })).status).toBe(200);
 
+    // Nobody has verified the frame's seat tube yet, so a verified post in it is a fit but not a guarantee.
+    const c0 = (await call('GET', `/v1/builds/${build.id}/candidates?slot=seatpost`)).body.candidates[0];
+    expect(c0).toMatchObject({ verdict: 'compatible', guaranteedFit: false });
+    await call('POST', `/v1/catalog-parts/${frame.id}/verify`, {});
     const c = (await call('GET', `/v1/builds/${build.id}/candidates?slot=seatpost`)).body;
-    expect(c.candidates[0].guaranteedFit).toBe(true);
+    expect(c.candidates[0]).toMatchObject({ guaranteedFit: true });
     expect(c.candidates[0].item.effectiveSpecs.diameterMm).toBe(30.9);
     expect(c.candidates.map((x: any) => x.item.id)).toContain(listed309);
     const shimmed = c.candidates.find((x: any) => x.item.effectiveSpecs.diameterMm === 27.2);

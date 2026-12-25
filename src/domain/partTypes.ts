@@ -98,6 +98,7 @@ export const SPEC_SCHEMAS = {
     rearSuspension: z.enum(['none', 'full']).optional(),
     rearShock: z.object({ eyeToEyeMm: mm, strokeMm: mm, mount: strIn(S.SHOCK_MOUNT), hardware: z.string().optional() }).strict().optional(),
   }).strict().superRefine((f, ctx) => {
+    if (f.bbShell && f.motorMount && f.motorMount !== 'none' && f.motorMount !== 'BB_SHELL_KIT') ctx.addIssue({ code: 'custom', path: ['bbShell'], message: `A frame made for a motor (motorMount: ${f.motorMount}) has no bottom bracket shell` });
     if (f.rearSuspension === 'none' && f.rearShock) ctx.addIssue({ code: 'custom', path: ['rearShock'], message: 'A hardtail/rigid frame (rearSuspension: none) cannot have a rear shock mount' });
   }),
 
@@ -259,7 +260,10 @@ export const SPEC_SCHEMAS = {
     fluid: z.enum(['mineral', 'dot']).optional(),
     hydraulicSystem: z.string().min(1).optional(),
     rotorThicknessMm: z.object({ min: z.number().min(1).max(3), max: z.number().min(1).max(3) }).strict().optional(), // disc: rotor thickness the caliper accepts
-  }).strict(),
+  }).strict().superRefine((b, ctx) => {
+    const is = ({ disc_hydraulic: 'hydraulic', disc_mechanical: 'mechanical' } as Record<string, string>)[b.brakeType ?? ''];
+    if (is && b.brakeActuation && b.brakeActuation !== is) ctx.addIssue({ code: 'custom', path: ['brakeActuation'], message: `A ${b.brakeType} brake is ${is}` });
+  }),
 
   rotor: z.object({
     diameterMm: numIn(S.ROTOR_MM, 'diameterMm').optional(),
@@ -316,6 +320,12 @@ export const SLOTS = [
 ] as const;
 export type Slot = (typeof SLOTS)[number];
 export const isSlot = (s: string): s is Slot => (SLOTS as readonly string[]).includes(s);
+
+/** Slots and part types the way a mechanic says them: wheel_front → "front wheel", tire → "tyre". */
+export const plainName = (id: string) => {
+  const side = id.match(/^(.+)_(front|rear)$/);
+  return (side ? `${side[2]} ${side[1]}` : id).replace(/_/g, ' ').replace(/\btire\b/, 'tyre').replace(/\bebike\b/, 'e-bike');
+};
 
 export type Specs = Record<string, any>;
 

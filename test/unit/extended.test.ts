@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { checkBuild, checkPair, derivedChainline, evaluateCandidate, requiredSlots, type Assignments, type BuildPart } from '../../src/domain/engine.js';
+import { checkBuild, checkPair, connectionResult, derivedChainline, evaluateCandidate, requiredSlots, type Assignments, type BuildPart } from '../../src/domain/engine.js';
 import { missingFields, validateSpecs, type PartType, type Specs } from '../../src/domain/partTypes.js';
-import { DEFAULT_TIRE_RIM_TABLE, setTireRimTable } from '../../src/domain/rules.js';
+import { CONNECTIONS, DEFAULT_TIRE_RIM_TABLE, setTireRimTable } from '../../src/domain/rules.js';
 import { parseListing } from '../../src/ai/ruleParser.js';
 import { fitChecks } from '../../src/services/fit.js';
 
@@ -50,10 +50,13 @@ describe('single-speed / fixed / IGH / coaster', () => {
   });
   it('IGH shifter must match the hub; derailleur shifter cannot drive a hub', () => {
     const hub = { hubGearing: 'internal', ighActuation: 'SHIMANO_NEXUS_8', internalGears: 8 };
-    expect(v('wheel_rear', hub, 'shifter_rear', { actuation: 'SHIMANO_NEXUS_8', speeds: 8 })).toEqual(['compatible']);
-    expect(v('wheel_rear', hub, 'shifter_rear', { actuation: 'SHIMANO_NEXUS_3', speeds: 3 })).toEqual(['incompatible']);
-    expect(v('wheel_rear', hub, 'shifter_rear', { actuation: 'SHIMANO_LEGACY', speeds: 8 })).toEqual(['incompatible']);
-    expect(v('wheel_rear', { hubGearing: 'derailleur' }, 'shifter_rear', { actuation: 'SHIMANO_NEXUS_3', speeds: 3 })).toEqual(['incompatible']);
+    const shifter = (o: Specs) => ({ actuation: 'SHIMANO_NEXUS_8', speeds: 8, indexing: 'indexed', ...o });
+    expect(v('wheel_rear', hub, 'shifter_rear', shifter({}))).toEqual(['compatible']);
+    expect(v('wheel_rear', hub, 'shifter_rear', shifter({ actuation: 'SHIMANO_NEXUS_3', speeds: 3 }))).toEqual(['incompatible']);
+    expect(v('wheel_rear', hub, 'shifter_rear', shifter({ actuation: 'SHIMANO_LEGACY' }))).toEqual(['incompatible']);
+    expect(v('wheel_rear', hub, 'shifter_rear', shifter({ indexing: undefined }))).toEqual(['unknown']); // a friction shifter would not do
+    expect(v('wheel_rear', hub, 'shifter_rear', shifter({ speeds: undefined }))).toEqual(['unknown']);
+    expect(v('wheel_rear', { hubGearing: 'derailleur' }, 'shifter_rear', shifter({ actuation: 'SHIMANO_NEXUS_3', speeds: 3 }))).toEqual(['incompatible']);
   });
   it('never a derailleur on fixed; vertical dropouts need a tensioner (fixed: impossible)', () => {
     expect(v('wheel_rear', { hubGearing: 'fixed' }, 'rear_derailleur', {})).toEqual(['incompatible']);
@@ -186,10 +189,11 @@ describe('cross-compatibility tables', () => {
 describe('frame geometry', () => {
   const frame = { geometry: { designForkA2CMm: 440, maxForkTravelMm: 100 } };
   it('A2C and travel', () => {
-    expect(v('frame', frame, 'fork', { axleToCrownMm: 445, travelMm: 80 })).toEqual(['compatible']);
-    expect(v('frame', frame, 'fork', { axleToCrownMm: 455, travelMm: 100 })).toEqual(['conditional']);
-    expect(v('frame', frame, 'fork', { axleToCrownMm: 395, travelMm: 0 })).toEqual(['incompatible']); // rigid fork in a suspension frame: −45mm
-    expect(v('frame', frame, 'fork', { axleToCrownMm: 450, travelMm: 120 })).toEqual(['incompatible']);
+    const geometry = (fork: Specs) => connectionResult(CONNECTIONS.find((c) => c.id === 'frame-fork')!, frame, fork).verdict;
+    expect(geometry({ axleToCrownMm: 445, travelMm: 80 })).toBe('compatible');
+    expect(geometry({ axleToCrownMm: 455, travelMm: 100 })).toBe('conditional');
+    expect(geometry({ axleToCrownMm: 395, travelMm: 0 })).toBe('incompatible'); // rigid fork in a suspension frame: −45mm
+    expect(geometry({ axleToCrownMm: 450, travelMm: 120 })).toBe('incompatible');
     expect(missingFields('frame', {})).toContain('geometry.designForkA2CMm');
   });
   it('rider fit: standover and seatpost reach', () => {
@@ -201,16 +205,50 @@ describe('frame geometry', () => {
   });
 });
 
+describe('found by fuzzing with parts the seed catalog does not have', () => {
+  it('a 10T cog needs a derailleur known to reach it; every derailleur reaches 11T', () => {
+    const cassette = (minCog?: number) => ({ speeds: 12, maxCog: 51, ...(minCog ? { minCog } : {}) });
+    const rd = (minCog?: number) => ({ speeds: [12], maxCog: 51, ...(minCog ? { minCog } : {}) });
+    expect(v('cassette', cassette(10), 'rear_derailleur', rd(10))).toEqual(['compatible']);
+    expect(v('cassette', cassette(10), 'rear_derailleur', rd(11))).toEqual(['incompatible']);
+    expect(v('cassette', cassette(10), 'rear_derailleur', rd())).toEqual(['unknown']);
+    expect(v('cassette', cassette(11), 'rear_derailleur', rd())).toEqual(['compatible']);
+    expect(v('cassette', cassette(), 'rear_derailleur', rd(11))).toEqual(['unknown']);
+  });
+  it('motor and battery state their currents, unless one maker matched them', () => {
+    const du = (o: Specs) => ({ system: 'BAFANG', voltage: 48, controllerMaxA: 25, ...o }), bat = (o: Specs) => ({ system: 'BAFANG', voltage: 48, maxDischargeA: 30, ...o });
+    expect(v('drive_unit', du({}), 'battery', bat({}))).toEqual(['compatible']);
+    expect(v('drive_unit', du({}), 'battery', bat({ maxDischargeA: 20 }))).toEqual(['incompatible']);
+    expect(v('drive_unit', du({}), 'battery', bat({ maxDischargeA: undefined }))).toEqual(['unknown']);
+    const bosch = { system: 'BOSCH_SMART', voltage: 36, controllerMaxA: undefined, maxDischargeA: undefined };
+    expect(v('drive_unit', du(bosch), 'battery', bat(bosch))).toEqual(['compatible']);
+  });
+  it('a front hub motor in a fork nobody described is not a matter of torque arms', () => {
+    const fork = (suspension?: string) => ({ axle: { kind: 'open', olnMm: 100 }, wheelBsds: [622], brakeMounts: [{ type: 'CANTI_POSTS' }], ...(suspension ? { suspension } : {}) });
+    const wheel = { position: 'front', bsd: 622, axle: { kind: 'open', olnMm: 100 }, brakeSurface: 'rim', hubMotor: { system: 'GENERIC', voltage: 36 } };
+    const motor = (s?: string) => connectionResult(CONNECTIONS.find((c) => c.id === 'fork-wheel_front')!, fork(s), wheel).verdict;
+    expect([motor('rigid'), motor('coil'), motor()]).toEqual(['conditional', 'incompatible', 'unknown']);
+  });
+  it('contradictory specs are refused at the door', () => {
+    expect(validateSpecs('frame', { motorMount: 'BOSCH_GEN4', bbShell: { family: 'BSA', widthMm: 73 } }).ok).toBe(false);
+    expect(validateSpecs('frame', { motorMount: 'BB_SHELL_KIT', bbShell: { family: 'BSA', widthMm: 73 } }).ok).toBe(true);
+    expect(validateSpecs('brake', { brakeType: 'disc_hydraulic', brakeActuation: 'mechanical' }).ok).toBe(false);
+    expect(validateSpecs('brake', { brakeType: 'v_brake', brakeActuation: 'hydraulic' }).ok).toBe(true); // Magura HS
+  });
+});
+
 describe('tyre/rim table & hookless', () => {
   afterEach(() => setTireRimTable(DEFAULT_TIRE_RIM_TABLE));
   it('ISO point: 29mm on 25mm inner is permitted; table is replaceable', () => {
-    expect(v('wheel_rear', { bsd: 622, rimInnerWidthMm: 25 }, 'tire_rear', { bsd: 622, widthMm: 29 })).toEqual(['compatible']);
+    expect(v('wheel_rear', { bsd: 622, rimInnerWidthMm: 25, rimType: 'hooked' }, 'tire_rear', { bsd: 622, widthMm: 29 })).toEqual(['compatible']);
     setTireRimTable([[10, 30, 40], [40, 30, 40]]);
-    expect(v('wheel_rear', { bsd: 622, rimInnerWidthMm: 25 }, 'tire_rear', { bsd: 622, widthMm: 29 })).toEqual(['conditional']);
+    expect(v('wheel_rear', { bsd: 622, rimInnerWidthMm: 25, rimType: 'hooked' }, 'tire_rear', { bsd: 622, widthMm: 29 })).toEqual(['conditional']);
   });
   it('hookless needs tubeless-ready tyres', () => {
     expect(v('wheel_rear', { bsd: 622, rimInnerWidthMm: 25, rimType: 'hookless' }, 'tire_rear', { bsd: 622, widthMm: 40, tubeless: false })).toEqual(['incompatible']);
     expect(v('wheel_rear', { bsd: 622, rimInnerWidthMm: 25, rimType: 'hookless' }, 'tire_rear', { bsd: 622, widthMm: 40, tubeless: true, hooklessApproved: true })).toEqual(['compatible']);
+    expect(v('wheel_rear', { bsd: 622, rimInnerWidthMm: 25, rimType: 'hookless' }, 'tire_rear', { bsd: 622, widthMm: 40, tubeless: true })).toEqual(['unknown']); // approved or not?
+    expect(v('wheel_rear', { bsd: 622, rimInnerWidthMm: 25 }, 'tire_rear', { bsd: 622, widthMm: 40, tubeless: false })).toEqual(['unknown']); // hooked or not?
   });
 });
 

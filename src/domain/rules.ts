@@ -27,7 +27,7 @@ const need = (code: string, pairs: [Specs, string, string][]): Finding | null =>
 };
 
 const eq = (x: number, y: number) => Math.abs(x - y) < 0.05;
-const hasMotorMount = (frame: Specs) => !!frame.motorMount && frame.motorMount !== 'none' && frame.motorMount !== 'BB_SHELL_KIT';
+export const hasMotorMount = (frame: Specs) => !!frame.motorMount && frame.motorMount !== 'none' && frame.motorMount !== 'BB_SHELL_KIT';
 
 // ───────────────────────────── cross-compatibility tables ─────────────────────────────
 /**
@@ -42,11 +42,11 @@ export const FD_CROSS: Record<string, { verdict: 'conditional' | 'incompatible';
   'SRAM_MTB>SHIMANO_MTB_LEGACY': { verdict: 'conditional', note: 'SRAM MTB front shifters generally index Shimano MTB front derailleurs; trim may be limited' },
   'SHIMANO_MTB_LEGACY>SHIMANO_MTB_10': { verdict: 'conditional', note: 'Mixed Shimano MTB front generations usually shift; trim/indexing may be imperfect' },
   'SHIMANO_MTB_10>SHIMANO_MTB_LEGACY': { verdict: 'conditional', note: 'Mixed Shimano MTB front generations usually shift; trim/indexing may be imperfect' },
-  'SRAM_ROAD>SHIMANO_ROAD_LEGACY': { verdict: 'conditional', note: 'SRAM road front shifters usually work with pre-4700 Shimano road FDs' },
-  'SHIMANO_ROAD_LEGACY>SRAM_ROAD': { verdict: 'conditional', note: 'Pre-4700 Shimano road front shifters usually work with SRAM road FDs' },
-  'CAMPAGNOLO>SHIMANO_ROAD_LEGACY': { verdict: 'conditional', note: 'Campagnolo Ergo front shifting generally moves Shimano road FDs; fine-tune trim' },
-  'SHIMANO_ROAD_LEGACY>SHIMANO_ROAD_11': { verdict: 'incompatible', note: '11-speed road FDs (R7000/R8000/4700 era) need the matching 11s-era shifter pull' },
-  'SHIMANO_ROAD_11>SHIMANO_ROAD_LEGACY': { verdict: 'incompatible', note: '11s-era road shifters over-shift pre-4700 FDs' },
+  'SRAM_ROAD>SHIMANO_ROAD_LEGACY': { verdict: 'conditional', note: 'SRAM road front shifters usually work with pre-4700 Shimano road front derailleurs' },
+  'SHIMANO_ROAD_LEGACY>SRAM_ROAD': { verdict: 'conditional', note: 'Pre-4700 Shimano road front shifters usually work with SRAM road front derailleurs' },
+  'CAMPAGNOLO>SHIMANO_ROAD_LEGACY': { verdict: 'conditional', note: 'Campagnolo Ergo front shifting generally moves Shimano road front derailleurs; fine-tune trim' },
+  'SHIMANO_ROAD_LEGACY>SHIMANO_ROAD_11': { verdict: 'incompatible', note: '11-speed road front derailleurs (R7000/R8000/4700 era) need the matching 11s-era shifter pull' },
+  'SHIMANO_ROAD_11>SHIMANO_ROAD_LEGACY': { verdict: 'incompatible', note: '11s-era road shifters over-shift pre-4700 front derailleurs' },
 };
 
 // ───────────────────────────── frame / fork core ─────────────────────────────
@@ -65,35 +65,37 @@ const frameShock: RuleFn = (frame, shock) => {
   if (!eq(f.eyeToEyeMm, shock.eyeToEyeMm)) out.push(bad('SHOCK_LENGTH', `Frame needs ${f.eyeToEyeMm}mm eye-to-eye, shock is ${shock.eyeToEyeMm}mm`));
   if (shock.strokeMm > f.strokeMm) out.push(bad('SHOCK_STROKE', `Stroke ${shock.strokeMm}mm exceeds frame max ${f.strokeMm}mm, tyre or linkage contact`));
   else if (shock.strokeMm < f.strokeMm) out.push(cond('SHOCK_STROKE', `Stroke ${shock.strokeMm}mm vs frame ${f.strokeMm}mm, less rear travel`, ['customer acceptance of reduced travel']));
-  if (f.hardware && shock.hardware && f.hardware !== shock.hardware) out.push(cond('SHOCK_HARDWARE', `Frame hardware ${f.hardware}, shock ${shock.hardware}`, [`mounting hardware kit ${f.hardware}`]));
+  if (!f.hardware || f.hardware !== shock.hardware) out.push(cond('SHOCK_HARDWARE', `Mounting hardware: frame takes ${f.hardware ?? 'an unknown size'}, shock comes with ${shock.hardware ?? 'an unknown size'}`, [`mounting hardware kit ${f.hardware ?? '(measure bushing width and bolt on the frame)'}`]));
   return out.length ? out : [ok('SHOCK', `${shock.eyeToEyeMm}x${shock.strokeMm} ${shock.mount}`)];
 };
 
 const frameBottomBracket: RuleFn = (frame, bb) => {
-  if (hasMotorMount(frame)) return [bad('BB_SHELL', `Frame has a ${frame.motorMount} motor mount, not a BB shell`)];
+  if (hasMotorMount(frame)) return [bad('BB_SHELL', `Frame has a ${frame.motorMount} motor mount, not a bottom bracket shell`)];
   const n = need('BB_SHELL', [[frame, 'bbShell.family', 'frame'], [frame, 'bbShell.widthMm', 'frame'], [bb, 'shellFamily', 'bb'], [bb, 'shellWidthsMm', 'bb']]);
   if (n) return [n];
   if (frame.bbShell.family !== bb.shellFamily) return [bad('BB_SHELL', `Frame shell is ${frame.bbShell.family}, bottom bracket is ${bb.shellFamily}`)];
-  if (!bb.shellWidthsMm.some((w: number) => eq(w, frame.bbShell.widthMm))) return [bad('BB_SHELL', `BB fits ${bb.shellWidthsMm.join('/')}mm shells, frame is ${frame.bbShell.widthMm}mm`)];
+  if (!bb.shellWidthsMm.some((w: number) => eq(w, frame.bbShell.widthMm))) return [bad('BB_SHELL', `Bottom bracket fits ${bb.shellWidthsMm.join('/')}mm shells, frame is ${frame.bbShell.widthMm}mm`)];
   return [ok('BB_SHELL', `${frame.bbShell.family} ${frame.bbShell.widthMm}mm`)];
 };
 
 const bottomBracketCrank: RuleFn = (bb, crank) => {
   const n = need('CRANK_INTERFACE', [[bb, 'crankInterface', 'bb'], [crank, 'spindleInterface', 'crank']]);
   if (n) return [n];
-  if (bb.crankInterface !== crank.spindleInterface) return [bad('CRANK_INTERFACE', `BB is ${bb.crankInterface}, crank is ${crank.spindleInterface}`)];
+  if (bb.crankInterface !== crank.spindleInterface) return [bad('CRANK_INTERFACE', `Bottom bracket is for ${bb.crankInterface}, crank is ${crank.spindleInterface}`)];
   if (SPINDLE_ON_BB.has(bb.crankInterface)) {
     if (bb.spindleLengthMm == null) return [unknown('SPINDLE_LENGTH', 'Missing data: bb.spindleLengthMm')];
     const rec: number[] | undefined = crank.recommendedSpindleLengthsMm;
     if (!rec?.length) return [cond('SPINDLE_LENGTH', 'Interface matches; crank has no recommended spindle length — chainline must be checked', ['chainline check by mechanic'])];
-    if (!rec.some((l) => eq(l, bb.spindleLengthMm))) return [cond('SPINDLE_LENGTH', `Spindle ${bb.spindleLengthMm}mm, crank recommends ${rec.join('/')}mm — chainline will be off`, [`BB spindle ${rec.join(' or ')}mm`])];
+    if (!rec.some((l) => eq(l, bb.spindleLengthMm))) return [cond('SPINDLE_LENGTH', `Spindle ${bb.spindleLengthMm}mm, crank recommends ${rec.join('/')}mm — chainline will be off`, [`bottom bracket with a ${rec.join(' or ')}mm spindle`])];
   }
   return [ok('CRANK_INTERFACE', bb.crankInterface)];
 };
 
 const frameCrank: RuleFn = (frame, crank) => {
   const out: Finding[] = [];
-  if (frame.maxChainringTeeth != null && crank.chainrings?.length) {
+  // Few makers publish the biggest ring a frame clears. When this one does, the crank has to say what it has.
+  if (frame.maxChainringTeeth != null && !crank.chainrings?.length) out.push(unknown('RING_CLEARANCE', 'Missing data: crank.chainrings'));
+  else if (frame.maxChainringTeeth != null) {
     const big = Math.max(...crank.chainrings);
     out.push(big <= frame.maxChainringTeeth ? ok('RING_CLEARANCE', `${big}T ≤ frame max ${frame.maxChainringTeeth}T`) : bad('RING_CLEARANCE', `${big}T chainring hits the chainstay (frame max ${frame.maxChainringTeeth}T)`));
   }
@@ -106,12 +108,23 @@ const frameCrank: RuleFn = (frame, crank) => {
   return [...out, ok('CRANK_SHELL_WIDTH', `Spindle length suits ${frame.bbShell.widthMm}mm shell`)];
 };
 
+/**
+ * The thickest steerer each head-tube bore takes: [steerer at the top, crown race seat at the bottom], in mm.
+ * A 44 or 49mm bore also holds an external lower cup with a bigger bearing, which is how tapered forks go into them.
+ */
+const BORE_LIMIT: Record<string, [upper: number, lower: number]> = {
+  EC30: [25.4, 27], EC30_ISO: [25.4, 27], EC34: [28.6, 30], IS41: [28.6, 30], IS42: [28.6, 30], IS47: [31.8, 33],
+  ZS44: [28.6, 30], EC44: [28.6, 39.8], ZS49: [38.1, 33], EC49: [38.1, 39.8], ZS55: [38.1, 39.8], ZS56: [38.1, 39.8], IS52: [38.1, 39.8],
+};
+const EXTERNAL_CUP: Record<string, string> = { ZS44: 'EC44', ZS49: 'EC49' };
+const cupFits = (bore: string, cup: string) => bore === cup || EXTERNAL_CUP[bore] === cup;
+
 const frameHeadset: RuleFn = (frame, hs) => {
   const n = need('HEAD_TUBE', [[frame, 'headTube.upper', 'frame'], [frame, 'headTube.lower', 'frame'], [hs, 'upperCup', 'headset'], [hs, 'lowerCup', 'headset']]);
   if (n) return [n];
   const out: Finding[] = [];
-  if (frame.headTube.upper !== hs.upperCup) out.push(bad('HEAD_TUBE_UPPER', `Frame upper ${frame.headTube.upper}, headset upper ${hs.upperCup}`));
-  if (frame.headTube.lower !== hs.lowerCup) out.push(bad('HEAD_TUBE_LOWER', `Frame lower ${frame.headTube.lower}, headset lower ${hs.lowerCup}`));
+  if (!cupFits(frame.headTube.upper, hs.upperCup)) out.push(bad('HEAD_TUBE_UPPER', `Top of the head tube is ${frame.headTube.upper}, headset top cup is ${hs.upperCup}`));
+  if (!cupFits(frame.headTube.lower, hs.lowerCup)) out.push(bad('HEAD_TUBE_LOWER', `Bottom of the head tube is ${frame.headTube.lower}, headset bottom cup is ${hs.lowerCup}`));
   return out.length ? out : [ok('HEAD_TUBE', `${hs.upperCup} / ${hs.lowerCup}`)];
 };
 
@@ -125,25 +138,54 @@ const forkHeadset: RuleFn = (fork, hs) => {
   return out.length ? out : [ok('STEERER', `${fork.steerer.upperMm}mm, crown race ${fork.steerer.crownRaceMm}mm`)];
 };
 
+/** Will the steerer go through this head tube at all? Which headset joins the two is the headset's own check. */
+const frameForkSteerer: RuleFn = (frame, fork) => {
+  const out: Finding[] = [];
+  const n = need('STEERER_BORE', [[frame, 'headTube.upper', 'frame'], [frame, 'headTube.lower', 'frame'], [fork, 'steerer.upperMm', 'fork'], [fork, 'steerer.crownRaceMm', 'fork']]);
+  if (n) out.push(n);
+  else {
+    const { upper, lower } = frame.headTube;
+    const { upperMm, crownRaceMm } = fork.steerer;
+    const maxUpper = BORE_LIMIT[upper]?.[0], maxLower = BORE_LIMIT[lower]?.[1];
+    if (maxUpper == null || maxLower == null) out.push(unknown('STEERER_BORE', `No steerer limit on record for a ${upper}/${lower} head tube`));
+    else {
+      if (upperMm > maxUpper) out.push(bad('STEERER_BORE', `Steerer is ${upperMm}mm, the ${upper} head tube takes ${maxUpper}mm at most`));
+      else if (upperMm === 25.4 && maxUpper === 28.6) out.push(cond('STEERER_BORE', '1" steerer in a 1-1/8" head tube', ['reducer headset (1-1/8" head tube to 1" steerer)']));
+      if (crownRaceMm > maxLower) {
+        const cup = EXTERNAL_CUP[lower];
+        out.push(cup && crownRaceMm <= BORE_LIMIT[cup]![1] ? cond('STEERER_BORE', `Tapered steerer in a ${lower} head tube`, [`headset with an external lower cup (${cup}/${Math.round(crownRaceMm)})`])
+          : bad('STEERER_BORE', `Steerer is tapered to ${crownRaceMm}mm at the crown, the ${lower} head tube takes ${maxLower}mm at most`));
+      }
+    }
+  }
+  const w = need('WHEEL_SIZE', [[frame, 'wheelBsds', 'frame'], [fork, 'wheelBsds', 'fork']]);
+  if (w) out.push(w);
+  else if (!frame.wheelBsds.some((b: number) => fork.wheelBsds.includes(b))) out.push(cond('WHEEL_SIZE', `Fork is for BSD ${fork.wheelBsds.join('/')}, frame for BSD ${frame.wheelBsds.join('/')}`, ['customer acceptance of different front and rear wheel sizes']));
+  return out.length ? out : [ok('STEERER_BORE', `${fork.steerer.upperMm}mm steerer in a ${frame.headTube.upper}/${frame.headTube.lower} head tube`)];
+};
+
 /** Fork vs frame design: axle-to-crown changes head angle (~0.5° per 10mm) and frame load. */
 const frameFork: RuleFn = (frame, fork) => {
   const out: Finding[] = [];
   const g = frame.geometry ?? {};
-  // Travel is checked whenever either side states it. One side missing is unknown, never a pass:
-  // a frame rated for 63mm must not accept a fork of unknown travel. Rigid forks have no travel.
-  if (fork.suspension !== 'rigid' && (g.maxForkTravelMm != null || fork.travelMm != null)) {
-    const nt = need('FORK_TRAVEL', [[frame, 'geometry.maxForkTravelMm', 'frame'], [fork, 'travelMm', 'fork']]);
-    if (nt) out.push(nt);
-    else if (fork.travelMm > g.maxForkTravelMm) out.push(bad('FORK_TRAVEL', `Fork travel ${fork.travelMm}mm exceeds frame max ${g.maxForkTravelMm}mm`));
+  // A frame rated for 63mm must not accept a fork of unknown travel, nor a suspension fork go into a frame of
+  // unknown rating. Only a rigid fork has no travel to check.
+  if (fork.suspension !== 'rigid') {
+    if (!fork.suspension && g.maxForkTravelMm == null && fork.travelMm == null) out.push(unknown('FORK_TRAVEL', 'Missing data: fork.suspension (rigid or suspension?)'));
+    else {
+      const nt = need('FORK_TRAVEL', [[frame, 'geometry.maxForkTravelMm', 'frame'], [fork, 'travelMm', 'fork']]);
+      if (nt) out.push(nt);
+      else if (fork.travelMm > g.maxForkTravelMm) out.push(bad('FORK_TRAVEL', `Fork travel ${fork.travelMm}mm exceeds frame max ${g.maxForkTravelMm}mm`));
+    }
   }
   const n = need('FORK_A2C', [[frame, 'geometry.designForkA2CMm', 'frame'], [fork, 'axleToCrownMm', 'fork']]);
   if (n) return [...out, n];
   const d = fork.axleToCrownMm - g.designForkA2CMm;
   const deg = Math.abs(d / 20).toFixed(1);
-  if (g.maxForkA2CMm != null && fork.axleToCrownMm > g.maxForkA2CMm) out.push(bad('FORK_A2C', `A2C ${fork.axleToCrownMm}mm exceeds frame max ${g.maxForkA2CMm}mm`));
-  else if (Math.abs(d) <= 10) out.push(ok('FORK_A2C', `A2C ${fork.axleToCrownMm}mm vs design ${g.designForkA2CMm}mm`));
-  else if (Math.abs(d) <= 20) out.push(cond('FORK_A2C', `A2C ${d > 0 ? '+' : ''}${d}mm vs design — head angle ${d > 0 ? 'slackens' : 'steepens'} ~${deg}°`, ['customer acceptance of changed handling geometry']));
-  else out.push(bad('FORK_A2C', `A2C ${d > 0 ? '+' : ''}${d}mm vs design ${g.designForkA2CMm}mm — handling and frame load outside safe range`));
+  if (g.maxForkA2CMm != null && fork.axleToCrownMm > g.maxForkA2CMm) out.push(bad('FORK_A2C', `Fork is ${fork.axleToCrownMm}mm long (axle to crown), frame takes ${g.maxForkA2CMm}mm at most`));
+  else if (Math.abs(d) <= 10) out.push(ok('FORK_A2C', `Fork is ${fork.axleToCrownMm}mm long (axle to crown), frame is designed for ${g.designForkA2CMm}mm`));
+  else if (Math.abs(d) <= 20) out.push(cond('FORK_A2C', `Fork is ${Math.abs(d)}mm ${d > 0 ? 'longer' : 'shorter'} than the frame was designed for (${g.designForkA2CMm}mm axle to crown): the head angle ${d > 0 ? 'slackens' : 'steepens'} by about ${deg}°`, ['customer acceptance of changed handling geometry']));
+  else out.push(bad('FORK_A2C', `Fork is ${Math.abs(d)}mm ${d > 0 ? 'longer' : 'shorter'} than the frame was designed for (${g.designForkA2CMm}mm axle to crown): handling and frame load are outside the safe range`));
   return out;
 };
 
@@ -151,7 +193,11 @@ const forkStem: RuleFn = (fork, stem) => {
   const n = need('STEM_STEERER', [[fork, 'steerer.threaded', 'fork'], [fork, 'steerer.upperMm', 'fork'], [stem, 'type', 'stem']]);
   if (n) return [n];
   if (fork.steerer.threaded) {
-    if (stem.type === 'threadless') return [cond('STEM_STEERER', 'Threadless stem on threaded fork', [`quill-to-threadless adapter (${fork.steerer.quillBoreMm ?? '?'}mm quill → ${stem.steererClampMm ?? '?'}mm)`])];
+    if (stem.type === 'threadless') {
+      // An adapter of unknown size is not a kit anyone can sell.
+      const a = need('STEM_STEERER', [[fork, 'steerer.quillBoreMm', 'fork'], [stem, 'steererClampMm', 'stem']]);
+      return [a ?? cond('STEM_STEERER', 'Threadless stem on threaded fork', [`quill-to-threadless adapter (${fork.steerer.quillBoreMm}mm quill → ${stem.steererClampMm}mm)`])];
+    }
     const m = need('QUILL', [[fork, 'steerer.quillBoreMm', 'fork'], [stem, 'quillDiameterMm', 'stem']]);
     if (m) return [m];
     return eq(fork.steerer.quillBoreMm, stem.quillDiameterMm) ? [ok('QUILL', `${stem.quillDiameterMm}mm quill`)] : [bad('QUILL', `Steerer bore ${fork.steerer.quillBoreMm}mm, quill ${stem.quillDiameterMm}mm`)];
@@ -182,8 +228,11 @@ const handlebarControl: RuleFn = (bar, ctl) => {
 /** Displays mount on the bar centre (clamp diameter) or the grip area (control diameter). */
 const handlebarDisplay: RuleFn = (bar, disp) => {
   if (disp.barClampMm == null) return [unknown('DISPLAY_CLAMP', 'Missing data: display.barClampMm')];
-  if ((bar.clampMm != null && eq(bar.clampMm, disp.barClampMm)) || (bar.controlDiameterMm != null && eq(bar.controlDiameterMm, disp.barClampMm))) return [ok('DISPLAY_CLAMP', `${disp.barClampMm}mm`)];
-  if (bar.clampMm != null && disp.barClampMm > bar.controlDiameterMm) return [cond('DISPLAY_CLAMP', `Display clamp ${disp.barClampMm}mm`, [`clamp shim to ${bar.controlDiameterMm}mm`])];
+  if ([bar.clampMm, bar.controlDiameterMm].some((d) => d != null && eq(d, disp.barClampMm))) return [ok('DISPLAY_CLAMP', `${disp.barClampMm}mm`)];
+  // One diameter known and no match: the other one might still match, so that is unknown, not "does not fit".
+  const n = need('DISPLAY_CLAMP', [[bar, 'clampMm', 'handlebar'], [bar, 'controlDiameterMm', 'handlebar']]);
+  if (n) return [n];
+  if (disp.barClampMm > bar.controlDiameterMm) return [cond('DISPLAY_CLAMP', `Display clamp ${disp.barClampMm}mm`, [`clamp shim to ${bar.controlDiameterMm}mm`])];
   return [bad('DISPLAY_CLAMP', `Display clamp ${disp.barClampMm}mm fits neither the bar centre nor grip area`)];
 };
 
@@ -236,25 +285,34 @@ const seatpostRemote: RuleFn = (post, remote) => {
 
 // ───────────────────────────── wheels / tyres ─────────────────────────────
 
-const axleLabel = (a: Specs) => (a.kind === 'thru' ? `${a.olnMm}x${a.diameterMm} thru` : `${a.olnMm}mm QR/nutted`);
-const axleMatch = (dropout: Specs, axle: Specs) =>
-  dropout.kind === axle.kind && eq(dropout.olnMm, axle.olnMm) && (dropout.kind === 'open' || eq(dropout.diameterMm ?? 0, axle.diameterMm ?? -1));
+const axleLabel = (a: Specs) => (a.kind === 'thru' ? `${a.olnMm}${a.diameterMm != null ? `x${a.diameterMm}` : 'mm'} thru axle` : `${a.olnMm}mm quick release/nutted`);
+/** null: same kind and spacing, but a thru-axle diameter is missing, so nobody can say. */
+const axleMatch = (dropout: Specs, axle: Specs): boolean | null => {
+  if (dropout.kind !== axle.kind || !eq(dropout.olnMm, axle.olnMm)) return false;
+  if (dropout.kind === 'open') return true;
+  return dropout.diameterMm == null || axle.diameterMm == null ? null : eq(dropout.diameterMm, axle.diameterMm);
+};
 
 const holderWheel = (axlePath: string, bsdPath: string, who: string): RuleFn => (holder, wheel) => {
-  const n = need('WHEEL_FIT', [[holder, axlePath, who], [holder, bsdPath, who], [wheel, 'axle', 'wheel'], [wheel, 'bsd', 'wheel']]);
+  const n = need('WHEEL_FIT', [
+    [holder, `${axlePath}.kind`, who], [holder, `${axlePath}.olnMm`, who], [holder, bsdPath, who],
+    [wheel, 'axle.kind', 'wheel'], [wheel, 'axle.olnMm', 'wheel'], [wheel, 'bsd', 'wheel'],
+  ]);
   if (n) return [n];
   const out: Finding[] = [];
   const bsds: number[] = getPath(holder, bsdPath);
-  if (!bsds.includes(wheel.bsd)) out.push(bad('WHEEL_SIZE', `${who} takes BSD ${bsds.join('/')}, wheel is ${wheel.bsd}`));
+  if (!bsds.includes(wheel.bsd)) out.push(bad('WHEEL_SIZE', `${who} takes BSD ${bsds.join('/')}, wheel is BSD ${wheel.bsd}`));
   const dropout = getPath(holder, axlePath);
-  if (axleMatch(dropout, wheel.axle)) out.push(ok('AXLE', axleLabel(dropout)));
+  const match = axleMatch(dropout, wheel.axle);
+  if (match) out.push(ok('AXLE', axleLabel(dropout)));
+  else if (match === null) out.push(need('AXLE', [[holder, `${axlePath}.diameterMm`, who], [wheel, 'axle.diameterMm', 'wheel']])!);
   else {
     const conv = (wheel.axleConversions ?? []).find((c: Specs) => axleMatch(dropout, c));
     if (conv) out.push(cond('AXLE', `Hub converts to ${axleLabel(conv)}`, [`hub end-cap conversion to ${axleLabel(conv)}`]));
     else out.push(bad('AXLE', `${who} is ${axleLabel(dropout)}, hub is ${axleLabel(wheel.axle)}`));
   }
   if (wheel.hubMotor && dropout.kind === 'open') out.push(cond('TORQUE_ARM', 'Hub motor in open dropouts', ['torque arm(s) — mandatory, dropouts can spread or fail']));
-  if (wheel.hubMotor && who === 'fork' && holder.suspension && holder.suspension !== 'rigid' && dropout.kind === 'open') out.push(bad('HUB_MOTOR_FORK', 'Front hub motor in a QR suspension fork — dropouts are not rated for motor torque'));
+  if (wheel.hubMotor && who === 'fork' && dropout.kind === 'open' && holder.suspension !== 'rigid') out.push(holder.suspension ? bad('HUB_MOTOR_FORK', 'Front hub motor in a quick-release suspension fork: the dropouts are not made for motor torque') : unknown('HUB_MOTOR_FORK', 'Missing data: fork.suspension (rigid or suspension?)'));
   return out;
 };
 
@@ -265,10 +323,30 @@ const frameRearHub: RuleFn = (frame, wheel) => {
   return frame.coasterArmMount ? [ok('COASTER_ARM', 'Coaster arm mount present')] : [cond('COASTER_ARM', 'No coaster reaction-arm mount on chainstay', ['coaster arm strap clamp'])];
 };
 
-const holderTire = (who: string): RuleFn => (holder, tire) => {
-  const n = need('TIRE_CLEARANCE', [[holder, 'maxTireWidthMm', who], [tire, 'widthMm', 'tire']]);
+/** A wheel can sit in the dropouts and still be useless there: a rim-brake wheel on a disc-only frame has no brake. */
+const holderWheelBrake = (mountsPath: string, who: string): RuleFn => (holder, wheel) => {
+  if (wheel.coasterBrake || wheel.hubGearing === 'fixed') return []; // brakes through the pedals
+  const mounts: Specs[] | undefined = getPath(holder, mountsPath);
+  if (!mounts?.length) return [unknown('WHEEL_BRAKE', `Missing data: ${who}.${mountsPath}`)];
+  const n = need('WHEEL_BRAKE', [[wheel, 'brakeSurface', 'wheel']]);
   if (n) return [n];
-  return tire.widthMm <= holder.maxTireWidthMm ? [ok('TIRE_CLEARANCE', `${tire.widthMm}mm ≤ ${holder.maxTireWidthMm}mm clearance`)] : [bad('TIRE_CLEARANCE', `Tire ${tire.widthMm}mm exceeds ${who} clearance ${holder.maxTireWidthMm}mm`)];
+  const kinds = new Set(mounts.map((m) => m.type).filter((t) => t !== 'NONE').map((t) => (String(t).startsWith('DISC') ? 'disc' : 'rim')));
+  if (!kinds.size) return []; // no brake at this end at all: not the wheel's fault
+  const disc = ['disc', 'both'].includes(wheel.brakeSurface) && wheel.discMount !== 'none';
+  const rim = ['rim', 'both'].includes(wheel.brakeSurface);
+  if (kinds.has('rim') && rim) return [ok('WHEEL_BRAKE', 'Rim brake on both')];
+  if (kinds.has('disc') && disc) return [need('WHEEL_BRAKE', [[wheel, 'discMount', 'wheel']]) ?? ok('WHEEL_BRAKE', 'Disc brake on both')];
+  if (wheel.position === 'rear' && wheel.coasterBrake === undefined) return [unknown('WHEEL_BRAKE', 'Missing data: wheel.coasterBrake')];
+  return [bad('WHEEL_BRAKE', kinds.size === 2 ? 'This wheel has neither a disc mount nor a rim braking surface' : kinds.has('disc') ? `${who} takes disc brakes only, and this wheel has no disc mount` : `${who} takes rim brakes only, and this rim has no braking surface`)];
+};
+
+const holderTire = (who: string): RuleFn => (holder, tire) => {
+  const n = need('TIRE_CLEARANCE', [[holder, 'maxTireWidthMm', who], [holder, 'wheelBsds', who], [tire, 'widthMm', 'tire'], [tire, 'bsd', 'tire']]);
+  if (n) return [n];
+  const out: Finding[] = [];
+  if (!holder.wheelBsds.includes(tire.bsd)) out.push(bad('WHEEL_SIZE', `${who} takes BSD ${holder.wheelBsds.join('/')}, tyre is BSD ${tire.bsd}`));
+  if (tire.widthMm > holder.maxTireWidthMm) out.push(bad('TIRE_CLEARANCE', `Tyre ${tire.widthMm}mm exceeds ${who} clearance ${holder.maxTireWidthMm}mm`));
+  return out.length ? out : [ok('TIRE_CLEARANCE', `${tire.widthMm}mm ≤ ${holder.maxTireWidthMm}mm clearance`)];
 };
 
 /**
@@ -284,7 +362,7 @@ let tireRimTable: TireRimRow[] = DEFAULT_TIRE_RIM_TABLE;
 export const TIRE_RIM_SLACK = 0.15;
 export const getTireRimTable = () => tireRimTable;
 export const setTireRimTable = (rows: TireRimRow[]) => {
-  if (rows.length < 2) throw new Error('Tire/rim table needs at least 2 rows');
+  if (rows.length < 2) throw new Error('The tyre/rim table needs at least 2 rows');
   const sorted = [...rows].sort((a, b) => a[0] - b[0]);
   for (const [i, mn, mx] of sorted) if (!(mn > 0 && mx >= mn && i > 0)) throw new Error(`Bad row [${i}, ${mn}, ${mx}]`);
   tireRimTable = sorted;
@@ -302,7 +380,7 @@ export const tireBand = (inner: number): [number, number] => {
 const wheelTire: RuleFn = (wheel, tire) => {
   const n = need('TIRE_RIM', [[wheel, 'bsd', 'wheel'], [tire, 'bsd', 'tire']]);
   if (n) return [n];
-  if (wheel.bsd !== tire.bsd) return [bad('TIRE_BSD', `Rim BSD ${wheel.bsd}, tire BSD ${tire.bsd}`)];
+  if (wheel.bsd !== tire.bsd) return [bad('TIRE_BSD', `Rim BSD ${wheel.bsd}, tyre BSD ${tire.bsd}`)];
   const out: Finding[] = [ok('TIRE_BSD', `BSD ${tire.bsd}`)];
   const w = need('TIRE_WIDTH', [[wheel, 'rimInnerWidthMm', 'wheel'], [tire, 'widthMm', 'tire']]);
   if (w) out.push(w);
@@ -311,15 +389,16 @@ const wheelTire: RuleFn = (wheel, tire) => {
     const t = tire.widthMm;
     const band = `${Math.round(lo)}–${Math.round(hi)}mm`;
     if (t >= lo && t <= hi) out.push(ok('TIRE_WIDTH', `${t}mm on ${wheel.rimInnerWidthMm}mm inner rim (permitted ${band})`));
-    else if (t >= lo * (1 - TIRE_RIM_SLACK) && t <= hi * (1 + TIRE_RIM_SLACK)) out.push(cond('TIRE_WIDTH', `${t}mm on ${wheel.rimInnerWidthMm}mm rim is outside the permitted ${band}`, ['manufacturer approval for this tire/rim width']));
-    else out.push(bad('TIRE_WIDTH', `${t}mm tire is unsafe on a ${wheel.rimInnerWidthMm}mm inner rim (permitted ${band})`));
+    else if (t >= lo * (1 - TIRE_RIM_SLACK) && t <= hi * (1 + TIRE_RIM_SLACK)) out.push(cond('TIRE_WIDTH', `${t}mm on ${wheel.rimInnerWidthMm}mm rim is outside the permitted ${band}`, ['manufacturer approval for this tyre/rim width']));
+    else out.push(bad('TIRE_WIDTH', `${t}mm tyre is unsafe on a ${wheel.rimInnerWidthMm}mm inner rim (permitted ${band})`));
   }
+  if (!wheel.rimType) out.push(unknown('HOOKLESS', 'Missing data: wheel.rimType (hooked or hookless?)'));
   if (wheel.rimType === 'hookless') {
     // ETRTO / tyre makers: hookless rims may only be combined with tubeless-ready (TLE/TLR) tyres, tubed or not.
-    if (tire.tubeless === undefined) out.push(unknown('HOOKLESS', 'Hookless rim: tire tubeless-ready status unknown'));
-    else if (!tire.tubeless) out.push(bad('HOOKLESS', 'Hookless rims only accept tubeless-ready (TLE/TLR) tires'));
-    if (tire.hooklessApproved === false) out.push(bad('HOOKLESS', 'Tire maker does not approve this tire for hookless rims'));
-    else if (tire.hooklessApproved === undefined && tire.tubeless) out.push(cond('HOOKLESS', 'Tubeless-ready tire on hookless rim', ['confirm tire is on the rim maker\'s hookless approval list; respect max pressure']));
+    if (tire.tubeless === undefined) out.push(unknown('HOOKLESS', 'Hookless rim: not known whether the tyre is tubeless-ready'));
+    else if (!tire.tubeless) out.push(bad('HOOKLESS', 'Hookless rims only accept tubeless-ready (TLE/TLR) tyres'));
+    if (tire.hooklessApproved === false) out.push(bad('HOOKLESS', 'The tyre maker does not approve this tyre for hookless rims'));
+    else if (tire.hooklessApproved === undefined && tire.tubeless) out.push(unknown('HOOKLESS', 'Hookless rim: not known whether the tyre maker approves this tyre for it'));
   }
   return out;
 };
@@ -329,6 +408,11 @@ const wheelCassette: RuleFn = (wheel, cas) => {
   if (n) return [n];
   const fh = wheel.freehub as string;
   const m = cas.mount as string;
+  // On these bodies the number of cogs decides whether it fits as it is, with a spacer, or not at all.
+  if ((m === 'HG' && (fh === 'HG_8_10' || fh === 'HG_11')) || (m === 'FREEWHEEL_THREADED' && fh === 'TRACK_FIXED')) {
+    const c = need('FREEHUB', [[cas, 'speeds', 'cassette']]);
+    if (c) return [c];
+  }
   const spacer7 = cas.speeds === 7 ? ['4.5mm cassette spacer'] : [];
   switch (m) {
     case 'HG':
@@ -360,7 +444,7 @@ const wheelCassette: RuleFn = (wheel, cas) => {
     default:
       if (m === fh) return [ok('FREEHUB', m)];
   }
-  return [bad('FREEHUB', `Cog/cassette ${m} does not fit ${fh} hub`)];
+  return [bad('FREEHUB', `Cassette is ${m}, hub is ${fh}`)];
 };
 
 // ───────────────────────────── drivetrain ─────────────────────────────
@@ -383,7 +467,7 @@ const cassetteChain: RuleFn = (cas, chain) => {
   const n = need('CHAIN_SPEED', [[cas, 'speeds', 'cassette'], [chain, 'speeds', 'chain']]);
   if (n) return [n];
   if (cas.speeds === 1) return [ssWidthCheck('CHAIN_WIDTH', cas.cogWidthIn, chain, 'cog')];
-  if (chain.speeds === 1) return [bad('CHAIN_SPEED', `Single-speed chain cannot run a ${cas.speeds}-speed cassette`)];
+  if (chain.speeds === 1) return [bad('CHAIN_SPEED', `Single-speed chain, cassette has ${cas.speeds} speeds`)];
   return chainFamily(cas.speeds) === chainFamily(chain.speeds) ? [ok('CHAIN_SPEED', chainLabel(chain))] : [bad('CHAIN_SPEED', `${cas.speeds}-speed cassette needs a ${chainFamily(cas.speeds)}-speed chain, chain is ${chain.speeds}-speed`)];
 };
 
@@ -401,12 +485,14 @@ const crankChain: RuleFn = (crank, chain) => {
 
 const cassetteRd: RuleFn = (cas, rd) => {
   if (cas.speeds === 1) return [cond('RD_CASSETTE', 'Single cog: derailleur would only act as a chain tensioner', ['limit screws set to one cog, or use a dedicated tensioner'])];
-  const n = need('RD_CASSETTE', [[cas, 'speeds', 'cassette'], [cas, 'maxCog', 'cassette'], [rd, 'speeds', 'rd'], [rd, 'maxCog', 'rd']]);
+  const n = need('RD_CASSETTE', [[cas, 'speeds', 'cassette'], [cas, 'minCog', 'cassette'], [cas, 'maxCog', 'cassette'], [rd, 'speeds', 'rd'], [rd, 'maxCog', 'rd']]);
   if (n) return [n];
   const out: Finding[] = [];
   if (!rd.speeds.includes(cas.speeds)) out.push(bad('RD_SPEED', `Derailleur supports ${rd.speeds.join('/')}-speed, cassette is ${cas.speeds}-speed`));
   if (cas.maxCog > rd.maxCog) out.push(bad('RD_MAX_COG', `Largest cog ${cas.maxCog}T exceeds derailleur max ${rd.maxCog}T`));
-  if (rd.minCog != null && cas.minCog != null && cas.minCog < rd.minCog) out.push(bad('RD_MIN_COG', `Smallest cog ${cas.minCog}T below derailleur min ${rd.minCog}T`));
+  // Every derailleur reaches an 11T cog; 9 and 10T need one made for them.
+  if (rd.minCog == null && cas.minCog < 11) out.push(unknown('RD_MIN_COG', 'Missing data: rd.minCog'));
+  else if (rd.minCog != null && cas.minCog < rd.minCog) out.push(bad('RD_MIN_COG', `Smallest cog ${cas.minCog}T is below the derailleur's minimum of ${rd.minCog}T`));
   return out.length ? out : [ok('RD_CASSETTE', `${cas.speeds}s, ${cas.maxCog}T ≤ ${rd.maxCog}T`)];
 };
 
@@ -420,7 +506,7 @@ const shifterRd: RuleFn = (sh, rd) => {
   }
   const x = RD_CROSS[`${sh.actuation}>${rd.actuation}`];
   if (x && (x.ignoreSpeeds || rd.speeds.includes(sh.speeds))) return [cond('RD_ACTUATION', x.note, ['bench test & index tuning at install'])];
-  return [bad('RD_ACTUATION', `Shifter pull ${sh.actuation} ≠ derailleur ${rd.actuation}`)];
+  return [bad('RD_ACTUATION', `Shifter pulls cable for ${sh.actuation}, derailleur is ${rd.actuation}`)];
 };
 
 const shifterCassette: RuleFn = (sh, cas) => {
@@ -441,10 +527,10 @@ const wheelShifter: RuleFn = (wheel, sh) => {
     return [];
   }
   if (sh.indexing === 'friction') return [bad('IGH_SHIFTER', 'Friction shifters cannot index an internal gear hub')];
-  const n = need('IGH_SHIFTER', [[wheel, 'ighActuation', 'wheel'], [wheel, 'internalGears', 'wheel'], [sh, 'actuation', 'shifter']]);
+  const n = need('IGH_SHIFTER', [[wheel, 'ighActuation', 'wheel'], [wheel, 'internalGears', 'wheel'], [sh, 'actuation', 'shifter'], [sh, 'speeds', 'shifter'], [sh, 'indexing', 'shifter']]);
   if (n) return [n];
   if (sh.actuation !== wheel.ighActuation) return [bad('IGH_SHIFTER', `Hub needs a ${wheel.ighActuation} shifter, shifter is ${sh.actuation}`)];
-  if (sh.speeds != null && sh.speeds !== wheel.internalGears) return [bad('IGH_SHIFTER', `${wheel.internalGears}-speed hub, ${sh.speeds}-speed shifter`)];
+  if (sh.speeds !== wheel.internalGears) return [bad('IGH_SHIFTER', `${wheel.internalGears}-speed hub, ${sh.speeds}-speed shifter`)];
   return [ok('IGH_SHIFTER', `${wheel.ighActuation}`)];
 };
 
@@ -452,7 +538,7 @@ const wheelRd: RuleFn = (wheel, _rd) => {
   if (!wheel.hubGearing) return [unknown('RD_HUB', 'Missing data: wheel.hubGearing')];
   if (wheel.hubGearing === 'derailleur') return [];
   if (wheel.hubGearing === 'fixed') return [bad('RD_HUB', 'Never fit a derailleur/tensioner to a fixed-gear drivetrain')];
-  return [cond('RD_HUB', `${wheel.hubGearing} hub: derailleur only acts as a chain tensioner`, ['limit screws locked to the cog line'])];
+  return [cond('RD_HUB', `${wheel.hubGearing === 'internal' ? 'Internal gear' : 'Single-speed'} hub: a derailleur only acts as a chain tensioner`, ['limit screws locked to the cog line'])];
 };
 
 const frameRd: RuleFn = (frame, rd) => {
@@ -470,14 +556,14 @@ const frameFd: RuleFn = (frame, fd) => {
   const out: Finding[] = [];
   if (fm.type === 'none') return [bad('FD_MOUNT', 'Frame has no front derailleur mount')];
   if (fm.type === 'clamp' && fd.mount === 'clamp') {
-    const m = need('FD_CLAMP', [[fm, 'clampDiameterMm', 'frame'], [fd, 'clampDiametersMm', 'fd']]);
+    const m = need('FD_CLAMP', [[frame, 'frontDerailleurMount.clampDiameterMm', 'frame'], [fd, 'clampDiametersMm', 'fd']]);
     if (m) out.push(m);
     else if (fd.clampDiametersMm.some((d: number) => eq(d, fm.clampDiameterMm))) out.push(ok('FD_CLAMP', `${fm.clampDiameterMm}mm clamp`));
-    else out.push(bad('FD_CLAMP', `Seat tube ${fm.clampDiameterMm}mm, FD clamps ${fd.clampDiametersMm.join('/')}mm`));
-  } else if (fm.type === 'clamp' && fd.mount === 'braze_on') out.push(cond('FD_MOUNT', 'Braze-on FD on round seat tube', [`braze-on clamp adapter ${fm.clampDiameterMm ?? '?'}mm`]));
-  else if (fm.type !== fd.mount) out.push(bad('FD_MOUNT', `Frame mount ${fm.type}, FD mount ${fd.mount}`));
+    else out.push(bad('FD_CLAMP', `Seat tube is ${fm.clampDiameterMm}mm, front derailleur clamps ${fd.clampDiametersMm.join('/')}mm`));
+  } else if (fm.type === 'clamp' && fd.mount === 'braze_on') out.push(need('FD_CLAMP', [[frame, 'frontDerailleurMount.clampDiameterMm', 'frame']]) ?? cond('FD_MOUNT', 'Braze-on front derailleur on a round seat tube', [`braze-on clamp adapter ${fm.clampDiameterMm}mm`]));
+  else if (fm.type !== fd.mount) out.push(bad('FD_MOUNT', `Frame takes a ${fm.type} front derailleur, this one is ${fd.mount}`));
   else out.push(ok('FD_MOUNT', fm.type));
-  if (frame.fdCablePull && fd.pull && fd.pull !== 'dual' && frame.fdCablePull !== 'both' && frame.fdCablePull !== fd.pull) out.push(bad('FD_PULL', `Frame routes ${frame.fdCablePull}-pull, FD is ${fd.pull}-pull`));
+  if (frame.fdCablePull && fd.pull && fd.pull !== 'dual' && frame.fdCablePull !== 'both' && frame.fdCablePull !== fd.pull) out.push(bad('FD_PULL', `Frame routes the cable for ${frame.fdCablePull} pull, front derailleur is ${fd.pull} pull`));
   else if (!frame.fdCablePull || !fd.pull) out.push(unknown('FD_PULL', 'Missing data: cable pull direction'));
   return out;
 };
@@ -489,10 +575,10 @@ const crankFd: RuleFn = (crank, fd) => {
   if (rings.length === 1) return [bad('FD_CRANK', 'Single-ring crank does not use a front derailleur')];
   const out: Finding[] = [];
   const big = Math.max(...rings), small = Math.min(...rings);
-  if (rings.length !== fd.ringCount) out.push(bad('FD_RING_COUNT', `${rings.length}-ring crank, FD built for ${fd.ringCount} rings`));
-  if (big > fd.maxChainring) out.push(bad('FD_MAX_RING', `Big ring ${big}T exceeds FD max ${fd.maxChainring}T`));
-  if (big - small > fd.capacityTeeth) out.push(bad('FD_CAPACITY', `Ring spread ${big - small}T exceeds FD capacity ${fd.capacityTeeth}T`));
-  return out.length ? out : [ok('FD_CRANK', `${rings.join('/')}T within FD range`)];
+  if (rings.length !== fd.ringCount) out.push(bad('FD_RING_COUNT', `Crank has ${rings.length} rings, front derailleur is made for ${fd.ringCount}`));
+  if (big > fd.maxChainring) out.push(bad('FD_MAX_RING', `Big ring is ${big}T, front derailleur takes ${fd.maxChainring}T at most`));
+  if (big - small > fd.capacityTeeth) out.push(bad('FD_CAPACITY', `Rings are ${big - small}T apart, front derailleur covers ${fd.capacityTeeth}T`));
+  return out.length ? out : [ok('FD_CRANK', `${rings.join('/')}T within the front derailleur's range`)];
 };
 
 const shifterFd: RuleFn = (sh, fd) => {
@@ -503,9 +589,9 @@ const shifterFd: RuleFn = (sh, fd) => {
   if (sh.actuation !== fd.actuation) {
     const x = FD_CROSS[`${sh.actuation}>${fd.actuation}`];
     if (x?.verdict === 'conditional') out.push(cond('FD_ACTUATION', x.note, ['bench test & trim tuning at install']));
-    else out.push(bad('FD_ACTUATION', x?.note ?? `Front shifter ${sh.actuation} ≠ FD ${fd.actuation}`));
+    else out.push(bad('FD_ACTUATION', x?.note ?? `Front shifter is ${sh.actuation}, front derailleur is ${fd.actuation}`));
   }
-  if (sh.positions !== fd.ringCount) out.push(bad('FD_POSITIONS', `Shifter has ${sh.positions} positions, FD is for ${fd.ringCount} rings`));
+  if (sh.positions !== fd.ringCount) out.push(bad('FD_POSITIONS', `Shifter has ${sh.positions} positions, front derailleur is for ${fd.ringCount} rings`));
   return out.length ? out : [ok('FD_ACTUATION', `${sh.actuation} ${sh.positions}x`)];
 };
 
@@ -578,7 +664,11 @@ const wheelBrake: RuleFn = (wheel, brake) => {
   const n = need('BRAKE_SURFACE', [[wheel, 'brakeSurface', 'wheel'], [brake, 'brakeType', 'brake']]);
   if (n) return [n];
   if (RIM_TYPES.has(brake.brakeType) && (wheel.brakeSurface === 'disc' || wheel.brakeSurface === 'none')) return [bad('BRAKE_SURFACE', 'Rim brake needs a rim with a braking surface')];
-  if (DISC_TYPES.has(brake.brakeType) && (wheel.brakeSurface === 'rim' || wheel.brakeSurface === 'none' || wheel.discMount === 'none')) return [bad('BRAKE_SURFACE', 'Disc brake needs a disc hub')];
+  if (DISC_TYPES.has(brake.brakeType)) {
+    if (wheel.brakeSurface === 'rim' || wheel.brakeSurface === 'none' || wheel.discMount === 'none') return [bad('BRAKE_SURFACE', 'Disc brake needs a disc hub')];
+    const d = need('BRAKE_SURFACE', [[wheel, 'discMount', 'wheel']]);
+    if (d) return [d];
+  }
   return [ok('BRAKE_SURFACE', 'Braking surface present')];
 };
 
@@ -592,7 +682,7 @@ const wheelRotor: RuleFn = (wheel, rotor) => {
 };
 
 const singleRotorMount = (who: string) => (m: Specs, _h: Specs, rotor: Specs): Finding[] => {
-  if (!String(m.type).startsWith('DISC')) return [bad('ROTOR_SIZE', `${who} ${m.type} mount takes no rotor`)];
+  if (!String(m.type).startsWith('DISC')) return [bad('ROTOR_SIZE', `A rotor needs a disc brake mount, ${who} has ${m.type}`)];
   if (m.baseRotorMm == null) return [unknown('ROTOR_SIZE', `Missing data: ${who} baseRotorMm`)];
   const max = m.maxRotorMm ?? m.baseRotorMm;
   const d = rotor.diameterMm;
@@ -609,7 +699,7 @@ const brakeRotor: RuleFn = (brake, rotor) => {
   if (!DISC_TYPES.has(brake.brakeType)) return [bad('ROTOR_BRAKE', `${brake.brakeType} does not use a rotor`)];
   const t = rotor.currentThicknessMm ?? rotor.thicknessMm;
   const r = brake.rotorThicknessMm;
-  if (t == null || !r) return [unknown('ROTOR_THICKNESS', 'Missing data: rotor thickness or caliper rotor-thickness range')];
+  if (t == null || r?.min == null || r?.max == null) return [unknown('ROTOR_THICKNESS', 'Missing data: rotor thickness or caliper rotor-thickness range')];
   const label = rotor.currentThicknessMm != null ? `measured ${t}mm` : `${t}mm`;
   if (rotor.minThicknessMm != null && t < rotor.minThicknessMm) return [bad('ROTOR_THICKNESS', `Rotor ${label} is below its wear limit ${rotor.minThicknessMm}mm`)];
   if (t < r.min) return [bad('ROTOR_THICKNESS', `Rotor ${label} is thinner than caliper minimum ${r.min}mm — pistons over-extend`)];
@@ -623,7 +713,7 @@ const frameDriveUnit: RuleFn = (frame, du) => {
   const n = need('MOTOR_MOUNT', [[du, 'mount', 'drive_unit']]);
   if (n) return [n];
   if (du.mount === 'BB_SHELL_KIT') {
-    if (hasMotorMount(frame)) return [bad('MOTOR_MOUNT', 'BB-shell conversion kit needs a BB shell; frame has a motor mount')];
+    if (hasMotorMount(frame)) return [bad('MOTOR_MOUNT', 'Conversion kit needs a bottom bracket shell, frame has a motor mount')];
     const m = need('MOTOR_MOUNT', [[frame, 'bbShell.family', 'frame'], [frame, 'bbShell.widthMm', 'frame'], [du, 'bbShellFamily', 'drive_unit'], [du, 'bbShellWidthsMm', 'drive_unit']]);
     if (m) return [m];
     if (frame.bbShell.family !== du.bbShellFamily) return [bad('MOTOR_MOUNT', `Kit fits ${du.bbShellFamily} shells, frame is ${frame.bbShell.family}`)];
@@ -649,9 +739,15 @@ const electricalMatch = (code: string, a: Specs, aw: string, b: Specs, bw: strin
   return [bad(code, `${a.system} ${aw} with ${b.system} ${bw}`)];
 };
 
+/** One maker sells motor and battery as a matched system and publishes no currents. Everything else has to state them. */
+const CLOSED_SYSTEMS = new Set(['BOSCH_CLASSIC', 'BOSCH_SMART', 'SHIMANO_STEPS', 'YAMAHA', 'BROSE']);
+
 const driveUnitBattery: RuleFn = (du, bat) => {
   const out = electricalMatch('MOTOR_BATTERY', du, 'drive_unit', bat, 'battery');
-  if (du.controllerMaxA != null && bat.maxDischargeA != null && bat.maxDischargeA < du.controllerMaxA) out.push(bad('BATTERY_CURRENT', `Battery BMS ${bat.maxDischargeA}A < controller ${du.controllerMaxA}A — BMS will cut out / overheat`));
+  if (du.system === bat.system && CLOSED_SYSTEMS.has(du.system)) return out;
+  const n = need('BATTERY_CURRENT', [[du, 'controllerMaxA', 'drive_unit'], [bat, 'maxDischargeA', 'battery']]);
+  if (n) out.push(n);
+  else if (bat.maxDischargeA < du.controllerMaxA) out.push(bad('BATTERY_CURRENT', `Battery delivers ${bat.maxDischargeA}A, the motor controller draws up to ${du.controllerMaxA}A: the battery will cut out or overheat`));
   return out;
 };
 
@@ -680,11 +776,12 @@ export type Connection = { id: string; a: Slot; b: Slot; rule: RuleFn; label: st
 
 export const CONNECTIONS: Connection[] = [
   { id: 'frame-rear_shock', a: 'frame', b: 'rear_shock', rule: frameShock, label: 'Rear shock' },
-  { id: 'frame-bb', a: 'frame', b: 'bottom_bracket', rule: frameBottomBracket, label: 'BB shell' },
+  { id: 'frame-bb', a: 'frame', b: 'bottom_bracket', rule: frameBottomBracket, label: 'Bottom bracket shell' },
   { id: 'bb-crank', a: 'bottom_bracket', b: 'crankset', rule: bottomBracketCrank, label: 'Crank spindle' },
   { id: 'frame-crank', a: 'frame', b: 'crankset', rule: frameCrank, label: 'Spindle length vs shell, ring clearance' },
   { id: 'frame-headset', a: 'frame', b: 'headset', rule: frameHeadset, label: 'Head tube cups' },
-  { id: 'frame-fork', a: 'frame', b: 'fork', rule: frameFork, label: 'Fork geometry (A2C, travel)' },
+  { id: 'frame-fork', a: 'frame', b: 'fork', rule: frameFork, label: 'Fork length & travel' },
+  { id: 'frame-fork_steerer', a: 'frame', b: 'fork', rule: frameForkSteerer, label: 'Steerer & wheel size' },
   { id: 'fork-headset', a: 'fork', b: 'headset', rule: forkHeadset, label: 'Steerer & crown race' },
   { id: 'fork-stem', a: 'fork', b: 'stem', rule: forkStem, label: 'Stem on steerer' },
   { id: 'stem-handlebar', a: 'stem', b: 'handlebar', rule: stemHandlebar, label: 'Bar clamp' },
@@ -701,11 +798,13 @@ export const CONNECTIONS: Connection[] = [
   { id: 'seatpost-dropper_remote', a: 'seatpost', b: 'dropper_remote', rule: seatpostRemote, label: 'Dropper actuation' },
   { id: 'frame-wheel_rear', a: 'frame', b: 'wheel_rear', rule: holderWheel('rearAxle', 'wheelBsds', 'frame'), label: 'Rear axle & wheel size' },
   { id: 'frame-wheel_rear_hub', a: 'frame', b: 'wheel_rear', rule: frameRearHub, label: 'Coaster arm' },
+  { id: 'frame-wheel_rear_brake', a: 'frame', b: 'wheel_rear', rule: holderWheelBrake('rearBrakeMounts', 'frame'), label: 'Rear wheel can be braked' },
   { id: 'fork-wheel_front', a: 'fork', b: 'wheel_front', rule: holderWheel('axle', 'wheelBsds', 'fork'), label: 'Front axle & wheel size' },
-  { id: 'frame-tire_rear', a: 'frame', b: 'tire_rear', rule: holderTire('frame'), label: 'Rear tire clearance' },
-  { id: 'fork-tire_front', a: 'fork', b: 'tire_front', rule: holderTire('fork'), label: 'Front tire clearance' },
-  { id: 'wheel_front-tire_front', a: 'wheel_front', b: 'tire_front', rule: wheelTire, label: 'Tire on rim' },
-  { id: 'wheel_rear-tire_rear', a: 'wheel_rear', b: 'tire_rear', rule: wheelTire, label: 'Tire on rim' },
+  { id: 'fork-wheel_front_brake', a: 'fork', b: 'wheel_front', rule: holderWheelBrake('brakeMounts', 'fork'), label: 'Front wheel can be braked' },
+  { id: 'frame-tire_rear', a: 'frame', b: 'tire_rear', rule: holderTire('frame'), label: 'Rear tyre size & clearance' },
+  { id: 'fork-tire_front', a: 'fork', b: 'tire_front', rule: holderTire('fork'), label: 'Front tyre size & clearance' },
+  { id: 'wheel_front-tire_front', a: 'wheel_front', b: 'tire_front', rule: wheelTire, label: 'Tyre on rim' },
+  { id: 'wheel_rear-tire_rear', a: 'wheel_rear', b: 'tire_rear', rule: wheelTire, label: 'Tyre on rim' },
   { id: 'wheel_rear-cassette', a: 'wheel_rear', b: 'cassette', rule: wheelCassette, label: 'Freehub / cog interface' },
   { id: 'wheel_rear-shifter_rear', a: 'wheel_rear', b: 'shifter_rear', rule: wheelShifter, label: 'Internal hub shifter' },
   { id: 'wheel_rear-rear_derailleur', a: 'wheel_rear', b: 'rear_derailleur', rule: wheelRd, label: 'Derailleur vs hub type' },
@@ -715,8 +814,8 @@ export const CONNECTIONS: Connection[] = [
   { id: 'shifter_rear-rear_derailleur', a: 'shifter_rear', b: 'rear_derailleur', rule: shifterRd, label: 'Rear cable pull' },
   { id: 'shifter_rear-cassette', a: 'shifter_rear', b: 'cassette', rule: shifterCassette, label: 'Shifter speeds' },
   { id: 'frame-rear_derailleur', a: 'frame', b: 'rear_derailleur', rule: frameRd, label: 'Derailleur hanger' },
-  { id: 'frame-front_derailleur', a: 'frame', b: 'front_derailleur', rule: frameFd, label: 'FD mount' },
-  { id: 'crankset-front_derailleur', a: 'crankset', b: 'front_derailleur', rule: crankFd, label: 'FD ring range' },
+  { id: 'frame-front_derailleur', a: 'frame', b: 'front_derailleur', rule: frameFd, label: 'Front derailleur mount' },
+  { id: 'crankset-front_derailleur', a: 'crankset', b: 'front_derailleur', rule: crankFd, label: 'Front derailleur ring range' },
   { id: 'shifter_front-front_derailleur', a: 'shifter_front', b: 'front_derailleur', rule: shifterFd, label: 'Front cable pull' },
   { id: 'fork-brake_front', a: 'fork', b: 'brake_front', rule: holderBrake('brakeMounts', 'fork'), label: 'Front brake mount' },
   { id: 'frame-brake_rear', a: 'frame', b: 'brake_rear', rule: holderBrake('rearBrakeMounts', 'frame'), label: 'Rear brake mount' },
@@ -738,4 +837,4 @@ export const CONNECTIONS: Connection[] = [
 ];
 
 /** Bump whenever rule logic changes; stored compat edges with an older version are rebuilt. */
-export const RULES_VERSION = 8;
+export const RULES_VERSION = 9;

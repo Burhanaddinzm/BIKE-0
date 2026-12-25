@@ -8,17 +8,18 @@ const shock = { eyeToEyeMm: 210, strokeMm: 55, mount: 'trunnion' };
 const part = (partType: PartType, specs: Specs): BuildPart => ({ ref: partType, partType, specs, verified: true, physical: false });
 
 describe('rear shock', () => {
-  it('fits when eye-to-eye, stroke and mount match', () => {
-    expect(v(frame, shock)).toEqual(['compatible']);
+  it('fits when eye-to-eye, stroke, mount and hardware match', () => {
     expect(v(frame, { ...shock, hardware: '22.2x8' })).toEqual(['compatible']);
   });
   it('fits with kit for a shorter stroke', () => {
     expect(v(frame, { ...shock, strokeMm: 50 })).toEqual(['conditional']);
   });
-  it('fits with kit for different mounting hardware', () => {
-    const r = checkPair('frame', frame, 'rear_shock', { ...shock, hardware: '30x8' });
-    expect(r.map((x) => x.verdict)).toEqual(['conditional']);
-    expect(r[0]!.findings[0]!.requires).toEqual(['mounting hardware kit 22.2x8']);
+  it('fits with kit for different mounting hardware, or hardware nobody wrote down', () => {
+    for (const s of [{ ...shock, hardware: '30x8' }, shock]) {
+      const r = checkPair('frame', frame, 'rear_shock', s);
+      expect(r.map((x) => x.verdict)).toEqual(['conditional']);
+      expect(r[0]!.findings[0]!.requires).toEqual(['mounting hardware kit 22.2x8']);
+    }
   });
   it('does not fit a longer stroke', () => {
     expect(v(frame, { ...shock, strokeMm: 60 })).toEqual(['incompatible']);
