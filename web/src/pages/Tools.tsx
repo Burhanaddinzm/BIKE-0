@@ -1,6 +1,6 @@
 import { Fragment, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api, label } from '../lib/api';
+import { api, label, lower } from '../lib/api';
 import { Action, Advanced, ErrorBox, Field, Page, Panel } from '../components/ui';
 import { likelyMatch, LikelyPart, MatchList, readBy, SpecsColumn } from '../components/suggestion';
 import { useExpert } from '../lib/view';
@@ -21,7 +21,7 @@ const SuggestionSimple = ({ s, confidence }: { s: any; confidence: number }) => 
     <div className="stack">
       <div className="summary summary-plain">
         <p>
-          {s.partType ? <>Looks like a <strong>{label(s.partType).toLowerCase()}</strong>{what ? <>: <strong>{what}</strong></> : ''}.</> : 'We couldn’t tell what kind of part this is.'}{' '}
+          {s.partType ? <>Looks like a <strong>{lower(s.partType)}</strong>{what ? <>: <strong>{what}</strong></> : ''}.</> : 'We couldn’t tell what kind of part this is.'}{' '}
           {sureness(confidence)}
         </p>
         <p className="muted small" style={{ margin: 0 }}>{NEXT[s.recommendation] ?? ''}</p>

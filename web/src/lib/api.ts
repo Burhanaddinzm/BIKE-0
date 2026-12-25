@@ -26,25 +26,33 @@ export class ApiError extends Error {
   }
 }
 
-const headers = (json: boolean): HeadersInit => {
+/** Header values may only hold Latin-1, and a name like "Əli" or "Łukasz" would make every request fail: send it encoded. */
+export const authHeaders = (): Record<string, string> => {
   const s = getSettings();
-  return { ...(json ? { 'content-type': 'application/json' } : {}), ...(s.apiKey ? { 'x-api-key': s.apiKey } : {}), 'x-actor': s.actor || 'workshop' };
+  const key = s.apiKey.trim();
+  return { ...(key ? { 'x-api-key': encodeURI(key) } : {}), 'x-actor': encodeURIComponent(s.actor.trim() || 'workshop') };
 };
+const headers = (json: boolean): HeadersInit => ({ ...(json ? { 'content-type': 'application/json' } : {}), ...authHeaders() });
+
+/** Fired after every successful change, so counts elsewhere on the page (the sidebar) can refresh. */
+export const CHANGED = 'bike0:changed';
+const changed = <T,>(r: T): T => { window.dispatchEvent(new Event(CHANGED)); return r; };
 
 const handle = async (res: Response) => {
   if (res.status === 204) return null;
   const text = await res.text();
-  const body = text ? JSON.parse(text) : null;
+  let body: any = null;
+  try { body = text ? JSON.parse(text) : null; } catch { /* a proxy's HTML error page: the status says enough */ }
   if (!res.ok) throw new ApiError(res.status, body?.error ?? 'ERROR', body?.message ?? res.statusText, body?.details);
   return body;
 };
 
 export const api = {
   get: <T = any>(path: string): Promise<T> => fetch(path, { headers: headers(false) }).then(handle),
-  post: <T = any>(path: string, body?: unknown): Promise<T> => fetch(path, { method: 'POST', headers: headers(true), body: JSON.stringify(body ?? {}) }).then(handle),
-  put: <T = any>(path: string, body?: unknown): Promise<T> => fetch(path, { method: 'PUT', headers: headers(true), body: JSON.stringify(body ?? {}) }).then(handle),
-  patch: <T = any>(path: string, body?: unknown): Promise<T> => fetch(path, { method: 'PATCH', headers: headers(true), body: JSON.stringify(body ?? {}) }).then(handle),
-  del: (path: string) => fetch(path, { method: 'DELETE', headers: headers(false) }).then(handle),
+  post: <T = any>(path: string, body?: unknown): Promise<T> => fetch(path, { method: 'POST', headers: headers(true), body: JSON.stringify(body ?? {}) }).then(handle).then(changed),
+  put: <T = any>(path: string, body?: unknown): Promise<T> => fetch(path, { method: 'PUT', headers: headers(true), body: JSON.stringify(body ?? {}) }).then(handle).then(changed),
+  patch: <T = any>(path: string, body?: unknown): Promise<T> => fetch(path, { method: 'PATCH', headers: headers(true), body: JSON.stringify(body ?? {}) }).then(handle).then(changed),
+  del: (path: string) => fetch(path, { method: 'DELETE', headers: headers(false) }).then(handle).then(changed),
   upload: <T = any>(path: string, file: File): Promise<T> => {
     const fd = new FormData();
     fd.append('file', file);
@@ -96,9 +104,21 @@ export const money = (minor?: number | null, currency?: string | null) => {
   }
 };
 
-export const label = (s?: string | null) => (s ? s.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase()) : '—');
+const ACRONYMS: Record<string, string> = { bsd: 'BSD', oln: 'OLN', bb: 'BB', fd: 'FD', rd: 'RD', igh: 'IGH', udh: 'UDH', mtb: 'MTB', oem: 'OEM', ai: 'AI' };
+const WORDS: Record<string, string> = { tire: 'tyre', ebike: 'e-bike' };
 
-const ACRONYMS: Record<string, string> = { bsd: 'BSD', oln: 'OLN', bb: 'BB', fd: 'FD', rd: 'RD', igh: 'IGH', udh: 'UDH' };
+/** "2021", "2021–2022", "2024 on", or nothing. */
+export const years = (from?: number | null, to?: number | null) => (!from ? '' : to === from ? String(from) : to ? `${from}–${to}` : `${from} on`);
+
+/** Codes the way a mechanic says them: wheel_front → "Front wheel", tire → "Tyre", mtb → "MTB". */
+export const label = (s?: string | null) => {
+  if (!s) return '—';
+  const side = s.match(/^(.+)_(front|rear)$/);
+  const text = (side ? `${side[2]}_${side[1]}` : s).split(/[_ ]/).map((w) => ACRONYMS[w] ?? WORDS[w] ?? w).join(' ');
+  return text.charAt(0).toUpperCase() + text.slice(1);
+};
+/** The same inside a sentence: "front wheel", but still "BB shell". */
+export const lower = (s?: string | null) => label(s).replace(/^[A-Z](?=[a-z-])/, (c) => c.toLowerCase());
 /** "spindleLengthMm" → "Spindle length (mm)", "rotorThicknessMm.min" → "Rotor thickness (mm), min". */
 export const specLabel = (path: string) =>
   path.split('.').map((seg, i) => {
@@ -106,7 +126,7 @@ export const specLabel = (path: string) =>
     const base = seg.replace(/\[\d+\]$/, '');
     let unit = '';
     let core = base;
-    for (const [suffix, u] of [['Mm', 'mm'], ['Deg', '°'], ['Wh', 'Wh'], ['Percent', '%'], ['Cm', 'cm']] as const) {
+    for (const [suffix, u] of [['Mm', 'mm'], ['Deg', '°'], ['Wh', 'Wh'], ['Percent', '%'], ['Cm', 'cm'], ['W', 'W'], ['A', 'A']] as const) {
       if (core.endsWith(suffix) && core.length > suffix.length) { core = core.slice(0, -suffix.length); unit = ` (${u})`; break; }
     }
     const words = core.replace(/([a-z0-9])([A-Z])/g, '$1 $2').split(' ').map((w, j) => {

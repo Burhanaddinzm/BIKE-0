@@ -23,7 +23,12 @@ export const SettingsPage = () => {
           <Field label="API key" hint="Only needed when the server sets API_KEYS."><input type="password" value={s.apiKey} onChange={(e) => setS({ ...s, apiKey: e.target.value })} autoComplete="off" /></Field>
           <Field label="Your name" hint="Recorded in the audit log for every change you make."><input value={s.actor} onChange={(e) => setS({ ...s, actor: e.target.value })} /></Field>
         </div>
-        <div className="row" style={{ marginTop: 12 }}><button className="btn btn-primary" onClick={() => { saveSettings(s); toast('ok', 'Settings saved'); }}>Save settings</button></div>
+        <div className="row" style={{ marginTop: 12 }}><button className="btn btn-primary" onClick={() => {
+          const before = getSettings();
+          saveSettings({ apiKey: s.apiKey.trim(), actor: s.actor.trim() });
+          // A new key opens (or closes) everything this page loaded at the start, so load it again.
+          if (before.apiKey !== s.apiKey.trim()) window.location.reload(); else toast('ok', 'Settings saved');
+        }}>Save settings</button></div>
       </Panel>
 
       <Panel title="How much detail to show">
@@ -35,7 +40,7 @@ export const SettingsPage = () => {
 
       <Advanced summary="Advanced: tyre/rim table and compatibility graph">
       <Panel title="Tyre / rim width table" actions={<span className="muted small">Rules version {reg?.rulesVersion ?? '?'}</span>}>
-        <p className="small muted" style={{ marginTop: 0 }}>Inner rim width → permitted tyre widths (mm). Values between rows are interpolated. The default is calibrated to the ISO points we could confirm; replace it with your verified ETRTO chart. Saving rebuilds the compatibility graph.</p>
+        <p className="small muted" style={{ marginTop: 0 }}>Which tyre widths each inner rim width may carry, in mm. Values between rows are worked out from their neighbours. The default follows the ISO points we could confirm; replace it with your verified ETRTO chart. Saving rebuilds the compatibility graph.</p>
         <ErrorBox error={err ?? table.error} />
         <table style={{ maxWidth: 480 }}>
           <thead><tr><th>Inner rim</th><th>Min tyre</th><th>Max tyre</th><th /></tr></thead>
@@ -48,14 +53,14 @@ export const SettingsPage = () => {
         </table>
         <div className="row" style={{ marginTop: 10 }}>
           <button className="btn btn-secondary" onClick={() => setRows([...rows, [rows.at(-1)?.[0] ?? 20, 30, 60]])}>Add row</button>
-          <Action kind="primary" onRun={async () => { try { const r = await api.put('/v1/settings/tire-rim-table', { rows }); toast('ok', `Table saved, ${r.graph.edges} graph edges rebuilt`); setErr(null); } catch (e) { setErr(e); } }}>Save table</Action>
+          <Action kind="primary" onRun={async () => { try { const r = await api.put('/v1/settings/tire-rim-table', { rows }); toast('ok', `Table saved, ${r.graph.edges} links rebuilt`); setErr(null); } catch (e) { setErr(e); } }}>Save table</Action>
           <button className="btn btn-ghost" onClick={() => table.data && setRows(table.data.default)}>Load default</button>
         </div>
       </Panel>
 
       <Panel title="Compatibility graph">
         <p className="small muted" style={{ marginTop: 0 }}>Rebuilds happen automatically when rules change. Run one manually after bulk database edits.</p>
-        <Action onRun={async () => { const r = await api.post('/v1/graph/rebuild'); toast('ok', `${r.edges} edges across ${r.parts} parts`); }}>Rebuild graph</Action>
+        <Action onRun={async () => { try { const r = await api.post('/v1/graph/rebuild'); toast('ok', `${r.edges} links across ${r.parts} parts`); } catch (e) { toast('bad', (e as Error).message); } }}>Rebuild graph</Action>
       </Panel>
       </Advanced>
     </Page>

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { api, currencyCode, label, money, qs, useApi } from '../lib/api';
+import { api, currencyCode, label, lower, money, qs, useApi, years } from '../lib/api';
 import { useRegistry, useToast } from '../lib/context';
-import { Action, Empty, ErrorBox, Field, Loading, Modal, Page, Panel, SpecTable, StatusPill, VerdictTag } from '../components/ui';
+import { Action, Empty, ErrorBox, Field, Loading, Modal, Page, Panel, SpecTable, StatusPill } from '../components/ui';
+import { FitCell } from '../components/SlotBoard';
 import { EstNote, EstPrice, PricePanel } from '../components/price';
 import { Pager, PartTypeSelect } from './Catalog';
 
@@ -10,12 +11,25 @@ const STATUSES = ['intake', 'categorized', 'measured', 'verified', 'listed', 're
 const FLOW = ['intake', 'categorized', 'measured', 'verified', 'listed', 'reserved', 'sold'];
 /** Mirrors the server's transition table so the UI only offers legal moves; the server still enforces the gates. */
 const NEXT: Record<string, string[]> = {
-  intake: ['categorized', 'scrapped'], categorized: ['measured', 'verified', 'scrapped'], measured: ['verified', 'categorized', 'scrapped'],
-  verified: ['listed', 'measured', 'scrapped'], listed: ['reserved', 'verified', 'scrapped'], reserved: ['sold', 'listed'], sold: [], scrapped: [],
+  intake: ['scrapped'], // identifying it moves it on by itself
+  categorized: ['measured', 'verified', 'scrapped'], measured: ['verified', 'scrapped'],
+  verified: ['listed', 'measured', 'scrapped'], listed: ['reserved', 'verified', 'scrapped'], reserved: ['sold', 'listed', 'measured'], sold: [], scrapped: [],
 };
-const MOVE_TEXT: Record<string, string> = {
-  categorized: 'Back to categorised', measured: 'Mark measured', verified: 'Verify item', listed: 'List for sale',
-  reserved: 'Reserve', sold: 'Mark sold', scrapped: 'Scrap',
+/** New parts from a maker or distributor skip the bench; used and unbranded ones cannot. A reserved part goes back to it only when something is wrong. */
+const nextMoves = (it: any, blocked: boolean): string[] => (NEXT[it.status] ?? []).filter((to) =>
+  it.status === 'categorized' ? to !== (['used', 'new_china'].includes(it.source) ? 'verified' : 'measured')
+    : it.status === 'reserved' ? to !== (blocked ? 'listed' : 'measured') : true);
+/** What a move is called depends on where the item is now: "verified" is a check on the way up and "off sale" on the way back. */
+const moveText = (from: string, to: string) => ({
+  'verified>measured': 'Reopen for changes', 'listed>verified': 'Take off sale',
+  'reserved>listed': 'Cancel reservation', 'reserved>measured': 'Back to the bench',
+} as Record<string, string>)[`${from}>${to}`] ?? ({
+  measured: 'Mark measured', verified: 'Verify item', listed: 'List for sale', reserved: 'Reserve', sold: 'Mark sold', scrapped: 'Scrap',
+} as Record<string, string>)[to] ?? label(to);
+
+/** One line under "Next step" once nothing stands in the way. */
+const READY: Record<string, string> = {
+  measured: 'All checks pass: verify it.', verified: 'Ready to list.', listed: 'For sale.', reserved: 'Held for a buyer.', sold: 'Sold.', scrapped: 'Scrapped.',
 };
 
 export const InventoryList = () => {
@@ -29,7 +43,7 @@ export const InventoryList = () => {
     <Page title="Inventory" sub="Physical parts on the shelf. An item can only be listed after it passes the verification gate."
       actions={<button className="btn btn-primary" onClick={() => setAdding(true)}>Add an item</button>}>
       <div className="filters">
-        <input type="search" placeholder="Search SKU, description, brand" value={f.search} onChange={(e) => set('search', e.target.value)} />
+        <input type="search" placeholder="Search SKU, part, part number or bin" value={f.search} onChange={(e) => set('search', e.target.value)} />
         <select value={f.status} onChange={(e) => set('status', e.target.value)} aria-label="Status">
           <option value="">Any status</option>
           {STATUSES.map((s) => <option key={s} value={s}>{label(s)}</option>)}
@@ -46,12 +60,12 @@ export const InventoryList = () => {
                 <tbody>
                   {data.items.map((i) => (
                     <tr key={i.id} className="clickable" onClick={() => nav(`/inventory/${i.id}`)}>
-                      <td><Link to={`/inventory/${i.id}`} className="cell-main" onClick={(e) => e.stopPropagation()}>{i.sku}</Link></td>
-                      <td>{i.catalogPart ? `${i.catalogPart.brand} ${i.catalogPart.model}` : <span className="muted">{i.rawDescription ?? 'Not identified'}</span>}<div className="cell-sub">{label(i.partType)}</div></td>
+                      <td><Link to={`/inventory/${i.id}`} className="cell-main nowrap" onClick={(e) => e.stopPropagation()}>{i.sku}</Link></td>
+                      <td>{i.catalogPart ? `${i.catalogPart.brand} ${i.catalogPart.model}` : <span className="muted">{i.rawDescription ?? 'Not identified'}</span>}<div className="cell-sub">{i.partType ? label(i.partType) : 'Not identified yet'}</div></td>
                       <td>{label(i.source)}</td>
                       <td>{i.conditionGrade ?? '—'}</td>
                       <td><StatusPill s={i.status} /></td>
-                      <td>{i.locationBin ?? '—'}</td>
+                      <td className="nowrap">{i.locationBin ?? '—'}</td>
                       <td className="num"><EstPrice e={i.estimate} /></td>
                       <td className="num">{money(i.price, i.currency)}</td>
                     </tr>
@@ -149,7 +163,7 @@ export const ItemDetail = () => {
   return (
     <Page
       title={<>{it.sku} <span className="muted" style={{ fontWeight: 500 }}>{it.catalogPart ? `${it.catalogPart.brand} ${it.catalogPart.model}` : 'Not identified'}</span></>}
-      sub={<>{label(it.source)}{it.donorBikeId && <> from <Link to={`/intake/${it.donorBikeId}`}>donor bike</Link></>}. {it.rawDescription}</>}
+      sub={<>{label(it.source)}{it.donorBikeId && <> from a <Link to={`/intake/${it.donorBikeId}`}>donor bike</Link></>}. {it.rawDescription}</>}
     >
       <div className="lifecycle" aria-label="Lifecycle">
         {FLOW.map((s, i) => <span key={s} className={`lc-step${s === it.status ? ' lc-now' : i < stepIdx ? ' lc-done' : ''}`}>{label(s)}</span>)}
@@ -176,15 +190,15 @@ export const ItemDetail = () => {
             <Measurements item={it} measures={measures} checks={sell.data?.measurementChecks ?? []} locked={locked}
               onSave={(m) => run(() => api.post(`/v1/inventory/${id}/measurements`, m), 'Measurements saved')} />
           )}
-          <Photos item={it} locked={['verified', 'listed', 'reserved', 'sold'].includes(it.status)} onChange={refresh} />
+          <Photos item={it} canRemove={!locked} canAdd={!['sold', 'scrapped'].includes(it.status)} onChange={refresh} />
           {it.catalogPart && (
             <Panel title="Fits these bikes">
-              {sell.data?.measurementChecks?.some((c: any) => c.ok === false) && <p className="small" style={{ marginTop: 0, color: 'var(--no)' }}>Based on catalog specs — the measurements disagree, so fix the catalog link before trusting this list.</p>}
+              {sell.data?.measurementChecks?.some((c: any) => c.ok === false) && <p className="small" style={{ marginTop: 0, color: 'var(--no)' }}>This list uses the catalog specs, and the measurements disagree with them. Fix the catalog link before trusting it.</p>}
               {!bikes.data ? <Loading /> : bikes.data.length === 0 ? <Empty>No known bike model accepts this part as-is.</Empty> : (
                 <table><tbody>{bikes.data.map((b, i) => (
                   <tr key={i}>
-                    <td><Link to={`/bikes/${b.bikeModel.id}`}>{b.bikeModel.brand} {b.bikeModel.model}</Link><div className="cell-sub">{label(b.slot)}</div></td>
-                    <td>{b.guaranteedFit ? <span className="ok-line">Guaranteed</span> : <VerdictTag v={b.verdict} small />}</td>
+                    <td><Link to={`/bikes/${b.bikeModel.id}`}>{b.bikeModel.brand} {b.bikeModel.model}</Link><div className="cell-sub">{[years(b.bikeModel.yearFrom, b.bikeModel.yearTo), label(b.slot)].filter(Boolean).join(', ')}</div></td>
+                    <td className="nowrap"><FitCell verdict={b.verdict} guaranteed={b.guaranteedFit} unverified={b.unverified} own={b.slot} /></td>
                     <td className="small">{b.requires.join('; ')}</td>
                   </tr>
                 ))}</tbody></table>
@@ -194,13 +208,15 @@ export const ItemDetail = () => {
         </div>
         <div>
           <Panel title="Next step">
-            {sell.data && (sell.data.blockers.length === 0
-              ? <p className="ok-line">Ready to list.</p>
-              : <><p className="small" style={{ marginTop: 0 }}>Before this can be sold:</p><ul className="blockers">{sell.data.blockers.map((b: string) => <li key={b}>{b}</li>)}</ul></>)}
+            {it.usedIn && <p className="small" style={{ marginTop: 0 }}>Used in the build <Link to={`/builds/${it.usedIn.buildId}`}>{it.usedIn.name}</Link> ({it.usedIn.slots.map(lower).join(' and ')}). Take it out there before you sell it on its own.</p>}
+            {it.status === 'sold' || it.status === 'scrapped' ? <p className="small" style={{ margin: 0 }}>{READY[it.status]}</p>
+              : sell.data && (sell.data.blockers.length === 0
+                ? <p className="ok-line">{READY[it.status] ?? 'Nothing in the way.'}</p>
+                : <><p className="small" style={{ marginTop: 0 }}>Before this can be sold:</p><ul className="blockers">{sell.data.blockers.map((b: string) => <li key={b}>{b.charAt(0).toUpperCase() + b.slice(1)}</li>)}</ul></>)}
             <div className="row" style={{ marginTop: 12 }}>
-              {(NEXT[it.status] ?? []).map((to) => (
+              {nextMoves(it, !!sell.data?.blockers.length).map((to) => (
                 <Action key={to} kind={to === 'scrapped' ? 'danger' : FLOW.indexOf(to) > stepIdx ? 'primary' : 'secondary'}
-                  onRun={() => run(() => api.post(`/v1/inventory/${id}/transition`, { to }), `${label(to)}`)}>{MOVE_TEXT[to] ?? label(to)}</Action>
+                  onRun={() => run(() => api.post(`/v1/inventory/${id}/transition`, { to }), it.status === 'listed' && to === 'verified' ? 'Taken off sale' : label(to))}>{moveText(it.status, to)}</Action>
               ))}
             </div>
           </Panel>
@@ -247,7 +263,8 @@ const Measurements = ({ item, measures, checks, locked, onSave }: { item: any; m
   );
 };
 
-const Photos = ({ item, locked, onChange }: { item: any; locked: boolean; onChange: () => void }) => {
+/** Photos can always be added. They stop being removable once a person has verified the part with them. */
+const Photos = ({ item, canRemove, canAdd, onChange }: { item: any; canRemove: boolean; canAdd: boolean; onChange: () => void }) => {
   const toast = useToast();
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
@@ -269,17 +286,17 @@ const Photos = ({ item, locked, onChange }: { item: any; locked: boolean; onChan
           {item.photos.map((url: string) => (
             <div key={url} className="photo">
               <img src={url} alt={`${item.sku} photo`} loading="lazy" />
-              {!locked && url.startsWith('/v1/photos/') && <button onClick={async () => { try { await api.del(url); onChange(); } catch (e) { setErr(e); } }}>Remove</button>}
+              {canRemove && url.startsWith('/v1/photos/') && <button onClick={async () => { try { await api.del(url); onChange(); } catch (e) { setErr(e); } }}>Remove</button>}
             </div>
           ))}
         </div>
       )}
-      {!locked && (
+      {canAdd && (
         <div className={`drop${over ? ' is-over' : ''}`} role="button" tabIndex={0}
-          onClick={() => input.current?.click()} onKeyDown={(e) => e.key === 'Enter' && input.current?.click()}
+          onClick={() => input.current?.click()} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), input.current?.click())}
           onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
           onDrop={(e) => { e.preventDefault(); setOver(false); upload(e.dataTransfer.files); }}>
-          Drop photos here or click to choose. Include the label or part number for AI identification.
+          Drop photos here or click to choose.{!item.catalogPart && ' Include the label or part number: it helps to identify the part.'}
           <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={async (e) => { const el = e.currentTarget; await upload(el.files); el.value = ''; }} />
         </div>
       )}
@@ -306,7 +323,7 @@ const ItemFields = ({ item, onSave }: { item: any; onSave: (patch: any) => void 
         <Field label="Storage bin"><input value={bin} onChange={(e) => setBin(e.target.value)} /></Field>
         <Field label="Notes"><textarea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
         <dl className="kv small">
-          <dt>Cost share</dt><dd>{money(item.cost, item.currency)}</dd>
+          <dt>{item.donorBikeId ? 'Cost share' : 'Cost'}</dt><dd>{item.cost ? money(item.cost, item.currency) : 'not recorded'}</dd>
           {item.verifiedBy && <><dt>Verified by</dt><dd>{item.verifiedBy}</dd></>}
         </dl>
         <div><button className="btn btn-primary" onClick={() => onSave({
@@ -328,7 +345,7 @@ const ListingPanel = ({ itemId, version }: { itemId: string; version: string }) 
   const { data, error, reload } = useApi<any>(open ? `/v1/inventory/${itemId}/listing` : null);
   useEffect(() => { if (open) reload(); }, [version]); // eslint-disable-line react-hooks/exhaustive-deps
   const copy = async (text: string, what: string) => {
-    try { await navigator.clipboard.writeText(text); toast('ok', `${what} copied`); } catch { toast('bad', 'Clipboard unavailable — select the text and copy it'); }
+    try { await navigator.clipboard.writeText(text); toast('ok', `${what} copied`); } catch { toast('bad', 'The clipboard is not available. Select the text and copy it'); }
   };
   return (
     <Panel title="Marketplace listing" actions={<button className="btn btn-secondary" onClick={() => setOpen(!open)}>{open ? 'Hide' : 'Generate listing'}</button>}>

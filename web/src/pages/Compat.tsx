@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { api, label, qs, useApi } from '../lib/api';
+import { api, label, lower, qs, useApi } from '../lib/api';
 import { useRegistry, useToast } from '../lib/context';
 import { useExpert } from '../lib/view';
 import { Checks, Empty, ErrorBox, Field, JsonEditor, Page, Panel, SpecTable, StatusPill, VerdictTag } from '../components/ui';
@@ -73,12 +73,14 @@ const Picker = ({ types, onPick, autoFocus }: { types: string[] | null; onPick: 
   const [q, setQ] = useState('');
   const [type, setType] = useState('');
   useEffect(() => { if (type && types && !types.includes(type)) setType(''); }, [types, type]);
+  const box = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (autoFocus) box.current?.focus(); }, [autoFocus]);
   const { data, loading } = useApi<{ items: any[] }>(q.trim().length >= 2 || type ? `/v1/catalog-parts${qs({ search: q.trim() || undefined, partType: type || undefined, limit: 15 })}` : null);
   const items = (data?.items ?? []).filter((p) => !types || types.includes(p.partType));
   return (
     <div className="stack">
       <div className="picker-bar">
-        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Brand, model or part number" aria-label="Search the catalog" autoFocus={autoFocus} />
+        <input ref={box} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Brand, model or part number" aria-label="Search the catalog" />
         <select value={type} onChange={(e) => setType(e.target.value)} aria-label="Kind of part">
           <option value="">{types ? 'Any kind that connects' : 'Any kind of part'}</option>
           {choices.map((t) => <option key={t} value={t}>{label(t)}</option>)}
@@ -103,59 +105,84 @@ const Picker = ({ types, onPick, autoFocus }: { types: string[] | null; onPick: 
   );
 };
 
-/** "Not in the catalog?" Describe it in words; the part reader turns it into a part type and specs. */
+/**
+ * "Not in the catalog?" Describe it in words; the part reader turns it into a part type and specs. When the words fit a
+ * catalog part without naming it for certain ("27.2 seatpost": a dropper or not?), the person decides, not us.
+ */
 const Describe = ({ onRead }: { onRead: (s: Side, note: string) => void }) => {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<unknown>(null);
+  const [read, setRead] = useState<{ typed: Side; matches: any[] } | null>(null);
+  const useTyped = (s: Side) => onRead(s, 'Read from your description. Anything it didn’t say stays unknown.');
   const run = async () => {
-    setBusy(true); setErr(null);
+    setBusy(true); setErr(null); setRead(null);
     try {
-      const r = await api.post('/v1/categorize', { text });
-      const s = r.suggestion;
-      const match = (s.catalogMatches ?? []).find((m: any) => m.id === s.catalogPick?.id);
-      if (match) onRead(fromCatalog(match), `Matched to the catalog part ${match.brand} ${match.model}.`);
-      else if (s.partType) onRead({ partType: s.partType, specs: s.specs ?? {}, specText: JSON.stringify(s.specs ?? {}, null, 2), name: text.trim(), source: 'described' }, 'Read from your description. Anything it didn’t say stays unknown.');
-      else setErr(new Error('Couldn’t tell what kind of part that is. Add the part type, e.g. “27.2 seatpost” or “BSA 68mm bottom bracket”.'));
+      const s = (await api.post('/v1/categorize', { text })).suggestion;
+      const matches: any[] = s.catalogMatches ?? [];
+      const pick = matches.find((m) => m.id === s.catalogPick?.id);
+      if (pick) { onRead(fromCatalog(pick), `Matched to the catalog part ${pick.brand} ${pick.model}.`); return; }
+      if (!s.partType) { setErr(new Error('Couldn’t tell what kind of part that is. Add the part type, e.g. “27.2 seatpost” or “BSA 68mm bottom bracket”.')); return; }
+      const typed: Side = { partType: s.partType, specs: s.specs ?? {}, specText: JSON.stringify(s.specs ?? {}, null, 2), name: text.trim(), source: 'described' };
+      if (matches.length) setRead({ typed, matches: matches.slice(0, 4) }); else useTyped(typed);
     } catch (e) { setErr(e); } finally { setBusy(false); }
   };
+  const one = read?.matches.length === 1;
   return (
     <div className="stack">
       <div className="picker-bar">
-        <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && text.trim().length >= 3) void run(); }} placeholder="e.g. 31.6 seatpost, or Shimano HG50 8 speed 11-32 cassette" aria-label="Describe the part" autoFocus />
+        <input value={text} onChange={(e) => { setText(e.target.value); setRead(null); }} onKeyDown={(e) => { if (e.key === 'Enter' && text.trim().length >= 3) void run(); }} placeholder="e.g. 31.6 seatpost, or Shimano HG50 8 speed 11-32 cassette" aria-label="Describe the part" autoFocus />
         <button className="btn btn-secondary" disabled={busy || text.trim().length < 3} onClick={run}>{busy ? 'Reading…' : 'Read it'}</button>
       </div>
       <ErrorBox error={err} />
+      {read && (
+        <>
+          <p className="small" style={{ margin: 0 }}><strong>Is it {one ? 'this one' : 'one of these'}?</strong> We know {one ? 'its' : 'their'} full specs, so the answer will be better.</p>
+          <ul className="pick-list">
+            {read.matches.map((p) => (
+              <li key={p.id}>
+                <button className="pick" onClick={() => onRead(fromCatalog(p), 'You picked this from what you described.')}>
+                  <span><span className="cell-main">{p.brand} {p.model}</span><span className="cell-sub">{label(p.partType)}{p.modelCode ? `, ${p.modelCode}` : ''}</span></span>
+                  <StatusPill s={p.specStatus} />
+                </button>
+              </li>
+            ))}
+          </ul>
+          <button className="btn btn-ghost" style={{ alignSelf: 'flex-start' }} onClick={() => useTyped(read.typed)}>{one ? 'No' : 'None of these'}: use only what I typed</button>
+        </>
+      )}
     </div>
   );
 };
 
-const SideCard = ({ title, side, onChange, onClear, otherType }: {
-  title: string; side: Side | null; onChange: (s: Side) => void; onClear: () => void; otherType?: string;
+const SideCard = ({ title, side, onChange, onClear, otherType, next }: {
+  title: string; side: Side | null; onChange: (s: Side) => void; onClear: () => void; otherType?: string; next: boolean;
 }) => {
   const reg = useRegistry();
   const expert = useExpert();
   const [mode, setMode] = useState<'pick' | 'describe' | 'type' | null>(side ? null : 'pick');
+  const [opened, setOpened] = useState(false); // by a click, so the search box may take the cursor
+  const open = (m: 'pick' | 'describe' | 'type') => { setOpened(true); setMode(m); };
   const [note, setNote] = useState('');
   // A side filled from outside (shared link, swap, "check this one") closes the picker; clearing opens it.
   useEffect(() => { setMode(side ? null : 'pick'); }, [side?.catalogId, side?.name, side?.partType]); // eslint-disable-line react-hooks/exhaustive-deps
   const types = useMemo(() => (otherType ? connectsTo(reg, otherType) : null), [reg, otherType]);
-  const done = (s: Side, n = '') => { onChange(s); setNote(n); setMode(null); };
+  const done = (s: Side, n = '') => { onChange(s); setNote(n); setMode(null); setOpened(false); };
 
   const tabs = (
     <div className="seg" role="group" aria-label="How to choose this part" style={{ alignSelf: 'flex-start' }}>
-      <button aria-pressed={mode === 'pick'} onClick={() => setMode('pick')}>From catalog</button>
-      <button aria-pressed={mode === 'describe'} onClick={() => setMode('describe')}>Describe it</button>
-      {expert && <button aria-pressed={mode === 'type'} onClick={() => setMode('type')}>Type specs</button>}
+      <button aria-pressed={mode === 'pick'} onClick={() => open('pick')}>From catalog</button>
+      <button aria-pressed={mode === 'describe'} onClick={() => open('describe')}>Describe it</button>
+      {expert && <button aria-pressed={mode === 'type'} onClick={() => open('type')}>Type specs</button>}
     </div>
   );
 
   return (
-    <Panel title={title} actions={side && !mode ? <div className="row"><button className="btn btn-ghost" onClick={() => setMode('pick')}>Change</button><button className="btn btn-ghost" onClick={onClear}>Clear</button></div> : undefined}>
+    <Panel title={title} actions={side && !mode ? <div className="row"><button className="btn btn-ghost" onClick={() => open('pick')}>Change</button><button className="btn btn-ghost" onClick={onClear}>Clear</button></div> : undefined}>
       {mode ? (
         <div className="stack">
           {tabs}
-          {mode === 'pick' && <Picker types={types} onPick={(p) => done(fromCatalog(p))} autoFocus />}
+          {mode === 'pick' && <Picker types={types} onPick={(p) => done(fromCatalog(p))} autoFocus={next || opened} />}
           {mode === 'describe' && <Describe onRead={done} />}
           {mode === 'type' && (
             <TypeSpecs initial={side} onDone={(s) => done(s)} />
@@ -202,25 +229,23 @@ const TypeSpecs = ({ initial, onDone }: { initial: Side | null; onDone: (s: Side
     <div className="stack">
       <Field label="Part type"><PartTypeSelect value={type} onChange={setType} /></Field>
       <Field label="Specs (JSON)"><JsonEditor value={text} rows={8} onChange={(t, p) => { setText(t); setSpecs(p); }} /></Field>
-      <button className="btn btn-secondary" style={{ alignSelf: 'flex-start' }} disabled={specs === undefined} onClick={() => onDone({ partType: type, specs, specText: text, name: `Typed ${label(type).toLowerCase()}`, source: 'typed' })}>Use these specs</button>
+      <button className="btn btn-secondary" style={{ alignSelf: 'flex-start' }} disabled={specs === undefined} onClick={() => onDone({ partType: type, specs, specText: text, name: `Typed ${lower(type)}`, source: 'typed' })}>Use these specs</button>
     </div>
   );
 };
 
 // ───────────────────────────── alternatives ─────────────────────────────
 
-/** Catalog parts of `wantType` that the compatibility graph says fit `anchor`. */
-const Alternatives = ({ anchor, wantType, current, onUse }: { anchor: Side; wantType: string; current?: string; onUse: (id: string) => void }) => {
+/** Catalog parts that could take the other part's place next to `anchor`: they pass every check between these two slots. */
+const Alternatives = ({ anchor, wantType, slots, current, onUse }: { anchor: Side; wantType: string; slots: { mine: string; theirs: string }; current?: string; onUse: (id: string) => void }) => {
   const [stockOnly, setStockOnly] = useState(false);
   const [fitsOnly, setFitsOnly] = useState(false);
   const { data, loading } = useApi<any[]>(anchor.catalogId ? `/v1/catalog-parts/${anchor.catalogId}/neighbours` : null);
-  const rows = (data ?? [])
-    .filter((r) => r.part_type === wantType && r.id !== current)
+  const uniq = (data ?? [])
+    .filter((r) => r.slot === slots.mine && r.neighbour_slot === slots.theirs && r.part_type === wantType && r.id !== current)
     .filter((r) => !stockOnly || r.in_stock > 0)
     .filter((r) => !fitsOnly || r.verdict === 'compatible')
     .sort((x, y) => (y.in_stock > 0 ? 1 : 0) - (x.in_stock > 0 ? 1 : 0) || (x.verdict === 'compatible' ? 0 : 1) - (y.verdict === 'compatible' ? 0 : 1));
-  const seen = new Set<string>();
-  const uniq = rows.filter((r) => (seen.has(r.id) ? false : (seen.add(r.id), true)));
   if (!anchor.catalogId) return <p className="small muted">Pick {anchor.name ? 'that part' : 'a part'} from the catalog to see alternatives.</p>;
   return (
     <div className="stack">
@@ -229,7 +254,7 @@ const Alternatives = ({ anchor, wantType, current, onUse }: { anchor: Side; want
         <label className="row"><input type="checkbox" checked={fitsOnly} onChange={(e) => setFitsOnly(e.target.checked)} /> No extra parts needed</label>
       </div>
       {loading ? <p className="small muted">Looking…</p> : uniq.length === 0 ? (
-        <Empty>No other {label(wantType).toLowerCase()} in the catalog is known to fit{stockOnly || fitsOnly ? ' with these filters' : ''}. Only parts with complete specs are compared.</Empty>
+        <Empty>No other {lower(wantType)} in the catalog is known to fit{stockOnly || fitsOnly ? ' with these filters' : ''}. Only parts with complete specs are compared.</Empty>
       ) : (
         <table>
           <tbody>
@@ -315,7 +340,8 @@ export const CompatTool = () => {
     try { await navigator.clipboard.writeText(window.location.href); toast('ok', 'Link copied'); } catch { toast('bad', 'Could not copy. Copy the address bar instead.'); }
   };
 
-  const unchecked = [a, b].filter((s): s is Side => !!s && (s.source !== 'catalog' || s.specStatus !== 'verified'));
+  const compared = !!res?.results?.some((r: any) => r.applies !== false);
+  const unchecked = !compared ? [] : [a, b].filter((s): s is Side => !!s && (s.source !== 'catalog' || s.specStatus !== 'verified'));
   const bothSet = !!a && !!b;
 
   return (
@@ -331,8 +357,8 @@ export const CompatTool = () => {
       )}
     >
       <div className="grid-2">
-        <SideCard title="First part" side={a} onChange={(s) => { setA(s); setPairKey(''); }} onClear={() => setA(null)} otherType={b?.partType} />
-        <SideCard title="Second part" side={b} onChange={(s) => { setB(s); setPairKey(''); }} onClear={() => setB(null)} otherType={a?.partType} />
+        <SideCard title="First part" side={a} onChange={(s) => { setA(s); setPairKey(''); }} onClear={() => setA(null)} otherType={b?.partType} next={!a} />
+        <SideCard title="Second part" side={b} onChange={(s) => { setB(s); setPairKey(''); }} onClear={() => setB(null)} otherType={a?.partType} next={!!a && !b} />
       </div>
 
       {!a && !b && recent.length > 0 && (
@@ -348,10 +374,10 @@ export const CompatTool = () => {
       {bothSet && !pair && (
         <Panel title="Nothing to check">
           <p style={{ marginTop: 0 }}>
-            A <strong>{label(a.partType).toLowerCase()}</strong> and a <strong>{label(b.partType).toLowerCase()}</strong> don’t touch each other on a bike, so there’s no fit to check.
+            A <strong>{lower(a.partType)}</strong> and a <strong>{lower(b.partType)}</strong> don’t touch each other on a bike, so there’s no fit to check.
           </p>
           <p className="small muted" style={{ marginBottom: 0 }}>
-            A {label(a.partType).toLowerCase()} connects to: {connectsTo(reg, a.partType).map((t) => label(t).toLowerCase()).join(', ') || 'nothing'}.
+            A {lower(a.partType)} connects to: {connectsTo(reg, a.partType).map((t) => lower(t)).join(', ') || 'nothing'}.
           </p>
           <div className="row" style={{ marginTop: 12 }}>
             <button className="btn btn-secondary" onClick={() => setB(null)}>Pick a second part that connects</button>
@@ -390,8 +416,8 @@ export const CompatTool = () => {
           title="Other options"
           actions={a.catalogId && b.catalogId ? (
             <div className="seg" role="group" aria-label="Which part to replace">
-              <button aria-pressed={altFor === 'b'} onClick={() => setAltFor('b')}>Other {label(b.partType).toLowerCase()}s</button>
-              <button aria-pressed={altFor === 'a'} onClick={() => setAltFor('a')}>Other {label(a.partType).toLowerCase()}s</button>
+              <button aria-pressed={altFor === 'b'} onClick={() => setAltFor('b')}>Other {lower(b.partType)}s</button>
+              <button aria-pressed={altFor === 'a'} onClick={() => setAltFor('a')}>Other {lower(a.partType)}s</button>
             </div>
           ) : undefined}
         >
@@ -401,8 +427,8 @@ export const CompatTool = () => {
             const want = replaceB ? b : a;
             return (
               <>
-                <p className="small muted" style={{ marginTop: 0 }}>{label(want.partType)}s in the catalog that fit <strong>{anchor.name}</strong>. Only this one connection is checked, not the rest of the bike.</p>
-                <Alternatives anchor={anchor} wantType={want.partType} current={want.catalogId} onUse={(id) => void loadPart(replaceB ? 'b' : 'a', id)} />
+                <p className="small muted" style={{ marginTop: 0 }}>{label(want.partType)}s in the catalog that fit <strong>{anchor.name}</strong>. Only these two parts are compared, not the rest of the bike.</p>
+                <Alternatives anchor={anchor} wantType={want.partType} slots={replaceB ? { mine: pair.a, theirs: pair.b } : { mine: pair.b, theirs: pair.a }} current={want.catalogId} onUse={(id) => void loadPart(replaceB ? 'b' : 'a', id)} />
               </>
             );
           })()}

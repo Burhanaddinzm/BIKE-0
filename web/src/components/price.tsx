@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { api, currencyCode, label, money, useApi } from '../lib/api';
+import { api, currencyCode, lower, money, useApi } from '../lib/api';
 import { useToast } from '../lib/context';
 import { useExpert } from '../lib/view';
 import { Action, ErrorBox, Loading, Panel } from './ui';
@@ -65,7 +65,7 @@ export const PricePanel = ({ partId }: { partId: string }) => {
           ))}</tbody></table>
         </details>
       )}
-      {expert && p.searchedFor && <p className="muted small" style={{ marginBottom: 0 }}>Searched for <code>{p.searchedFor}</code>{p.checkedAt && `, ${p.leftOut} results left out (other parts, bundles, used, outliers)`}.</p>}
+      {expert && p.searchedFor && <p className="muted small" style={{ marginBottom: 0 }}>Searched for <code>{p.searchedFor}</code>{p.checkedAt && (p.leftOut ? `, ${p.leftOut} ${p.leftOut === 1 ? 'result' : 'results'} left out (other parts, bundles, used, outliers)` : ', no results left out')}.</p>}
     </Panel>
   );
 };
@@ -83,16 +83,16 @@ export const ValuePanel = ({ v, what }: { v?: BikeValue | null; what: 'build' | 
   if (!v || !v.parts) return null;
   return (
     <Panel title="Estimated value">
-      {v.priced === 0 ? <p className="small" style={{ margin: 0 }}>None of the {v.parts} parts has a price estimate yet.</p> : <>
-        <p className="est-big">≈ {approx(v.total, v.currency)} <small>{v.priced === v.parts ? `all ${v.parts} parts, bought new` : `${v.priced} of ${v.parts} parts, bought new`}</small></p>
+      {v.priced === 0 ? <p className="small" style={{ margin: 0 }}>{v.parts === 1 ? 'The one part in it has no price estimate yet.' : `None of the ${v.parts} parts has a price estimate yet.`}</p> : <>
+        <p className="est-big">≈ {approx(v.total, v.currency)} <small>{v.priced === v.parts ? (v.parts === 1 ? 'one part, bought new' : `all ${v.parts} parts, bought new`) : `${v.priced} of ${v.parts} parts, bought new`}</small></p>
         <dl className="kv small">
           <dt>Range</dt><dd>{approx(v.low, v.currency)} to {approx(v.high, v.currency)}</dd>
           {v.asking && <><dt>Your own prices</dt><dd>{money(v.asking.total, v.currency)} for {v.asking.items} stock {v.asking.items === 1 ? 'part' : 'parts'}</dd></>}
           {v.oldest && <><dt>Oldest price from</dt><dd>{day(v.oldest)}{v.outdatedParts > 0 && <span className="est-old"> {v.outdatedParts} out of date</span>}</dd></>}
         </dl>
-        {v.unpriced.length > 0 && <p className="small" style={{ margin: '8px 0 0' }}><strong>Not in the total:</strong> {v.unpriced.map(label).join(', ')}. The full cost is higher.</p>}
+        {v.unpriced.length > 0 && <p className="small" style={{ margin: '8px 0 0' }}><strong>Not in the total:</strong> {v.unpriced.map(lower).join(', ')}. The full cost is higher.</p>}
         <Warning>
-          Parts added up at online shop averages{v.roughParts > 0 && `, ${v.roughParts} of them rough guesses`}. A complete or used {what === 'bike' ? 'bike' : 'build'} usually sells for less than its parts bought new.
+          Parts added up at online shop averages{v.roughParts > 0 && `, ${v.roughParts} of them ${v.roughParts === 1 ? 'a rough guess' : 'rough guesses'}`}. A complete or used {what === 'bike' ? 'bike' : 'build'} usually sells for less than its parts bought new.
         </Warning>
       </>}
     </Panel>
@@ -120,7 +120,7 @@ export const PriceStatus = () => {
         <p className="small muted">Parts in stock or in a build are checked every {s.refreshDays.stock} days, the rest every {s.refreshDays.rest}, as far as the monthly searches allow.</p>
         {s.searches.used >= Math.floor(s.searches.limit * 0.9) && s.due > 0 && <p className="est-warning">This month's automatic searches are used up. Prices stay as they are until next month, or raise PRICE_MONTHLY_SEARCHES.</p>}
         {s.lastError && <p className="est-warning">Last search failed: {s.lastError.message}.</p>}
-      </> : <p className="small" style={{ margin: 0 }}>{s.reason} See “Price estimates” in the README.</p>)}
+      </> : <p className="small" style={{ margin: 0 }}>{s.reason} <a href="https://github.com/Burhanaddinzm/BIKE-0#8-price-estimates" target="_blank" rel="noreferrer">How it works and how to set it up</a></p>)}
     </Panel>
   );
 };

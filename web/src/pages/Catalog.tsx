@@ -2,21 +2,25 @@ import { Fragment, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api, label, qs, specLabel, useApi } from '../lib/api';
 import { useRegistry, useToast } from '../lib/context';
-import { Action, Empty, ErrorBox, Field, Hint, JsonEditor, Loading, Modal, Page, Panel, SpecTable, StatusPill, VerdictTag } from '../components/ui';
+import { Action, Empty, ErrorBox, Field, Hint, JsonEditor, Loading, Modal, Page, Panel, SpecTable, StatusPill, useSpecName, VerdictTag } from '../components/ui';
 import { EstNote, EstPrice, PricePanel, type Estimate } from '../components/price';
 import { specHelp } from '../lib/glossary';
+import { useExpert } from '../lib/view';
 
 export type CatalogPart = {
   id: string; partType: string; brand: string; model: string; modelCode: string | null; specs: Record<string, any>;
   specStatus: string; source: string; origin: string | null; missingFields: string[]; verifiedBy: string | null; notes: string | null; estimate?: Estimate | null;
 };
 
-export const PartTypeSelect = ({ value, onChange, allowAll }: { value: string; onChange: (v: string) => void; allowAll?: boolean }) => {
+const SOURCE: Record<string, string> = { seed: 'Came with Bike[0].', manual: 'Added by hand.', import: 'Imported with a bike.', ai: 'Created from a reviewed suggestion.' };
+
+export const PartTypeSelect = ({ value, onChange, allowAll, allowEmpty }: { value: string; onChange: (v: string) => void; allowAll?: boolean; allowEmpty?: boolean }) => {
   const reg = useRegistry();
   return (
     <select value={value} onChange={(e) => onChange(e.target.value)} aria-label="Part type">
       {allowAll && <option value="">All part types</option>}
-      {reg?.partTypes.map((t) => <option key={t.type} value={t.type}>{label(t.type)}</option>)}
+      {allowEmpty && <option value="">Choose a part type</option>}
+      {[...(reg?.partTypes ?? [])].sort((a, b) => label(a.type).localeCompare(label(b.type))).map((t) => <option key={t.type} value={t.type}>{label(t.type)}</option>)}
     </select>
   );
 };
@@ -119,7 +123,7 @@ export const CatalogForm = ({ initial, onSaved }: { initial?: Partial<CatalogPar
         </Field>
       </div>
       <div className="grid-main">
-        <Field label="Specs (JSON, millimetres and teeth)" hint={editing ? 'Changing specs sends a verified part back to review.' : undefined}>
+        <Field label="Specs (JSON, millimetres and teeth)" hint={editing ? 'Changing the specs, brand or part number sends a verified part back to review, and its stock back to the bench.' : undefined}>
           <JsonEditor value={specText} rows={16} onChange={(t, p) => { setSpecText(t); setSpecs(p); }} />
         </Field>
         <div className="stack">
@@ -165,17 +169,21 @@ export const CatalogDetail = () => {
   const [ref, setRef] = useState('');
   const toast = useToast();
   const nav = useNavigate();
+  const nameOf = useSpecName();
+  const expert = useExpert();
+  // One group per place on the bike. A part that meets this one twice (a bar and both brake levers) is listed once.
   const groups = useMemo(() => {
     const g: Record<string, any[]> = {};
-    (nb.data ?? []).forEach((n) => (g[n.connection] ??= []).push(n));
-    return Object.entries(g);
+    (nb.data ?? []).forEach((n) => { const at = (g[n.neighbour_slot] ??= []); if (!at.some((x) => x.id === n.id)) at.push(n); });
+    return Object.entries(g).sort(([a], [b]) => label(a).localeCompare(label(b)));
   }, [nb.data]);
+  const fitCount = new Set((nb.data ?? []).map((n) => n.id)).size;
   if (error) return <Page title="Catalog part"><ErrorBox error={error} /></Page>;
   if (!p) return <Page title="Catalog part"><Loading /></Page>;
   return (
     <Page
       title={`${p.brand} ${p.model}`}
-      sub={<>{label(p.partType)}{p.modelCode && <>, part number <strong>{p.modelCode}</strong></>}. Source: {p.source}.</>}
+      sub={<>{label(p.partType)}{p.modelCode && <>, part number <strong>{p.modelCode}</strong></>}. {SOURCE[p.source] ?? `Source: ${p.source}.`}</>}
       actions={<>
         <button className="btn btn-secondary" onClick={() => setMode('copy')}>Duplicate</button>
         <button className="btn btn-secondary" onClick={() => setMode('edit')}>Edit</button>
@@ -186,26 +194,29 @@ export const CatalogDetail = () => {
           <Panel title="Specifications" actions={<StatusPill s={p.specStatus} />}>
             <SpecTable specs={p.specs} highlight={p.missingFields} />
           </Panel>
-          <Panel title="Fits with" actions={<span className="muted small">{nb.data?.length ?? 0} graph edges</span>}>
-            {groups.length === 0 ? <Empty>No compatible parts in the catalog yet.</Empty> : groups.map(([conn, list]) => (
-              <details key={conn} style={{ marginBottom: 8 }}>
-                <summary><strong>{label(conn.replace(/-/g, ' ↔ '))}</strong> <span className="muted small">({list.length})</span></summary>
-                <div className="table-wrap">
-                  <table>
-                    <tbody>
-                      {list.map((n) => (
-                        <tr key={n.id + conn}>
-                          <td><Link to={`/catalog/${n.id}`}>{n.brand} {n.model}</Link><div className="cell-sub">{label(n.part_type)}</div></td>
-                          <td><VerdictTag v={n.verdict} small /></td>
-                          <td className="small">{n.requires?.join('; ')}</td>
-                          <td className="num small">{n.in_stock ? `${n.in_stock} in stock` : ''}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </details>
-            ))}
+          <Panel title="Fits with" actions={<span className="muted small">{fitCount} part{fitCount === 1 ? '' : 's'}</span>}>
+            {!nb.data ? <Loading /> : groups.length === 0 ? <Empty>{p.missingFields.length > 0 ? 'Fill in the missing specs to see what fits.' : 'Nothing in the catalog is known to fit this part.'}</Empty> : <>
+              <p className="small muted" style={{ marginTop: 0 }}>Every check between the two parts passes. That says nothing yet about the rest of the bike: use a build for that.</p>
+              {groups.map(([slot, list]) => (
+                <details key={slot} style={{ marginBottom: 8 }}>
+                  <summary><strong>{label(slot)}</strong> <span className="muted small">({list.length})</span></summary>
+                  <div className="table-wrap">
+                    <table>
+                      <tbody>
+                        {list.map((n) => (
+                          <tr key={n.id}>
+                            <td><Link to={`/catalog/${n.id}`}>{n.brand} {n.model}</Link>{n.spec_status !== 'verified' && <div className="cell-sub">specs not checked yet</div>}</td>
+                            <td><VerdictTag v={n.verdict} small /></td>
+                            <td className="small">{n.requires?.join('; ')}</td>
+                            <td className="num small">{n.in_stock ? `${n.in_stock} in stock` : ''}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </details>
+              ))}
+            </>}
           </Panel>
         </div>
         <div>
@@ -214,7 +225,7 @@ export const CatalogDetail = () => {
             {p.specStatus === 'verified' ? <p className="ok-line">Verified by {p.verifiedBy}.</p> : (
               <div className="stack">
                 {p.missingFields.length > 0
-                  ? <><p className="small">This part cannot be verified until these fields are filled:</p><ul className="blockers">{p.missingFields.map((m) => <li key={m}>{m}</li>)}</ul></>
+                  ? <><p className="small">This part cannot be verified until these are filled in:</p><ul className="blockers">{p.missingFields.map((m) => <li key={m}>{nameOf(m)}{expert && <> <code>{m}</code></>}</li>)}</ul></>
                   : <p className="small">Check every value against the manufacturer's spec sheet, then sign off.</p>}
                 <Field label="Reference (spec sheet URL or note)"><input value={ref} onChange={(e) => setRef(e.target.value)} placeholder="si.shimano.com/…" /></Field>
                 <ErrorBox error={verifyErr} />

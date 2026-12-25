@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { likelyMatch, LikelyPart, MatchNote, readBy, SpecsColumn } from '../components/suggestion';
 import { api, label, useApi } from '../lib/api';
 import { useToast } from '../lib/context';
-import { Action, Empty, ErrorBox, Field, JsonEditor, Loading, Page, Panel, SpecTable, StatusPill } from '../components/ui';
+import { Action, Empty, ErrorBox, Field, JsonEditor, Loading, Page, Panel, StatusPill } from '../components/ui';
+import { PartTypeSelect } from './Catalog';
 
 /** Human-in-the-loop queue: AI never creates verified data, a person accepts or corrects every suggestion. */
 export const ReviewQueue = () => {
@@ -79,14 +80,14 @@ const RunCard = ({ run, onDone }: { run: any; onDone: () => void }) => {
           {editing ? (
             <div className="stack">
               <div className="form-grid">
-                <Field label="Part type"><input value={o.partType} onChange={(e) => setO({ ...o, partType: e.target.value })} /></Field>
+                <Field label="Part type"><PartTypeSelect value={o.partType} onChange={(v) => setO({ ...o, partType: v })} allowEmpty /></Field>
                 <Field label="Brand"><input value={o.brand} onChange={(e) => setO({ ...o, brand: e.target.value })} /></Field>
                 <Field label="Model"><input value={o.model} onChange={(e) => setO({ ...o, model: e.target.value })} /></Field>
                 <Field label="Part number"><input value={o.modelCode} onChange={(e) => setO({ ...o, modelCode: e.target.value })} /></Field>
               </div>
               <Field label="Specs (JSON)"><JsonEditor value={specText} rows={8} onChange={(t, p) => { setSpecText(t); setSpecs(p); }} /></Field>
               <div className="row">
-                <Action kind="primary" disabled={specs === undefined} onRun={() => accept({ overrides: { ...o, modelCode: o.modelCode || null, specs } })}>Create catalog part and link</Action>
+                <Action kind="primary" disabled={specs === undefined || !o.partType || !o.brand.trim() || !o.model.trim()} title="Needs a part type, a brand and a model" onRun={() => accept({ overrides: { ...o, modelCode: o.modelCode || null, specs } })}>Create catalog part and link</Action>
                 <button className="btn btn-ghost" onClick={() => setEditing(false)}>Cancel</button>
               </div>
             </div>

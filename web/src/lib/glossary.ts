@@ -130,6 +130,23 @@ export const SPEC_NAME: Record<string, string> = {
   spindleInterface: 'How the cranks attach',
   rimInnerWidthMm: 'Rim inside width (mm)',
   maxTireWidthMm: 'Widest tyre (mm)',
+  tubeless: 'Tubeless ready',
+  bbShell: 'Bottom bracket shell',
+  headTube: 'Head tube',
+  'steerer.threaded': 'Threaded steerer',
+  'steerer.quillBoreMm': 'Quill stem size it takes (mm)',
+  dropper: 'Dropper post or not',
+  downtubeShifterBosses: 'Shifter mounts on the down tube',
+  downtubeBottleBosses: 'Bottle mounts on the down tube',
+  recommendedSpindleLengthsMm: 'Bottom bracket axle lengths it suits (mm)',
+  spindleLengthMm: 'Axle length (mm)',
+  cogChainlineMm: 'Sprocket line (mm)',
+};
+
+/** What a rule calls the two sides, in shop words. Used to say in Simple view what a "Data missing" is missing. */
+export const PART_WORD: Record<string, string> = {
+  bb: 'bottom bracket', rd: 'rear derailleur', fd: 'front derailleur', crank: 'crankset', tire: 'tyre', lever: 'brake lever', shock: 'rear shock',
+  control: 'lever or shifter', remote: 'dropper lever', display: 'e-bike display', drive_unit: 'motor',
 };
 
 /** Plain words for lowercase enum values; "key:value" wins over the bare value. */

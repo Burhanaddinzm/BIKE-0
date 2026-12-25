@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
-import { SpecTable, StatusPill } from './ui';
+import { useExpert } from '../lib/view';
+import { SpecTable, StatusPill, useSpecName } from './ui';
 
 /**
  * Shared pieces of a categorisation suggestion, used by "Identify a part" and the AI review queue.
@@ -28,7 +29,7 @@ export const pickedBy = (s: any): string | null => {
   return ({ part_number: 'exact part number', retrieval: 'catalog match, no AI needed', model: `AI pick (${s.llm?.model ?? 'model'})` } as Record<string, string>)[s.catalogPick.by] ?? s.catalogPick.by;
 };
 
-export const readBy = (s: any) => (s.llm?.used ? `${s.llm.provider} ${s.llm.model}${s.llm.images ? ` with ${s.llm.images} photo(s)` : ''}` : 'Offline parser only');
+export const readBy = (s: any) => (s.llm?.used ? `${s.llm.provider} ${s.llm.model}${s.llm.images ? ` with ${s.llm.images} photo${s.llm.images === 1 ? '' : 's'}` : ''}` : 'Offline parser only');
 
 /** "Likely part" line for a <dl className="kv">. */
 export const LikelyPart = ({ s }: { s: any }) => {
@@ -38,14 +39,20 @@ export const LikelyPart = ({ s }: { s: any }) => {
 };
 
 /** One line per catalog candidate: what kind of match it is, why it was offered, what the listing leaves open. */
-export const MatchNote = ({ s, m }: { s: any; m: any }) => (
-  <>
-    {m.modelCode}{m.modelCode ? ', ' : ''}{m.exactCodeMatch ? 'exact part number' : m.strong ? 'strong match' : 'possible match'}
-    {s.catalogPick?.id === m.id && <span className="match-note">, {pickedBy(s)}</span>}
-    {!m.exactCodeMatch && m.reasons?.length > 0 && <div>Why: {m.reasons.join('; ')}</div>}
-    {!m.exactCodeMatch && m.identified === false && m.missing?.length > 0 && <div>The listing does not say: {m.missing.join(', ')}</div>}
-  </>
-);
+export const MatchNote = ({ s, m }: { s: any; m: any }) => {
+  const expert = useExpert();
+  const nameOf = useSpecName();
+  // "specs agree: brakeType, caliperMount" → the names the rest of Simple view uses
+  const reason = (r: string) => (expert ? r : r.replace(/^specs agree: (.*)$/, (_, list: string) => `same ${list.split(', ').map((k) => nameOf(k).toLowerCase()).join(', ')}`).replace(/^words? (.*)$/, 'same words: $1'));
+  const picked = s.catalogPick?.id === m.id && !m.exactCodeMatch;
+  return (
+    <>
+      {m.modelCode}{m.modelCode ? ', ' : ''}{m.exactCodeMatch ? <span className="match-note">exact part number</span> : picked ? <span className="match-note">{pickedBy(s)}</span> : m.strong ? 'strong match' : 'possible match'}
+      {!m.exactCodeMatch && m.reasons?.length > 0 && <div>Why: {m.reasons.map(reason).join('; ')}</div>}
+      {!m.exactCodeMatch && m.identified === false && m.missing?.length > 0 && <div>The listing does not say: {m.missing.join(', ')}</div>}
+    </>
+  );
+};
 
 export const MatchList = ({ s }: { s: any }) => (s.catalogMatches?.length > 0 ? (
   <>

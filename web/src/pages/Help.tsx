@@ -4,7 +4,7 @@ import { label, specLabel } from '../lib/api';
 import { useRegistry } from '../lib/context';
 import { SPEC_HELP, SPEC_NAME, STATUS_HELP, TERMS, VERDICT_HELP } from '../lib/glossary';
 import { useExpert, ViewSwitch } from '../lib/view';
-import { Page, Panel, StatusPill, VerdictTag } from '../components/ui';
+import { NothingTag, Page, Panel, StatusPill, VerdictTag } from '../components/ui';
 
 export const TASKS: { to: string; title: string; text: string }[] = [
   { to: '/tools/compat', title: 'Will this part fit?', text: 'Pick two parts from the catalog and get a yes, a no, or the extra part you need.' },
@@ -14,7 +14,7 @@ export const TASKS: { to: string; title: string; text: string }[] = [
   { to: '/inventory', title: 'Sell a part', text: 'Measure and check a part, then list it. A part can’t be listed until its specs are checked.' },
   { to: '/builds', title: 'Build a bike from parts', text: 'Pick a frame and add parts one by one. Every connection is checked as you go.' },
   { to: '/bikes/import', title: 'Add bikes from a spreadsheet', text: 'Fill in a template with each bike’s parts. Every bike is checked before it is saved.' },
-  { to: '/fit', title: 'Find a frame for a rider', text: 'Enter inseam and height to see which frames the rider can stand over and set up safely.' },
+  { to: '/fit', title: 'Find a frame for a rider', text: 'Enter the rider’s inseam to see which frames they can stand over and set the saddle right on.' },
 ];
 
 const PIPELINE = ['intake', 'categorized', 'measured', 'verified', 'listed', 'reserved', 'sold'];
@@ -49,11 +49,13 @@ export const HelpPage = () => {
 
       <div className="grid-2">
         <Panel title="How to read an answer">
-          <p className="small muted" style={{ marginTop: 0 }}>Every fit question gets one of four tags. Missing data is never counted as a fit.</p>
+          <p className="small muted" style={{ marginTop: 0 }}>Every fit question gets one of four answers. Missing data is never counted as a fit.</p>
           <dl className="legend">
             {(['compatible', 'conditional', 'unknown', 'incompatible'] as const).map((v) => (
               <div key={v}><dt><VerdictTag v={v} /></dt><dd>{VERDICT_HELP[v]}</dd></div>
             ))}
+            <div><dt><NothingTag /></dt><dd>The two parts don’t touch each other, so there is no answer to give.</dd></div>
+            <div><dt><span className="ok-line">Guaranteed</span></dt><dd>Fits with nothing extra, and a person has checked the data on both sides. This is the only answer to promise a customer.</dd></div>
           </dl>
         </Panel>
         <Panel title="Where a part is in the shop">

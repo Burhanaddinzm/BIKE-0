@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api, getSettings, label } from '../lib/api';
+import { api, authHeaders, label } from '../lib/api';
 import { useToast } from '../lib/context';
 import { useExpert } from '../lib/view';
 import { Action, ErrorBox, Page, Panel, VerdictTag } from '../components/ui';
@@ -25,8 +25,7 @@ const TEMPLATES = [
 
 /** Downloads go through fetch so the API key is sent like every other call. */
 const download = async (name: string) => {
-  const s = getSettings();
-  const res = await fetch(`/v1/bike-models/import/templates/${name}`, { headers: s.apiKey ? { 'x-api-key': s.apiKey } : {} });
+  const res = await fetch(`/v1/bike-models/import/templates/${name}`, { headers: authHeaders() });
   if (!res.ok) throw new Error(`Could not download ${name}`);
   const url = URL.createObjectURL(await res.blob());
   const a = Object.assign(document.createElement('a'), { href: url, download: name });
@@ -111,7 +110,8 @@ export const ImportBikes = () => {
   }, [input]);
 
   const importNow = async () => {
-    const r = await api.post<Result>('/v1/bike-models/import', { ...input, dryRun: false });
+    let r: Result;
+    try { r = await api.post<Result>('/v1/bike-models/import', { ...input, dryRun: false }); } catch (e) { setError(e); return; }
     setResult(r);
     if (r.created) toast('ok', `Imported ${r.created.bikes.length} bike${r.created.bikes.length === 1 ? '' : 's'}`);
   };
@@ -131,13 +131,14 @@ export const ImportBikes = () => {
             <div key={file} className="import-template">
               <strong>{name}</strong>
               <p className="small muted">{text}</p>
-              <Action onRun={() => download(file)}>Download {file}</Action>
+              <Action onRun={() => download(file).catch((e) => setProblem((e as Error).message))}>Download {file}</Action>
             </div>
           ))}
         </div>
         <p className="small muted" style={{ marginTop: 10 }}>
           In each part column put a part number already in the catalog (<code>RD-M360-SGS</code>), its brand and model as shown in the catalog, or the key of a part you add in the parts sheet.
-          Write every value you had to guess in <em>unverified</em>, and link the maker's spec sheet in <em>sources</em>; several entries are separated by <code>|</code>. The full guide is <code>docs/ADDING_BIKES.md</code>.
+          Write every value you had to guess in <em>unverified</em>, and link the maker's spec sheet in <em>sources</em>; several entries are separated by <code>|</code>.
+          Sheets saved with semicolons and decimal commas (Excel in much of Europe) work too. <a href="https://github.com/Burhanaddinzm/BIKE-0/blob/main/docs/ADDING_BIKES.md" target="_blank" rel="noreferrer">Full guide</a>
         </p>
       </Panel>
 
@@ -156,13 +157,13 @@ export const ImportBikes = () => {
               className={`drop${over ? ' is-over' : ''}`}
               role="button" tabIndex={0}
               onClick={() => fileRef.current?.click()}
-              onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && fileRef.current?.click()}
+              onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), fileRef.current?.click())}
               onDragOver={(e) => { e.preventDefault(); setOver(true); }}
               onDragLeave={() => setOver(false)}
               onDrop={(e) => { e.preventDefault(); setOver(false); take([...e.dataTransfer.files]); }}
             >
               {loaded.length
-                ? <>Checking {loaded.map((l) => <strong key={l.name}>{l.name} </strong>)}· drop or click to replace</>
+                ? <>Added {loaded.map((l) => <strong key={l.name}>{l.name} </strong>)}(drop or click to replace)</>
                 : <>Drop a <strong>.json</strong> pack, or a bikes <strong>.csv</strong> (plus its <strong>parts.csv</strong>) here, or click to choose</>}
             </div>
             <input ref={fileRef} type="file" accept=".json,.csv" multiple hidden onChange={(e) => take([...(e.target.files ?? [])])} />

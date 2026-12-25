@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { api, currencyCode, label, money, useApi } from '../lib/api';
+import { api, currencyCode, label, money, useApi, years } from '../lib/api';
 import { useToast } from '../lib/context';
 import { Action, Empty, ErrorBox, Field, Loading, Page, Panel, StatusPill } from '../components/ui';
 
@@ -16,10 +16,10 @@ export const DonorList = () => {
       <Panel title="Register a donor bike">
         <ErrorBox error={err} />
         <div className="form-grid">
-          <Field label="Closest bike model" hint="Leave empty if unknown — you will describe each part instead.">
+          <Field label="Closest bike model" hint="Leave empty if unknown: you will describe each part instead.">
             <select value={f.bikeModelId} onChange={(e) => setF({ ...f, bikeModelId: e.target.value })}>
               <option value="">Unknown model</option>
-              {bikes.data?.map((b) => <option key={b.id} value={b.id}>{b.brand} {b.model}</option>)}
+              {bikes.data?.map((b) => <option key={b.id} value={b.id}>{b.brand} {b.model}{b.year_from ? `, ${years(b.year_from, b.year_to)}` : ''}</option>)}
             </select>
           </Field>
           <Field label="Description"><input value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} placeholder="Blue hardtail, bent rear wheel, seized seatpost" /></Field>
@@ -71,22 +71,22 @@ export const DonorDetail = () => {
   if (!d) return <Page title="Donor bike"><Loading /></Page>;
   const stripped = d.status === 'stripped' || d.status === 'scrapped';
   return (
-    <Page title={d.description} sub={model.data ? <>Based on <Link to={`/bikes/${d.bike_model_id}`}>{model.data.brand} {model.data.model}</Link>.</> : 'Model unknown — parts are identified one by one.'}>
+    <Page title={d.description} sub={model.data ? <>Based on <Link to={`/bikes/${d.bike_model_id}`}>{model.data.brand} {model.data.model}</Link>.</> : 'Model unknown: parts are identified one by one.'}>
       <div className="grid-main">
         <div>
           {!stripped && <StripPanel donor={d} model={model.data} onDone={reload} />}
           <Panel title="Recovered parts" actions={<span className="muted small">{d.items.length} items</span>}>
             {!d.items.length ? <Empty>Nothing recovered yet. Strip the bike to create inventory items.</Empty> : (
               <table>
-                <thead><tr><th>SKU</th><th>Type</th><th>Status</th><th className="num">Cost share</th><th className="num">Price</th></tr></thead>
+                <thead><tr><th>SKU</th><th>Part</th><th>Status</th><th className="num">Cost share</th><th className="num">Price</th></tr></thead>
                 <tbody>
                   {d.items.map((i: any) => (
                     <tr key={i.id}>
-                      <td><Link to={`/inventory/${i.id}`} className="cell-main">{i.sku}</Link></td>
-                      <td>{label(i.part_type) ?? <span className="muted">Not identified</span>}</td>
+                      <td><Link to={`/inventory/${i.id}`} className="cell-main nowrap">{i.sku}</Link></td>
+                      <td>{i.brand ? `${i.brand} ${i.model}` : <span className="muted">Not identified yet</span>}{i.part_type && <div className="cell-sub">{label(i.part_type)}</div>}</td>
                       <td><StatusPill s={i.status} /></td>
-                      <td className="num">{money(i.cost)}</td>
-                      <td className="num">{money(i.price)}</td>
+                      <td className="num">{money(i.cost, i.currency)}</td>
+                      <td className="num">{money(i.price, i.currency)}</td>
                     </tr>
                   ))}
                 </tbody>

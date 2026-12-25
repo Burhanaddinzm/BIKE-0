@@ -13,6 +13,9 @@ const P: Record<string, [number, number]> = {
   shifter_rear: [626, 104], shifter_front: [530, 106], brake_lever_front: [656, 124], brake_lever_rear: [508, 132],
   wheel_front: [610, 330], tire_front: [728, 330], brake_front: [604, 214], rotor_front: [634, 350],
 };
+/** Names written under their dot: above it they would cover the wheel hubs and the chainstay parts. */
+const LABEL_BELOW = new Set(['rotor_rear', 'rotor_front', 'cassette', 'rear_derailleur', 'chain', 'crankset']);
+const VERDICT_WORDS: Record<string, string> = { compatible: 'fits', conditional: 'fits with kit', unknown: 'data missing', incompatible: 'does not fit', none: 'filled, nothing to check it against yet' };
 const OPTIONAL_UNLESS_USED = new Set(['dropper_remote', 'drive_unit', 'battery', 'ebike_display', 'rotor_front', 'rotor_rear', 'front_derailleur', 'shifter_front', 'rear_derailleur', 'shifter_rear', 'rear_shock']);
 
 type Props = {
@@ -45,7 +48,7 @@ export const BikeMap = ({ filled, required, verdicts, selected, onSelect }: Prop
           const [x, y] = P[slot]!;
           const isFilled = filled.has(slot);
           const v = verdicts[slot];
-          const state = isFilled ? v ?? 'compatible' : required.has(slot) ? 'missing' : 'empty';
+          const state = isFilled ? v ?? 'filled' : required.has(slot) ? 'missing' : 'empty';
           const isSel = selected === slot;
           return (
             <g
@@ -54,14 +57,14 @@ export const BikeMap = ({ filled, required, verdicts, selected, onSelect }: Prop
               transform={`translate(${x} ${y})`}
               tabIndex={onSelect ? 0 : -1}
               role={onSelect ? 'button' : undefined}
-              aria-label={`${label(slot)}: ${isFilled ? v ?? 'fits' : required.has(slot) ? 'missing' : 'empty'}`}
+              aria-label={`${label(slot)}: ${isFilled ? VERDICT_WORDS[v ?? 'none'] : required.has(slot) ? 'still needed' : 'empty'}`}
               onClick={() => onSelect?.(slot)}
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect?.(slot); } }}
             >
               <circle r={20} className="bm-hit" />
               <circle r={isSel ? 13 : 10} className="bm-dot" />
               {isSel && <circle r={19} className="bm-ring" />}
-              <text y={-17} className="bm-label">{label(slot)}</text>
+              <text y={LABEL_BELOW.has(slot) ? (isSel ? 31 : 24) : -17} className="bm-label">{label(slot)}</text>
             </g>
           );
         })}
@@ -72,16 +75,18 @@ export const BikeMap = ({ filled, required, verdicts, selected, onSelect }: Prop
         <span><i className="lg lg-unknown" />Data missing</span>
         <span><i className="lg lg-incompatible" />Does not fit</span>
         <span><i className="lg lg-missing" />Required, empty</span>
+        {visible.some((slot) => filled.has(slot) && !verdicts[slot]) && <span><i className="lg lg-filled" />Filled, nothing to compare yet</span>}
       </figcaption>
     </figure>
   );
 };
 
 /** Worst verdict per slot from a build report's connection and rule results. */
-export const slotVerdicts = (checks: { slots: string[]; verdict: Verdict }[], filled: Set<string>) => {
+export const slotVerdicts = (checks: { slots: string[]; verdict: Verdict; applies?: boolean }[], filled: Set<string>) => {
   const order: Verdict[] = ['compatible', 'conditional', 'unknown', 'incompatible'];
   const out: Record<string, Verdict> = {};
   for (const c of checks) {
+    if (c.applies === false) continue; // nothing was compared
     for (const s of c.slots) {
       if (!filled.has(s)) continue;
       if (!out[s] || order.indexOf(c.verdict) > order.indexOf(out[s]!)) out[s] = c.verdict;

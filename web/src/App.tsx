@@ -1,5 +1,6 @@
-import { NavLink, Route, Routes } from 'react-router-dom';
-import { useApi } from './lib/api';
+import { useEffect } from 'react';
+import { NavLink, Route, Routes, useLocation } from 'react-router-dom';
+import { CHANGED, useApi } from './lib/api';
 import { Dashboard } from './pages/Dashboard';
 import { CatalogList, CatalogDetail } from './pages/Catalog';
 import { BikeList, BikeDetail } from './pages/Bikes';
@@ -35,6 +36,17 @@ export const App = () => {
   const health = useApi<{ ok: boolean; rulesVersion: number }>('/health');
   const stats = useApi<{ pendingReview: number }>('/v1/stats');
   const expert = useExpert();
+  const { pathname } = useLocation();
+  // The review count follows what people do, here or in another tab.
+  const { reload } = stats;
+  useEffect(() => { void reload(); }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    let t: ReturnType<typeof setTimeout>;
+    const soon = () => { clearTimeout(t); t = setTimeout(() => void reload(), 300); };
+    window.addEventListener(CHANGED, soon);
+    return () => { clearTimeout(t); window.removeEventListener(CHANGED, soon); };
+  }, [reload]);
+  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
   return (
     <div className="shell">
       <aside className="side">
@@ -63,7 +75,7 @@ export const App = () => {
         </div>
         <div className="side-foot">
           <span className={`dot ${health.data?.ok ? 'dot-ok' : health.error ? 'dot-bad' : ''}`} />
-          {health.data?.ok ? `API connected, rules v${health.data.rulesVersion}` : health.error ? 'API unreachable' : 'Connecting…'}
+          {health.data?.ok ? `Connected, rules v${health.data.rulesVersion}` : health.error ? 'Server not reachable' : 'Connecting…'}
           <br />
           {expert && <a href="/docs" target="_blank" rel="noreferrer" style={{ color: '#8ea3b8' }}>API reference</a>}
         </div>
