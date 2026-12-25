@@ -133,7 +133,7 @@ describe('zero-fault inventory lifecycle', () => {
     expect(rd.specStatus).toBe('needs_review');
     const item = (await call('POST', '/v1/inventory', { source: 'new_oem', catalogPartId: rd.id, photos: ['/a', '/b'] })).body;
     const r = await call('POST', `/v1/inventory/${item.id}/transition`, { to: 'verified' });
-    expect(r.body.details.blockers[0]).toMatch(/catalog part spec is needs_review/);
+    expect(r.body.details.blockers[0]).toMatch(/catalog part must be verified first \(it is waiting for review\)/);
   });
 });
 
@@ -209,10 +209,10 @@ describe('frankenstein builds & retail fit', () => {
 
     // Nobody has verified the frame's seat tube yet, so a verified post in it is a fit but not a guarantee.
     const c0 = (await call('GET', `/v1/builds/${build.id}/candidates?slot=seatpost`)).body.candidates[0];
-    expect(c0).toMatchObject({ verdict: 'compatible', guaranteedFit: false });
+    expect(c0).toMatchObject({ verdict: 'compatible', guaranteedFit: false, unverified: ['frame'] });
     await call('POST', `/v1/catalog-parts/${frame.id}/verify`, {});
     const c = (await call('GET', `/v1/builds/${build.id}/candidates?slot=seatpost`)).body;
-    expect(c.candidates[0]).toMatchObject({ guaranteedFit: true });
+    expect(c.candidates[0]).toMatchObject({ guaranteedFit: true, unverified: [] });
     expect(c.candidates[0].item.effectiveSpecs.diameterMm).toBe(30.9);
     expect(c.candidates.map((x: any) => x.item.id)).toContain(listed309);
     const shimmed = c.candidates.find((x: any) => x.item.effectiveSpecs.diameterMm === 27.2);

@@ -1,10 +1,12 @@
 import { z } from 'zod';
 import { config } from '../config.js';
 import { checkBuild } from '../domain/engine.js';
-import { allowedSlots, isSlot, PART_TYPES, SLOTS, type PartType, type Slot } from '../domain/partTypes.js';
+import { allowedSlots, isSlot, PART_TYPES, plainName, SLOTS, type PartType, type Slot } from '../domain/partTypes.js';
 import { audit, getPool, tx, type Db } from '../db/pool.js';
 import { badRequest, notFound } from '../lib/errors.js';
+import { searchWords } from '../lib/query.js';
 import { loadBikeModel } from './builds.js';
+import { parseListing } from '../ai/ruleParser.js';
 import { categorize } from './categorize.js';
 import { createItem } from './inventory.js';
 
@@ -39,8 +41,8 @@ export const createBikeModel = (input: z.infer<typeof bikeModelInput>, actor?: s
 export const listBikeModels = async (db: Db, q: { search?: string; kind?: string }) =>
   (await db.query(
     `select m.*, (select count(*)::int from bike_model_components c where c.bike_model_id = m.id) as component_count
-     from bike_models m where ($1::text is null or (m.brand || ' ' || m.model) ilike '%' || $1 || '%') and ($2::text is null or m.kind = $2)
-     order by m.kind, m.brand, m.model`, [q.search ?? null, q.kind ?? null])).rows;
+     from bike_models m where ($1::text[] is null or concat_ws(' ', m.brand, m.model, m.year_from, m.year_to) ilike all ($1::text[])) and ($2::text is null or m.kind = $2)
+     order by m.kind, m.brand, m.model, m.year_from`, [searchWords(q.search), q.kind ?? null])).rows;
 
 /** Bike model with its components and a self-consistency check of the stock build. */
 export const getBikeModel = async (db: Db, id: string) => {
@@ -69,9 +71,11 @@ export const createDonor = async (db: Db, input: z.infer<typeof donorInput>, act
 export const getDonor = async (db: Db, id: string) => {
   const d = (await db.query('select * from donor_bikes where id = $1', [id])).rows[0];
   if (!d) throw notFound('Donor bike', id);
-  const items = (await db.query(`select id, sku, status, part_type, cost, price from inventory_items where donor_bike_id = $1 order by sku`, [id])).rows;
-  const recovered = items.filter((i) => i.status === 'sold').reduce((s, i) => s + (i.price ?? 0), 0);
-  return { ...d, items, economics: { acquisitionCost: d.acquisition_cost, listedValue: items.filter((i) => ['listed', 'reserved'].includes(i.status)).reduce((s, i) => s + (i.price ?? 0), 0), soldValue: recovered } };
+  const items = (await db.query(
+    `select i.id, i.sku, i.status, i.part_type, i.cost, i.price, i.currency, c.brand, c.model from inventory_items i left join catalog_parts c on c.id = i.catalog_part_id
+     where i.donor_bike_id = $1 order by i.sku`, [id])).rows;
+  const worth = (...statuses: string[]) => items.filter((i) => statuses.includes(i.status) && i.currency === d.currency).reduce((s, i) => s + (i.price ?? 0), 0);
+  return { ...d, items, economics: { acquisitionCost: d.acquisition_cost, listedValue: worth('listed', 'reserved'), soldValue: worth('sold') } };
 };
 
 export const listDonors = async (db: Db) =>
@@ -79,13 +83,14 @@ export const listDonors = async (db: Db) =>
                    from donor_bikes d left join bike_models m on m.id = d.bike_model_id order by d.created_at desc`)).rows;
 
 /** Relative value weights used to spread a donor bike's purchase price over its parts (for margin tracking). */
-const COST_WEIGHT: Partial<Record<PartType, number>> = {
-  frame: 25, fork: 12, wheel: 10, crankset: 6, rear_derailleur: 5, integrated_lever: 6, shifter: 3, brake: 3, cassette: 3,
-  front_derailleur: 2, handlebar: 2, stem: 2, seatpost: 2, saddle: 2, tire: 2, bottom_bracket: 1, chain: 1, headset: 1, brake_lever: 1, rotor: 1,
+const COST_WEIGHT: Record<PartType, number> = {
+  drive_unit: 30, battery: 30, frame: 25, fork: 12, wheel: 10, rear_shock: 8, crankset: 6, rear_derailleur: 5, integrated_lever: 6, ebike_display: 4,
+  shifter: 3, brake: 3, cassette: 3, front_derailleur: 2, handlebar: 2, stem: 2, seatpost: 2, saddle: 2, tire: 2,
+  bottom_bracket: 1, chain: 1, headset: 1, brake_lever: 1, rotor: 1, dropper_remote: 1,
 };
 
 const spreadCost = (total: number, types: PartType[]) => {
-  const ws = types.map((t) => COST_WEIGHT[t] ?? 1);
+  const ws = types.map((t) => COST_WEIGHT[t]);
   const sum = ws.reduce((a, b) => a + b, 0) || 1;
   const costs = ws.map((w) => Math.floor((total * w) / sum));
   if (costs.length) costs[0]! += total - costs.reduce((a, b) => a + b, 0);
@@ -116,7 +121,8 @@ export const stripDonor = async (donorId: string, input: z.infer<typeof stripInp
   if (input.mode === 'from_model') {
     if (!donor.bike_model_id) throw badRequest('Donor has no bike model; use manual mode or set bikeModelId');
     return tx(async (db) => {
-      const comps = (await db.query('select bmc.slot, c.id, c.part_type from bike_model_components bmc join catalog_parts c on c.id = bmc.catalog_part_id where bmc.bike_model_id = $1', [donor.bike_model_id])).rows;
+      const comps = (await db.query('select bmc.slot, c.id, c.part_type from bike_model_components bmc join catalog_parts c on c.id = bmc.catalog_part_id where bmc.bike_model_id = $1', [donor.bike_model_id])).rows
+        .sort((a, b) => SLOTS.indexOf(a.slot) - SLOTS.indexOf(b.slot)); // item numbers always follow the same order: frame first
       const wanted = input.slots ? new Set(input.slots) : null;
       if (input.slots) for (const s of input.slots) if (!isSlot(s)) throw badRequest(`Unknown slot ${s}. Valid: ${SLOTS.join(', ')}`);
       // one physical item per catalog part per side (an STI lever in shifter_rear + brake_lever_rear is ONE item)
@@ -132,7 +138,7 @@ export const stripDonor = async (donorId: string, input: z.infer<typeof stripInp
       for (const [i, c] of list.entries()) {
         items.push(await createItem(db, {
           source: 'used', catalogPartId: c.id, donorBikeId: donorId, cost: costs[i]!, currency: donor.currency,
-          locationBin: input.locationBin ?? null, photos: [], measurements: {}, rawDescription: `From donor: ${donor.description} (${c.slot})`,
+          locationBin: input.locationBin ?? null, photos: [], measurements: {}, rawDescription: `From donor: ${donor.description} (${plainName(c.slot)})`,
         }, actor));
       }
       await db.query(`update donor_bikes set status='stripped' where id=$1`, [donorId]);
@@ -143,7 +149,8 @@ export const stripDonor = async (donorId: string, input: z.infer<typeof stripInp
 
   if (!input.parts?.length) throw badRequest('manual mode needs parts[]');
   const created = await tx(async (db) => {
-    const costs = spreadCost(donor.acquisition_cost, input.parts!.map((p) => p.partTypeHint ?? ('saddle' as PartType)));
+    // A line that reads like a frame carries a frame's share of the price; one nobody can place counts as a small part.
+    const costs = spreadCost(donor.acquisition_cost, input.parts!.map((p) => p.partTypeHint ?? parseListing(p.description).partType?.value ?? 'saddle'));
     const out = [];
     for (const [i, p] of input.parts!.entries()) {
       out.push(await createItem(db, { source: 'used', donorBikeId: donorId, rawDescription: p.description, cost: costs[i]!, currency: donor.currency, locationBin: input.locationBin ?? null, photos: [], measurements: {} }, actor));

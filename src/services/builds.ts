@@ -1,6 +1,7 @@
 import { z } from 'zod';
+import { config } from '../config.js';
 import { checkBuild, evaluateCandidate, type Assignments, type BuildPart } from '../domain/engine.js';
-import { allowedSlots, isSlot, partTypesForSlot, SLOTS, type PartType, type Slot } from '../domain/partTypes.js';
+import { allowedSlots, isSlot, partTypesForSlot, plainName, SLOTS, type PartType, type Slot } from '../domain/partTypes.js';
 import { CONNECTIONS, VERDICTS } from '../domain/rules.js';
 import { audit, tx, type Db } from '../db/pool.js';
 import { badRequest, notFound } from '../lib/errors.js';
@@ -10,7 +11,6 @@ import { toCatalogDto } from './catalog.js';
 
 const VERIFIED_ITEM = new Set(['verified', 'listed', 'reserved', 'sold']);
 const SCAN_BATCH = 500;
-const MAX_SCAN = Number(process.env.CANDIDATE_MAX_SCAN ?? 50000);
 
 const fromCatalogRow = (r: any): BuildPart => ({ ref: r.id, partType: r.part_type, specs: r.specs, verified: r.spec_status === 'verified', physical: false });
 const fromItemRow = (r: any): BuildPart => ({
@@ -54,6 +54,16 @@ export const loadBikeModel = async (db: Db, bikeModelId: string): Promise<Loaded
     out.display[r.slot] = { kind: 'catalog', part: toCatalogDto(r) };
   }
   return { ...out, model };
+};
+
+/** Every bike model with the parts it was sold with, in two queries. For "which bikes does this fit". */
+export const loadAllBikes = async (db: Db): Promise<{ model: any; assignments: Assignments }[]> => {
+  const models = (await db.query('select * from bike_models order by kind, brand, model, year_from')).rows;
+  const bikes = new Map(models.map((model) => [model.id as string, { model, assignments: {} as Assignments }]));
+  for (const r of (await db.query('select bmc.bike_model_id, bmc.slot, c.id, c.part_type, c.specs, c.spec_status from bike_model_components bmc join catalog_parts c on c.id = bmc.catalog_part_id')).rows) {
+    bikes.get(r.bike_model_id)!.assignments[r.slot as Slot] = fromCatalogRow(r);
+  }
+  return [...bikes.values()];
 };
 
 export const candidateQuery = z.object({
@@ -104,14 +114,14 @@ export const findCandidates = async (db: Db, loaded: Loaded, q: CandidateQuery, 
     if (q.maxPrice) { params.push(q.maxPrice); where.push(`i.price <= $${params.length}`); }
     sql = `${ITEM_SELECT} where ${where.join(' and ')} order by i.price nulls last, i.id`;
   }
-  // Batched scan: every graph-prefiltered row is evaluated (no silent cap) up to MAX_SCAN, which is reported.
+  // Batched scan: every graph-prefiltered row is evaluated (no silent cap) up to CANDIDATE_MAX_SCAN, which is reported.
   const rows: any[] = [];
   let truncated = false;
   for (let offset = 0; ; offset += SCAN_BATCH) {
     const batch = (await db.query(`${sql} limit ${SCAN_BATCH} offset ${offset}`, params)).rows;
     rows.push(...batch);
     if (batch.length < SCAN_BATCH) break;
-    if (rows.length >= MAX_SCAN) { truncated = true; break; }
+    if (rows.length >= config.candidateMaxScan) { truncated = true; break; }
   }
 
   const base: Assignments = { ...loaded.assignments };
@@ -141,6 +151,7 @@ export const findCandidates = async (db: Db, loaded: Loaded, q: CandidateQuery, 
       ...(q.scope === 'catalog' ? { catalogPart: toCatalogDto(row) } : { item: toItemDto(row) }),
       verdict: report.verdict,
       guaranteedFit: report.guaranteedFit,
+      unverified: report.unverified,
       requires: report.requires,
       checks: [...report.connections, ...report.buildRules],
     })),
@@ -165,18 +176,29 @@ export const buildFromBikeModel = (bikeModelId: string, name: string | undefined
   return b;
 });
 
+/** The only part that fills two slots at once: a combined lever is one shifter and one brake lever. */
+const sharesSlots = (type: PartType, slots: string[]) =>
+  type === 'integrated_lever' && slots.length === 2 && slots.some((s) => s.startsWith('shifter_')) && slots.some((s) => s.startsWith('brake_lever_'));
+
 export const setSlot = (buildId: string, slot: string, ref: { inventoryItemId?: string; catalogPartId?: string }, actor?: string) => tx(async (db) => {
   if (!isSlot(slot)) throw badRequest(`Unknown slot ${slot}. Valid: ${SLOTS.join(', ')}`);
   if (!!ref.inventoryItemId === !!ref.catalogPartId) throw badRequest('Provide exactly one of inventoryItemId or catalogPartId');
   if (!(await db.query('select 1 from builds where id = $1', [buildId])).rowCount) throw notFound('Build', buildId);
   let part: BuildPart;
   if (ref.inventoryItemId) {
-    const r = (await db.query(`${ITEM_SELECT} where i.id = $1`, [ref.inventoryItemId])).rows[0];
+    // Locked, so two people cannot put the same physical part in two places at once.
+    const r = (await db.query(`${ITEM_SELECT} where i.id = $1 for update of i`, [ref.inventoryItemId])).rows[0];
     if (!r) throw badRequest('Inventory item not found or not categorised yet');
     if (['sold', 'scrapped'].includes(r.status)) throw badRequest(`Item is ${r.status}`);
-    const used = (await db.query('select build_id, slot from build_slots where inventory_item_id = $1 and build_id <> $2', [ref.inventoryItemId, buildId])).rows;
-    if (used.length) throw badRequest(`Item already allocated to build ${used[0].build_id} (${used[0].slot})`);
     part = fromItemRow(r);
+    const used = (await db.query(
+      'select s.build_id, s.slot, b.name from build_slots s join builds b on b.id = s.build_id where s.inventory_item_id = $1 and not (s.build_id = $2 and s.slot = $3)',
+      [ref.inventoryItemId, buildId, slot])).rows;
+    const elsewhere = used.find((u) => u.build_id !== buildId);
+    if (elsewhere) throw badRequest(`${r.sku} is already used in the build “${elsewhere.name}” (${plainName(elsewhere.slot)})`);
+    if (used.length && !sharesSlots(part.partType, [slot, ...used.map((u) => u.slot)])) {
+      throw badRequest(`${r.sku} is already fitted as the ${plainName(used[0].slot)}. It is one physical part, so it cannot be fitted twice`);
+    }
   } else {
     const r = (await db.query('select * from catalog_parts where id = $1', [ref.catalogPartId])).rows[0];
     if (!r) throw notFound('Catalog part', ref.catalogPartId);
@@ -192,14 +214,39 @@ export const setSlot = (buildId: string, slot: string, ref: { inventoryItemId?: 
   return { buildId, slot, ...ref };
 });
 
-export const clearSlot = async (db: Db, buildId: string, slot: string) => {
-  await db.query('delete from build_slots where build_id = $1 and slot = $2', [buildId, slot]);
-};
+export const clearSlot = (buildId: string, slot: string, actor?: string) => tx(async (db) => {
+  if (!(await db.query('select 1 from builds where id = $1', [buildId])).rowCount) throw notFound('Build', buildId);
+  const r = await db.query('delete from build_slots where build_id = $1 and slot = $2', [buildId, slot]);
+  if (r.rowCount) await audit(db, 'build', buildId, 'clear_slot', { slot }, actor);
+});
+
+/** Delete a build. Its stock parts go back on the shelf: they stay in the inventory, free for other builds. */
+export const deleteBuild = (buildId: string, actor?: string) => tx(async (db) => {
+  const b = (await db.query('select name from builds where id = $1 for update', [buildId])).rows[0];
+  if (!b) throw notFound('Build', buildId);
+  const freed = (await db.query('select distinct inventory_item_id as id from build_slots where build_id = $1 and inventory_item_id is not null', [buildId])).rows.map((r) => r.id);
+  await db.query('delete from builds where id = $1', [buildId]);
+  await audit(db, 'build', buildId, 'delete', { name: b.name, freedItems: freed }, actor);
+});
 
 export const buildReport = async (db: Db, buildId: string) => {
   const l = await loadBuild(db, buildId);
   return { build: l.build, slots: l.display, report: checkBuild(l.assignments) };
 };
 
-export const allocatedItemIds = async (db: Db, exceptBuildId?: string) =>
-  (await db.query('select inventory_item_id from build_slots where inventory_item_id is not null and ($1::uuid is null or build_id <> $1)', [exceptBuildId ?? null])).rows.map((r) => r.inventory_item_id);
+/**
+ * Stock that is already spoken for and must not be offered for `slot`: everything used in another build, and in this
+ * build everything fitted in another slot, except a combined lever that may take its second place.
+ */
+export const allocatedItemIds = async (db: Db, build?: { id: string; slot: string }): Promise<string[]> => {
+  const rows = (await db.query(
+    `select s.inventory_item_id as id, s.build_id, s.slot, c.part_type from build_slots s
+     join inventory_items i on i.id = s.inventory_item_id join catalog_parts c on c.id = i.catalog_part_id`)).rows;
+  if (!build) return rows.map((r) => r.id);
+  const here = rows.filter((r) => r.build_id === build.id);
+  return rows.filter((r) => {
+    if (r.build_id !== build.id) return true;
+    const slots = here.filter((x) => x.id === r.id).map((x) => x.slot).filter((s) => s !== build.slot);
+    return slots.length > 0 && !sharesSlots(r.part_type, [build.slot, ...slots]);
+  }).map((r) => r.id);
+};

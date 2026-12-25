@@ -29,7 +29,13 @@ const parse = <T extends z.ZodTypeAny>(schema: T, data: unknown): z.infer<T> => 
   if (!r.success) throw badRequest('Validation failed', r.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message })));
   return r.data;
 };
-const actor = (req: FastifyRequest) => (req.headers['x-actor'] as string | undefined) ?? 'api';
+/** Who did it, for the audit trail. Headers only carry Latin letters, so the web app sends names like "Əli" percent-encoded. */
+const actor = (req: FastifyRequest) => {
+  const raw = String(req.headers['x-actor'] ?? '').trim();
+  let name = raw;
+  try { name = decodeURIComponent(raw); } catch { /* a plain "100% Ali" from another client: keep it as it is */ }
+  return name.replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, 80) || 'api';
+};
 const idParam = z.object({ id: z.string().uuid() });
 const page = z.object({ limit: z.coerce.number().int().min(1).max(500).default(50), offset: z.coerce.number().int().min(0).default(0) });
 const specPart = z.object({ partType: z.string().refine(isPartType, 'unknown part type'), specs: z.record(z.string(), z.any()).default({}) });
@@ -44,18 +50,25 @@ export const registerRoutes = async (app: FastifyInstance) => {
     return { ok: true, rulesVersion: RULES_VERSION };
   });
 
+  /** Money is only added up in the shop's own currency: 100 USD plus 100 PLN is not 200 of anything. */
   app.get('/v1/stats', async () => {
-    const one = async (sql: string) => (await db.query(sql)).rows;
+    const one = async (sql: string, params: unknown[] = []) => (await db.query(sql, params)).rows;
+    const cur = [config.defaultCurrency];
     const [catalog, inventory, review, donors, builds, bikes] = await Promise.all([
       one(`select spec_status as key, count(*)::int as n from catalog_parts group by 1`),
-      one(`select status as key, count(*)::int as n, coalesce(sum(price) filter (where status in ('listed','reserved')), 0)::int as value from inventory_items group by 1`),
+      one(`select status as key, count(*)::int as n,
+             coalesce(sum(price) filter (where status in ('listed','reserved') and currency = $1), 0)::float8 as value,
+             (count(price) filter (where status in ('listed','reserved') and currency <> $1))::int as other_currency
+           from inventory_items group by 1`, cur),
       one(`select count(*)::int as n from categorization_runs where status = 'pending_review'`),
-      one(`select status as key, count(*)::int as n, coalesce(sum(acquisition_cost), 0)::int as cost from donor_bikes group by 1`),
+      one(`select status as key, count(*)::int as n, coalesce(sum(acquisition_cost) filter (where currency = $1), 0)::float8 as cost,
+             (count(*) filter (where currency <> $1 and acquisition_cost > 0))::int as other_currency
+           from donor_bikes group by 1`, cur),
       one(`select count(*)::int as n from builds`),
       one(`select kind as key, count(*)::int as n from bike_models group by 1`),
     ]);
-    const recent = await one(`select a.entity, a.entity_id, a.action, a.actor, a.at from audit_log a order by a.id desc limit 15`);
-    return { catalog, inventory, pendingReview: review[0]?.n ?? 0, donors, builds: builds[0]?.n ?? 0, bikes, recent };
+    const recent = await one(`select a.entity, a.entity_id, a.action, a.actor, a.at from audit_log a order by a.id desc limit 40`);
+    return { currency: config.defaultCurrency, catalog, inventory, pendingReview: review[0]?.n ?? 0, donors, builds: builds[0]?.n ?? 0, bikes, recent };
   });
 
   // ─────────── registry: everything a client needs to build forms ───────────
@@ -134,7 +147,7 @@ export const registerRoutes = async (app: FastifyInstance) => {
   app.get('/v1/bike-models', async (req) => prices.withValues(db, 'bike', await intake.listBikeModels(db, parse(z.object({ search: z.string().optional(), kind: z.string().optional() }), req.query))));
   app.post('/v1/bike-models', async (req, reply) => { reply.code(201); return intake.createBikeModel(parse(intake.bikeModelInput, req.body), actor(req)); });
   /** Bikes from a pack: JSON, or CSV sheets. dryRun (default) reports without writing. See docs/ADDING_BIKES.md. */
-  app.post('/v1/bike-models/import', async (req) => bikeImport.importBikes(db, parse(bikeImport.importInput, req.body), actor(req)));
+  app.post('/v1/bike-models/import', { bodyLimit: 10_000_000 }, async (req) => bikeImport.importBikes(db, parse(bikeImport.importInput, req.body), actor(req)));
   app.get('/v1/bike-models/import/templates/:name', async (req, reply) => {
     const { name } = parse(z.object({ name: z.enum(Object.keys(TEMPLATES) as [keyof typeof TEMPLATES, ...(keyof typeof TEMPLATES)[]]) }), req.params);
     reply.header('content-type', `${TEMPLATES[name]}; charset=utf-8`).header('content-disposition', `attachment; filename="${name}"`);
@@ -230,7 +243,8 @@ export const registerRoutes = async (app: FastifyInstance) => {
   app.get('/v1/settings/tire-rim-table', async () => ({ rows: getTireRimTable(), default: DEFAULT_TIRE_RIM_TABLE, format: '[innerRimWidthMm, minTireMm, maxTireMm]' }));
   app.put('/v1/settings/tire-rim-table', async (req) => {
     const { rows } = parse(z.object({ rows: z.array(z.tuple([z.number().positive(), z.number().positive(), z.number().positive()])).min(2) }), req.body);
-    try { return { rows: getTireRimTable(), graph: await graph.saveTireRimTable(db, rows) }; } catch (e) { throw badRequest((e as Error).message); }
+    const rebuilt = await graph.saveTireRimTable(rows);
+    return { rows: getTireRimTable(), graph: rebuilt };
   });
 
   // ─────────── AI categorisation ───────────
@@ -254,19 +268,23 @@ export const registerRoutes = async (app: FastifyInstance) => {
     const { id } = parse(idParam, req.params);
     return { ...(await builds.buildReport(db, id)), value: (await prices.bikeValues(db, 'build', [id])).get(id) ?? null };
   });
+  app.delete('/v1/builds/:id', async (req, reply) => {
+    await builds.deleteBuild(parse(idParam, req.params).id, actor(req));
+    reply.code(204);
+  });
   app.put('/v1/builds/:id/slots/:slot', async (req) => {
     const p = parse(z.object({ id: z.string().uuid(), slot: z.string() }), req.params);
     return builds.setSlot(p.id, p.slot, parse(z.object({ inventoryItemId: z.string().uuid().optional(), catalogPartId: z.string().uuid().optional() }), req.body), actor(req));
   });
   app.delete('/v1/builds/:id/slots/:slot', async (req, reply) => {
     const p = parse(z.object({ id: z.string().uuid(), slot: z.string() }), req.params);
-    await builds.clearSlot(db, p.id, p.slot);
+    await builds.clearSlot(p.id, p.slot, actor(req));
     reply.code(204);
   });
   /** "Which parts in stock complete this slot of my frankenstein build?" */
   app.get('/v1/builds/:id/candidates', async (req) => {
     const { id } = parse(idParam, req.params);
-    const loaded = await builds.loadBuild(db, id);
-    return priced(await builds.findCandidates(db, loaded, parse(builds.candidateQuery, req.query), await builds.allocatedItemIds(db, id)));
+    const q = parse(builds.candidateQuery, req.query);
+    return priced(await builds.findCandidates(db, await builds.loadBuild(db, id), q, await builds.allocatedItemIds(db, { id, slot: q.slot })));
   });
 };

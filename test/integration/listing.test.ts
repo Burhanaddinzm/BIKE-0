@@ -36,20 +36,60 @@ describe('marketplace listing', () => {
     expect(l.price).toBe(2500);
     expect(l.currency).toBe('USD');
     expect(l.measured).toEqual([{ label: 'Post diameter', value: '27.2' }]);
-    // Direct fits come first and the list is capped, so shim fits may sit past the cap.
+    // The list is capped, so shim fits may sit past the cap.
     expect(l.fits.length).toBeLessThanOrEqual(12);
-    expect(l.fits.find((f: any) => f.bike.includes('Triban')).note).toBe('direct fit');
     const all = await buildListing(getPool(), item.id, { maxBikes: 100 });
-    expect(all.fits.findIndex((f) => f.note === 'direct fit')).toBe(0);
+    expect(all.fits.find((f) => f.bike.includes('Triban'))).toMatchObject({ bike: 'Decathlon Triban RC 120, 2019 on', note: 'direct fit' });
     expect(all.fits.find((f) => f.bike.includes('Escape'))!.note).toMatch(/shim 27\.2→30\.9/); // smaller post fits a larger seat tube only with a shim
     expect(all.fits.some((f) => f.bike.includes('Marlin'))).toBe(true); // 31.6 seat tube, shim
+  });
+
+  it('tells the buyer which bikes are confirmed and which they have to check, by whether a person verified the bike', async () => {
+    const item = (await call('GET', '/v1/inventory?status=listed&partType=seatpost')).body.items[0];
+    const url = `/v1/inventory/${item.id}`;
+    const triban = async () => (await call('GET', `${url}/compatible-bikes`)).body.find((b: any) => b.bikeModel.model.includes('Triban'));
+    // the frame's seat tube came from general knowledge: nobody checked it, so nobody can guarantee it
+    expect(await triban()).toMatchObject({ verdict: 'compatible', guaranteedFit: false, unverified: ['frame'] });
+    const before = (await call('GET', `${url}/listing?format=text`)).raw;
+    expect(before).not.toMatch(/^Fits these bikes/m);
+    expect(before).toMatch(/Should fit these bikes \(compare the sizes above/);
+    expect(before).toMatch(/Not sure it fits\?/);
+    expect(before).not.toMatch(/guarantee|no guesswork/i);
+
+    const frame = (await call('GET', '/v1/catalog-parts?search=Triban%20frame&partType=frame')).body.items[0];
+    expect((await call('POST', `/v1/catalog-parts/${frame.id}/verify`, { reference: 'measured' })).body.specStatus).toBe('verified');
+    expect(await triban()).toMatchObject({ guaranteedFit: true, unverified: [] });
+    const after = (await call('GET', `${url}/listing?format=text`)).raw;
+    expect(after).toMatch(/^Fits these bikes\n- Decathlon Triban RC 120, 2019 on \(seatpost\) — direct fit$/m);
+    // an archetype is not a bike anyone owns: never confirmed, whatever its data says
+    const l = (await call('GET', `${url}/listing`)).body;
+    expect(l.fits.filter((f: any) => f.confirmed).map((f: any) => f.bike)).toEqual(['Decathlon Triban RC 120, 2019 on']);
+  });
+
+  it('writes titles buyers search for, without internal notes or repeated sizes', async () => {
+    const title = async (search: string, partType: string) => {
+      const it = (await call('POST', '/v1/inventory', { source: 'used', catalogPartId: await catalogId(search, partType) })).body;
+      return (await call('GET', `/v1/inventory/${it.id}/listing`)).body;
+    };
+    expect((await title('CS-HG31-8 11-32', 'cassette')).title).toBe('Shimano CS-HG31-8 11-32 8-speed cassette (used)');
+    expect((await title('Saddle, 7mm', 'saddle')).title).toBe('Saddle, 7mm round rails (used)');
+    expect((await title('DPC-18', 'ebike_display')).title).toBe('Bafang DPC-18 colour display (used)'); // the catalog name says "(verify model)"
+    const bb = await title('BB-UN300 68 x 122.5', 'bottom_bracket');
+    expect(bb.specs).toContainEqual({ label: 'Crank interface', value: 'Square taper (JIS)' }); // not SQUARE_TAPER_JIS
+    for (const p of (await call('GET', '/v1/catalog-parts?limit=300')).body.items) {
+      const it = (await call('POST', '/v1/inventory', { source: 'used', catalogPartId: p.id })).body;
+      const l = (await call('GET', `/v1/inventory/${it.id}/listing`)).body;
+      expect(l.title.length, l.title).toBeLessThanOrEqual(70);
+      expect(l.title, l.title).toMatch(/\(used\)$/);
+      expect(l.text, l.title).not.toMatch(/undefined|null|\?mm|verify model|[A-Z]+_[A-Z]+/);
+    }
   });
 
   it('serves ready-to-paste text and markdown', async () => {
     const item = (await call('GET', '/v1/inventory?status=listed&partType=seatpost')).body.items[0];
     const text = await call('GET', `/v1/inventory/${item.id}/listing?format=text`);
     expect(text.headers['content-type']).toMatch(/^text\/plain/);
-    expect(text.raw).toContain('Fits these bikes');
+    expect(text.raw).toContain('Should fit these bikes');
     expect(text.raw).toContain(`Ref: ${item.sku}`);
     expect(text.raw).toContain('25.00 USD');
     const md = await call('GET', `/v1/inventory/${item.id}/listing?format=markdown`);
@@ -64,7 +104,7 @@ describe('marketplace listing', () => {
     expect(l.title).toContain('26" x 2.1');
     const bikes = l.fits.map((f: any) => f.bike);
     expect(new Set(bikes).size).toBe(bikes.length);
-    expect(l.fits[0].slot).toBe('tire front / tire rear');
+    expect(l.fits[0].slot).toBe('front tyre / rear tyre');
   });
 
   it('refuses to call unverified or mismatched items publishable, and says why', async () => {

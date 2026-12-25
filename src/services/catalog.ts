@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { isPartType, missingFields, validateSpecs, PART_TYPES, type PartType } from '../domain/partTypes.js';
 import { audit, tx, type Db } from '../db/pool.js';
 import { badRequest, conflict, gate, notFound } from '../lib/errors.js';
+import { searchWords } from '../lib/query.js';
 import { recomputePartEdges, syncInterfaces } from './graph.js';
 
 export const catalogInput = z.object({
@@ -70,12 +71,6 @@ export const getCatalogPart = async (db: Db, id: string) => {
   return toCatalogDto(r.rows[0]);
 };
 
-/** Search words in any order: "HG31 11-32" finds "CS-HG31 8-speed 11-32". Each word must appear. */
-const searchWords = (s?: string) => {
-  const words = (s ?? '').trim().split(/\s+/).filter(Boolean).map((w) => `%${w.replace(/[\\%_]/g, (c) => `\\${c}`)}%`);
-  return words.length ? words : null;
-};
-
 export const listCatalogParts = async (db: Db, q: { partType?: string; brand?: string; search?: string; specStatus?: string; limit: number; offset: number }) => {
   const r = await db.query(
     `select *, count(*) over() as total from catalog_parts
@@ -83,20 +78,33 @@ export const listCatalogParts = async (db: Db, q: { partType?: string; brand?: s
        and ($2::text is null or lower(brand) = lower($2))
        and ($3::text[] is null or (brand || ' ' || model || ' ' || coalesce(model_code,'')) ilike all ($3::text[]))
        and ($4::text is null or spec_status = $4)
-     order by part_type, brand, model limit $5 offset $6`,
+     order by part_type, brand, model, id limit $5 offset $6`,
     [q.partType ?? null, q.brand ?? null, searchWords(q.search), q.specStatus ?? null, q.limit, q.offset],
   );
   return { total: Number(r.rows[0]?.total ?? 0), items: r.rows.map(toCatalogDto) };
 };
 
-/** Spec edits drop a verified part back to needs_review: changed data must be re-verified. */
+/** Key order says nothing about a spec: jsonb hands keys back in its own order. */
+const canonical = (v: unknown): string =>
+  Array.isArray(v) ? `[${v.map(canonical).join(',')}]`
+    : v && typeof v === 'object' ? `{${Object.entries(v).filter(([, x]) => x !== undefined).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, x]) => `${JSON.stringify(k)}:${canonical(x)}`).join(',')}}`
+      : JSON.stringify(v);
+
+/**
+ * A verification covers these specs under this brand and part number. Change either and a person has to look again:
+ * the part goes back to needs_review and stock built on it back to measured. Saving without changing them, or
+ * tidying the name or notes, keeps the verification.
+ */
 export const updateCatalogPart = (id: string, patch: Partial<CatalogInput>, actor?: string) => tx(async (db) => {
   const cur = (await db.query('select * from catalog_parts where id = $1 for update', [id])).rows[0];
   if (!cur) throw notFound('Catalog part', id);
   const type = (patch.partType ?? cur.part_type) as PartType;
-  const specsChanged = patch.specs !== undefined || patch.partType !== undefined;
-  const specs = specsChanged ? checkedSpecs(type, patch.specs ?? cur.specs) : cur.specs;
-  const status = specsChanged ? (missingFields(type, specs).length ? 'draft' : 'needs_review') : cur.spec_status;
+  const specs = patch.specs !== undefined || type !== cur.part_type ? checkedSpecs(type, patch.specs ?? cur.specs) : cur.specs;
+  const specsChanged = type !== cur.part_type || canonical(specs) !== canonical(cur.specs);
+  const same = (a?: string | null, b?: string | null) => (a ?? '').trim().toLowerCase() === (b ?? '').trim().toLowerCase();
+  const identityChanged = (patch.brand !== undefined && !same(patch.brand, cur.brand)) || (patch.modelCode !== undefined && !same(patch.modelCode, cur.model_code));
+  const recheck = specsChanged || identityChanged;
+  const status = recheck ? (missingFields(type, specs).length ? 'draft' : 'needs_review') : cur.spec_status;
   const r = await db.query(
     `update catalog_parts set part_type=$2, brand=$3, model=$4, model_code=$5, year_from=$6, year_to=$7, specs=$8, spec_status=$9,
        origin=$10, notes=$11, verified_by = case when $9 = 'verified' then verified_by end, verified_at = case when $9 = 'verified' then verified_at end, updated_at=now()
@@ -104,14 +112,18 @@ export const updateCatalogPart = (id: string, patch: Partial<CatalogInput>, acto
     [id, type, patch.brand ?? cur.brand, patch.model ?? cur.model, patch.modelCode !== undefined ? patch.modelCode : cur.model_code,
       patch.yearFrom !== undefined ? patch.yearFrom : cur.year_from, patch.yearTo !== undefined ? patch.yearTo : cur.year_to, specs, status,
       patch.origin !== undefined ? patch.origin : cur.origin, patch.notes !== undefined ? patch.notes : cur.notes],
-  );
+  ).catch((e: any) => {
+    if (e.code === '23505') throw conflict(`Another ${type.replace(/_/g, ' ')} in the catalog already has this brand and part number`);
+    throw e;
+  });
   if (specsChanged) {
     await syncInterfaces(db, id, type, specs);
     await recomputePartEdges(db, id);
-    // physical items built on old data are no longer verified
-    await db.query(`update inventory_items set status='measured', verified_by=null, verified_at=null, updated_at=now() where catalog_part_id=$1 and status in ('verified','listed')`, [id]);
   }
-  await audit(db, 'catalog_part', id, 'update', { specsChanged, before: specsChanged ? cur.specs : undefined }, actor);
+  // Items verified against the old data are no longer verified. A reserved one stays reserved and is stopped at "sold".
+  if (recheck) await db.query(`update inventory_items set status='measured', verified_by=null, verified_at=null, updated_at=now() where catalog_part_id=$1 and status in ('verified','listed')`, [id]);
+  if (type !== cur.part_type) await db.query('update inventory_items set part_type=$2, updated_at=now() where catalog_part_id=$1', [id, type]);
+  await audit(db, 'catalog_part', id, 'update', { specsChanged, ...(identityChanged ? { from: { brand: cur.brand, modelCode: cur.model_code } } : {}), before: specsChanged ? cur.specs : undefined }, actor);
   return toCatalogDto(r.rows[0]);
 });
 

@@ -5,6 +5,7 @@ import {
 } from '../domain/partTypes.js';
 import { audit, tx, type Db } from '../db/pool.js';
 import { badRequest, gate, notFound } from '../lib/errors.js';
+import { searchWords } from '../lib/query.js';
 
 export const ITEM_STATUSES = ['intake', 'categorized', 'measured', 'verified', 'listed', 'reserved', 'sold', 'scrapped'] as const;
 export type ItemStatus = (typeof ITEM_STATUSES)[number];
@@ -16,13 +17,17 @@ const TRANSITIONS: Record<ItemStatus, ItemStatus[]> = {
   measured: ['verified', 'categorized', 'scrapped'],
   verified: ['listed', 'measured', 'scrapped'],
   listed: ['reserved', 'verified', 'scrapped'],
-  reserved: ['sold', 'listed'],
+  // back to the bench when the sale falls through because the data behind the part turned out wrong
+  reserved: ['sold', 'listed', 'measured', 'scrapped'],
   sold: [],
   scrapped: [],
 };
 
 /** Physical measurement is mandatory for used and generic-import parts — the highest mislabel risk. */
 const needsMeasurement = (source: string) => source === 'used' || source === 'new_china';
+
+/** Uploaded photos are /v1/photos/…; a web address is accepted for shops that host their own. */
+const photoRef = z.string().max(2000).regex(/^(https?:\/\/|\/(?!\/))\S+$/, 'must be an uploaded photo (/v1/photos/…) or a web address');
 
 export const itemInput = z.object({
   source: z.enum(['used', 'new_china', 'new_oem', 'new_aftermarket']),
@@ -34,7 +39,7 @@ export const itemInput = z.object({
   price: z.number().int().positive().nullish(),
   currency: z.string().length(3).toUpperCase().default(config.defaultCurrency),
   locationBin: z.string().max(40).nullish(),
-  photos: z.array(z.string().url().or(z.string().startsWith('/'))).default([]),
+  photos: z.array(photoRef).default([]),
   measurements: z.record(z.string(), z.number()).default({}),
   notes: z.string().max(4000).nullish(),
 });
@@ -76,7 +81,15 @@ const loadRow = async (db: Db, id: string, lock = false) => {
   if (!r.rows[0]) throw notFound('Inventory item', id);
   return r.rows[0];
 };
-export const getItem = async (db: Db, id: string) => toItemDto(await loadRow(db, id));
+
+/** The build a stock item is fitted in, if any. */
+export type UsedIn = { buildId: string; name: string; slots: string[] };
+const usedIn = async (db: Db, id: string): Promise<UsedIn | null> => {
+  const rows = (await db.query('select s.slot, b.id, b.name from build_slots s join builds b on b.id = s.build_id where s.inventory_item_id = $1 order by s.slot', [id])).rows;
+  return rows.length ? { buildId: rows[0].id, name: rows[0].name, slots: rows.map((r) => r.slot) } : null;
+};
+
+export const getItem = async (db: Db, id: string) => ({ ...toItemDto(await loadRow(db, id))!, usedIn: await usedIn(db, id) });
 
 export const createItem = async (db: Db, input: ItemInput, actor?: string) => {
   let partType: string | null = null;
@@ -103,9 +116,9 @@ export const listItems = async (db: Db, q: { status?: string; partType?: string;
        and ($2::text is null or coalesce(c.part_type, i.part_type) = $2)
        and ($3::uuid is null or i.donor_bike_id = $3)
        and ($4::uuid is null or i.catalog_part_id = $4)
-       and ($5::text is null or (i.sku || ' ' || coalesce(i.raw_description,'') || ' ' || coalesce(c.brand,'') || ' ' || coalesce(c.model,'')) ilike '%' || $5 || '%')
-     order by i.created_at desc limit $6 offset $7`,
-    [q.status ?? null, q.partType ?? null, q.donorBikeId ?? null, q.catalogPartId ?? null, q.search ?? null, q.limit, q.offset],
+       and ($5::text[] is null or concat_ws(' ', i.sku, i.raw_description, c.brand, c.model, c.model_code, i.location_bin, replace(coalesce(c.part_type, i.part_type), '_', ' ')) ilike all ($5::text[]))
+     order by i.created_at desc, i.sku desc limit $6 offset $7`,
+    [q.status ?? null, q.partType ?? null, q.donorBikeId ?? null, q.catalogPartId ?? null, searchWords(q.search), q.limit, q.offset],
   );
   return { total: Number(r.rows[0]?.total ?? 0), items: r.rows.map(toItemDto) };
 };
@@ -114,7 +127,7 @@ export const itemPatch = z.object({
   conditionGrade: z.enum(['new', 'A', 'B', 'C']).optional(),
   price: z.number().int().positive().nullable().optional(),
   locationBin: z.string().max(40).nullable().optional(),
-  photos: z.array(z.string()).optional(),
+  photos: z.array(photoRef).optional(),
   notes: z.string().max(4000).nullable().optional(),
   cost: z.number().int().min(0).optional(),
 });
@@ -123,6 +136,8 @@ export const updateItem = (id: string, patch: z.infer<typeof itemPatch>, actor?:
   const cur = await loadRow(db, id, true);
   if (['sold', 'scrapped'].includes(cur.status)) throw badRequest(`Item is ${cur.status}`);
   if (patch.conditionGrade && ['verified', 'listed', 'reserved'].includes(cur.status) && patch.conditionGrade !== cur.condition_grade) throw badRequest('Condition grade is locked after verification; move item back to measured first');
+  if (patch.photos && ['verified', 'listed', 'reserved'].includes(cur.status)) throw badRequest(`Photos cannot be replaced while the item is ${cur.status}; upload more, or move it back to measured first`);
+  if (patch.price === null && ['listed', 'reserved'].includes(cur.status)) throw badRequest(`A ${cur.status} item needs a price; take it off sale first`);
   await db.query(
     `update inventory_items set condition_grade = coalesce($2, condition_grade), price = case when $3::boolean then $4 else price end,
        location_bin = case when $5::boolean then $6 else location_bin end, photos = coalesce($7, photos),
@@ -149,9 +164,12 @@ export const linkCatalogPart = async (db: Db, id: string, catalogPartId: string,
 
 export type MeasurementCheck = { key: string; label: string; ok: boolean | null; message: string };
 
-export const measurementChecks = (type: PartType, specs: Specs, m: Record<string, number>): MeasurementCheck[] =>
-  (MEASUREMENT_RULES[type] ?? []).map((r) => {
+export const measurementChecks = (type: PartType, specs: Specs, m: Record<string, number>): MeasurementCheck[] => {
+  const missing = missingFields(type, specs);
+  return (MEASUREMENT_RULES[type] ?? []).map((r) => {
     const v = m[r.key];
+    // A frame built around a motor has no bottom bracket shell to measure. Only "missing" when the part needs the spec.
+    if (r.kind === 'matches' && getPath(specs, r.specPath) === undefined && !missing.includes(r.specPath)) return { key: r.key, label: r.label, ok: true, message: 'does not apply to this part' };
     if (v === undefined) return r.kind === 'record' && r.optional ? { key: r.key, label: r.label, ok: true, message: 'optional — not measured' } : { key: r.key, label: r.label, ok: null, message: 'not measured' };
     if (r.kind === 'record') return { key: r.key, label: r.label, ok: true, message: `recorded ${v}` };
     if (r.kind === 'matches') {
@@ -164,16 +182,17 @@ export const measurementChecks = (type: PartType, specs: Specs, m: Record<string
     const ok = r.kind === 'max' ? v <= limit : v >= limit;
     return { key: r.key, label: r.label, ok, message: ok ? `${v} within limit ${limit}` : `${v} ${r.kind === 'max' ? 'exceeds' : 'below'} limit ${limit} — worn out` };
   });
+};
 
 /** Every reason this item cannot be sold under the no-return guarantee. Empty = sellable. */
 export const verificationBlockers = (row: any): string[] => {
   const b: string[] = [];
-  if (!row.catalog_part_id) return ['not categorised'];
+  if (!row.catalog_part_id) return ['not identified yet: link it to a catalog part'];
   const type = row.c_part_type as PartType;
-  if (row.c_spec_status !== 'verified') b.push(`catalog part spec is ${row.c_spec_status}, must be verified`);
-  missingFields(type, row.c_specs).forEach((f) => b.push(`catalog spec missing ${f}`));
+  if (row.c_spec_status !== 'verified') b.push(`the catalog part must be verified first (it is ${row.c_spec_status === 'draft' ? 'an incomplete draft' : 'waiting for review'})`);
+  missingFields(type, row.c_specs).forEach((f) => b.push(`the catalog part is missing ${f}`));
   if (!row.condition_grade) b.push('condition grade not set');
-  if ((row.photos?.length ?? 0) < config.minPhotosForListing) b.push(`needs ≥ ${config.minPhotosForListing} photos (has ${row.photos?.length ?? 0})`);
+  if ((row.photos?.length ?? 0) < config.minPhotosForListing) b.push(`needs at least ${config.minPhotosForListing} photos (has ${row.photos?.length ?? 0})`);
   if (needsMeasurement(row.source)) {
     for (const c of measurementChecks(type, effectiveSpecs(row), row.measurements ?? {})) {
       if (c.ok === null) b.push(`measurement missing: ${c.label}`);
@@ -187,11 +206,14 @@ export const sellability = async (db: Db, id: string) => {
   const row = await loadRow(db, id);
   const blockers = verificationBlockers(row);
   const listBlockers = [...blockers, ...(row.price ? [] : ['price not set'])];
+  const build = await usedIn(db, id);
   return {
     status: row.status,
     verifiable: blockers.length === 0,
     listable: listBlockers.length === 0,
     blockers: listBlockers,
+    /** Not a reason to refuse, but someone should know before advertising the part. */
+    warnings: build ? [`Used in the build “${build.name}”: take it out before you sell it on its own`] : [],
     measurementChecks: row.catalog_part_id ? measurementChecks(row.c_part_type, effectiveSpecs(row), row.measurements ?? {}) : [],
   };
 };
@@ -212,7 +234,7 @@ export const transitionItem = (id: string, to: ItemStatus, actor?: string) => tx
   if (!TRANSITIONS[from].includes(to)) throw badRequest(`Illegal transition ${from} → ${to}. Allowed: ${TRANSITIONS[from].join(', ') || 'none'}`);
   if (to === 'categorized' && !row.catalog_part_id) throw gate('Cannot categorise', ['link a catalog part first']);
   if (to === 'measured') {
-    if (!row.catalog_part_id) throw gate('Cannot mark measured', ['not categorised']);
+    if (!row.catalog_part_id) throw gate('Cannot mark measured', ['not identified yet: link it to a catalog part']);
     const missing = measurementChecks(row.c_part_type, effectiveSpecs(row), row.measurements ?? {}).filter((c) => c.ok === null);
     if (missing.length) throw gate('Measurements incomplete', missing.map((c) => `measurement missing: ${c.label}`));
   }
@@ -225,6 +247,13 @@ export const transitionItem = (id: string, to: ItemStatus, actor?: string) => tx
     const blockers = [...verificationBlockers(row), ...(row.price ? [] : ['price not set'])];
     if (blockers.length) throw gate('Item cannot be listed', blockers);
   }
+  // The last gate: the catalog data may have been corrected while the item sat reserved.
+  if (to === 'sold') {
+    const blockers = verificationBlockers(row);
+    if (blockers.length) throw gate('Item cannot be sold', blockers);
+  }
+  // A scrapped part is gone, so a build that counted on it has an empty slot again.
+  if (to === 'scrapped') await db.query('delete from build_slots where inventory_item_id = $1', [id]);
   await db.query(
     `update inventory_items set status=$2,
        verified_by = case when $2 = 'verified' and $4 <> 'listed' then $3 when $2 in ('measured','categorized') then null else verified_by end,

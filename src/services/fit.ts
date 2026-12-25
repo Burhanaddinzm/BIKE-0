@@ -14,7 +14,7 @@ export const SADDLE_HEIGHT_FACTOR = 0.883; // BB centre → saddle top ≈ insea
 export const DEFAULT_SADDLE_STACK_MM = 50; // rail clamp → saddle top
 
 export const riderInput = z.object({
-  heightCm: z.number().min(100).max(230).optional(),
+  heightCm: z.number().min(100).max(230).optional(), // kept with the request for the record; no check uses it
   inseamCm: z.number().min(50).max(110),
   saddleHeightMm: z.number().min(500).max(1000).optional(), // known saddle height overrides the formula
 });
@@ -48,14 +48,15 @@ export const fitChecks = (rider: z.infer<typeof riderInput>, discipline: string,
   const inseamMm = rider.inseamCm * 10;
   const saddleHeight = rider.saddleHeightMm ?? Math.round(inseamMm * SADDLE_HEIGHT_FACTOR);
   const minClear = STANDOVER_MIN_MM[discipline] ?? 30;
+  const riding = discipline === 'mtb' ? 'MTB' : discipline;
 
   if (g.standoverMm == null) checks.push({ check: 'standover', verdict: 'unknown', message: 'Frame standover height unknown' });
   else {
     const clear = inseamMm - g.standoverMm;
     checks.push(clear >= minClear
-      ? { check: 'standover', verdict: 'compatible', message: `${clear}mm clearance (≥ ${minClear}mm for ${discipline})` }
+      ? { check: 'standover', verdict: 'compatible', message: `${clear}mm clearance (≥ ${minClear}mm for ${riding})` }
       : clear >= minClear - 15
-        ? { check: 'standover', verdict: 'conditional', message: `${clear}mm clearance — tight for ${discipline} (want ${minClear}mm)` }
+        ? { check: 'standover', verdict: 'conditional', message: `${clear}mm clearance — tight for ${riding} (want ${minClear}mm)` }
         : { check: 'standover', verdict: 'incompatible', message: `${clear}mm clearance — frame too tall for this rider` });
   }
 
@@ -82,8 +83,8 @@ export const fitChecks = (rider: z.infer<typeof riderInput>, discipline: string,
     checks,
     assumptions: [
       rider.saddleHeightMm ? 'Saddle height supplied by rider' : `Saddle height = inseam × ${SADDLE_HEIGHT_FACTOR}`,
-      `Saddle stack ${saddleStackMm}mm`, `Standover minimum ${minClear}mm for ${discipline}`,
-      'Reach/stack preference and handlebar position are NOT evaluated — that is a fitting decision, not a compatibility one',
+      `Saddle stack ${saddleStackMm}mm`, `Standover minimum ${minClear}mm for ${riding}`,
+      'Reach, stack and handlebar position are not judged: that is a fitting decision',
     ],
   };
 };
@@ -104,8 +105,8 @@ export const fitSearchInput = z.object({
 /** Frames in stock (or in the catalog) whose geometry suits the rider. */
 export const fitSearch = async (db: Db, q: z.infer<typeof fitSearchInput>) => {
   const rows = q.scope === 'catalog'
-    ? (await db.query(`select id, brand, model, specs from catalog_parts where part_type = 'frame'`)).rows.map((r) => ({ ref: { catalogPartId: r.id }, label: `${r.brand} ${r.model}`, specs: r.specs }))
-    : (await db.query(`select i.*, c.brand as c_brand, c.model as c_model, c.part_type as c_part_type, c.specs as c_specs from inventory_items i join catalog_parts c on c.id = i.catalog_part_id where c.part_type = 'frame' and i.status in ('verified','listed')`)).rows
+    ? (await db.query(`select id, brand, model, specs from catalog_parts where part_type = 'frame' order by brand, model`)).rows.map((r) => ({ ref: { catalogPartId: r.id }, label: `${r.brand} ${r.model}`, specs: r.specs }))
+    : (await db.query(`select i.*, c.brand as c_brand, c.model as c_model, c.part_type as c_part_type, c.specs as c_specs from inventory_items i join catalog_parts c on c.id = i.catalog_part_id where c.part_type = 'frame' and i.status in ('verified','listed') order by c.brand, c.model, i.sku`)).rows
       .map((r) => ({ ref: { inventoryItemId: r.id, sku: r.sku, price: r.price }, label: `${r.c_brand} ${r.c_model}`, specs: effectiveSpecs(r) }));
   return rows
     .map((r) => ({ ...r.ref, label: r.label, sizeLabel: r.specs.sizeLabel ?? null, ...fitChecks(q.rider, q.discipline, r.specs, null) }))

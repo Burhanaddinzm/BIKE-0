@@ -9,11 +9,13 @@ import { fitCheckInput, fitSearchInput } from '../services/fit.js';
 import { bikeModelInput, donorInput, stripInput } from '../services/intake.js';
 import { ITEM_STATUSES, itemInput, itemPatch } from '../services/inventory.js';
 import { RULES_VERSION } from '../domain/rules.js';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const webIndex = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'web', 'dist', 'index.html');
+const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const webIndex = join(root, 'web', 'dist', 'index.html');
+const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { version: string };
 
 /**
  * OpenAPI documentation. Request schemas are generated from the SAME Zod schemas the handlers validate with,
@@ -41,7 +43,7 @@ const DOCS: Record<string, Doc> = {
   'GET /v1/catalog-parts/:id': { tags: ['catalog'], summary: 'Get a catalog part (includes missingFields)' },
   'PATCH /v1/catalog-parts/:id': { tags: ['catalog'], summary: 'Update; spec changes reset verification and un-verify linked items', body: catalogInput.partial() },
   'POST /v1/catalog-parts/:id/verify': { tags: ['catalog'], summary: 'Human sign-off (422 while incomplete)', body: z.object({ reference: z.string().optional() }) },
-  'GET /v1/catalog-parts/:id/neighbours': { tags: ['graph'], summary: 'Compatible / conditional neighbours in the graph', query: z.object({ connection: z.string().optional(), verdict: z.enum(['compatible', 'conditional']).optional() }) },
+  'GET /v1/catalog-parts/:id/neighbours': { tags: ['graph'], summary: 'Parts that pass every check with this one: one row per part and place on the bike, compatible or conditional', query: z.object({ connection: z.string().optional(), verdict: z.enum(['compatible', 'conditional']).optional() }) },
 
   'GET /v1/graph/interfaces': { tags: ['graph'], summary: 'Interface nodes with part counts', query: z.object({ port: z.string().optional() }) },
   'GET /v1/graph/interfaces/:port/:value': { tags: ['graph'], summary: 'Parts attached to one interface node' },
@@ -98,6 +100,7 @@ const DOCS: Record<string, Doc> = {
   'GET /v1/stats': { tags: ['system'], summary: 'Dashboard counts and recent activity' },
   'POST /v1/builds': { tags: ['builds'], summary: 'Create a Frankenstein build', body: z.object({ name: z.string(), notes: z.string().nullish() }) },
   'GET /v1/builds/:id': { tags: ['builds'], summary: 'Full build report' },
+  'DELETE /v1/builds/:id': { tags: ['builds'], summary: 'Delete a build; its stock parts stay in the inventory, free to use again' },
   'PUT /v1/builds/:id/slots/:slot': { tags: ['builds'], summary: 'Put a part (stock item or catalog part) in a slot', body: z.object({ inventoryItemId: z.string().uuid().optional(), catalogPartId: z.string().uuid().optional() }) },
   'DELETE /v1/builds/:id/slots/:slot': { tags: ['builds'], summary: 'Clear a slot' },
   'GET /v1/builds/:id/candidates': { tags: ['builds'], summary: 'Stock (or catalog) parts that complete a slot', query: candidateQuery },
@@ -110,7 +113,7 @@ export const registerDocs = async (app: FastifyInstance) => {
   await app.register(swagger, {
     openapi: {
       openapi: '3.0.3',
-      info: { title: 'Bike[0] Core API', version: '0.2.0', description: `Inventory & compatibility graph. Rules version ${RULES_VERSION}. Send \`x-actor\` for the audit trail.` },
+      info: { title: 'Bike[0] Core API', version, description: `Inventory & compatibility graph. Rules version ${RULES_VERSION}. Send \`x-actor\` for the audit trail.` },
       components: { securitySchemes: { apiKey: { type: 'apiKey', in: 'header', name: 'x-api-key' } } },
       security: [{ apiKey: [] }],
     },
@@ -136,7 +139,7 @@ export const registerDocs = async (app: FastifyInstance) => {
 
   app.get('/', { schema: { hide: true } }, async (req, reply) => {
     if (String(req.headers.accept ?? '').includes('text/html')) return reply.redirect(existsSync(webIndex) ? '/app/' : '/docs');
-    return { name: 'Bike[0] Core API', version: '0.3.0', rulesVersion: RULES_VERSION, app: '/app/', docs: '/docs', openapi: '/docs/json', health: '/health' };
+    return { name: 'Bike[0] Core API', version, rulesVersion: RULES_VERSION, app: '/app/', docs: '/docs', openapi: '/docs/json', health: '/health' };
   });
   app.get('/favicon.ico', { schema: { hide: true } }, async (_req, reply) => reply.code(204).send());
 };

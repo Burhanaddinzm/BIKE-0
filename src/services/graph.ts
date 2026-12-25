@@ -1,7 +1,8 @@
 import { allowedSlots, isPartType, missingFields, partTypesForSlot, type PartType, type Specs } from '../domain/partTypes.js';
-import { CONNECTIONS, getTireRimTable, RULES_VERSION, setTireRimTable, worst, type TireRimRow } from '../domain/rules.js';
+import { CONNECTIONS, getTireRimTable, RULES_VERSION, setTireRimTable, worst, type TireRimRow, type Verdict } from '../domain/rules.js';
 import { derivePorts } from '../domain/interfaces.js';
-import { audit, getPool, type Db } from '../db/pool.js';
+import { audit, getPool, tx, type Db } from '../db/pool.js';
+import { badRequest } from '../lib/errors.js';
 
 type Row = { id: string; part_type: PartType; specs: Specs };
 type Edge = { a: string; b: string; connection: string; verdict: 'compatible' | 'conditional'; requires: string[] };
@@ -37,15 +38,22 @@ const insertEdges = async (db: Db, edges: Edge[]) => {
   }
 };
 
+/** Interface nodes. An existing node takes the new label, so wording fixes reach shops that are already running. */
+const upsertInterfaces = async (db: Db, ports: { port: string; value: string; label: string }[]) => {
+  const nodes = [...new Map(ports.map((p) => [`${p.port}|${p.value}`, p])).values()];
+  if (!nodes.length) return;
+  await db.query(
+    `insert into interfaces (port, value, label) select * from unnest($1::text[], $2::text[], $3::text[]) on conflict (port, value) do update set label = excluded.label`,
+    [nodes.map((p) => p.port), nodes.map((p) => p.value), nodes.map((p) => p.label)],
+  );
+};
+
 /** Write interface edges (part → standard nodes). */
 export const syncInterfaces = async (db: Db, partId: string, type: PartType, specs: Specs) => {
   const ports = derivePorts(type, specs);
   await db.query('delete from part_interfaces where catalog_part_id = $1', [partId]);
   if (!ports.length) return;
-  await db.query(
-    `insert into interfaces (port, value, label) select * from unnest($1::text[], $2::text[], $3::text[]) on conflict (port, value) do nothing`,
-    [ports.map((p) => p.port), ports.map((p) => p.value), ports.map((p) => p.label)],
-  );
+  await upsertInterfaces(db, ports);
   await db.query(
     `insert into part_interfaces (catalog_part_id, port, value) select $1, * from unnest($2::text[], $3::text[]) on conflict do nothing`,
     [partId, ports.map((p) => p.port), ports.map((p) => p.value)],
@@ -72,9 +80,29 @@ export const recomputePartEdges = async (db: Db, partId: string) => {
   return edges.length;
 };
 
-/** Full rebuild — run after a RULES_VERSION bump or bulk import. */
-export const rebuildAllEdges = async (db: Db = getPool()) => {
-  const parts = (await db.query<Row>('select id, part_type, specs from catalog_parts')).rows;
+/** Rewrite every part → standard link and drop standards no part uses any more. */
+const syncAllInterfaces = async (db: Db, parts: Row[]) => {
+  const uses = parts.flatMap((p) => derivePorts(p.part_type, p.specs).map((x) => ({ id: p.id, ...x })));
+  await db.query('delete from part_interfaces');
+  await upsertInterfaces(db, uses);
+  for (let i = 0; i < uses.length; i += 5000) {
+    const chunk = uses.slice(i, i + 5000);
+    await db.query(
+      'insert into part_interfaces (catalog_part_id, port, value) select * from unnest($1::uuid[], $2::text[], $3::text[]) on conflict do nothing',
+      [chunk.map((u) => u.id), chunk.map((u) => u.port), chunk.map((u) => u.value)],
+    );
+  }
+  await db.query('delete from interfaces i where not exists (select 1 from part_interfaces pi where pi.port = i.port and pi.value = i.value)');
+};
+
+/**
+ * Full rebuild of both graph layers: run after a RULES_VERSION bump or bulk import. Always in a transaction, so
+ * nobody sees a half-empty graph and a failure leaves the old one in place.
+ */
+export const rebuildAllEdges = async (db: Db = getPool()): Promise<{ parts: number; edges: number }> => {
+  if ('totalCount' in db) return tx((c) => rebuildAllEdges(c), db); // a pool: open a transaction
+  const parts = (await db.query<Row>('select id, part_type, specs from catalog_parts')).rows.filter((p) => isPartType(p.part_type));
+  await syncAllInterfaces(db, parts);
   await db.query('delete from compat_edges');
   const edges: Edge[] = [];
   for (const conn of CONNECTIONS) {
@@ -115,10 +143,16 @@ export const loadSettings = async (db: Db = getPool()) => {
   if (r.rows[0]) setTireRimTable(r.rows[0].value);
 };
 
-export const saveTireRimTable = async (db: Db, rows: TireRimRow[]) => {
-  setTireRimTable(rows);
-  await db.query(`insert into meta (key, value) values ('tire_rim_table', $1) on conflict (key) do update set value = excluded.value`, [JSON.stringify(getTireRimTable())]);
-  return rebuildAllEdges(db);
+/** Replace the tyre/rim table and rebuild the graph with it. If the rebuild fails, the old table stays in force. */
+export const saveTireRimTable = async (rows: TireRimRow[]) => {
+  const before = getTireRimTable();
+  try { setTireRimTable(rows); } catch (e) { throw badRequest((e as Error).message); }
+  try {
+    return await tx(async (db) => {
+      await db.query(`insert into meta (key, value) values ('tire_rim_table', $1) on conflict (key) do update set value = excluded.value`, [JSON.stringify(getTireRimTable())]);
+      return rebuildAllEdges(db);
+    });
+  } catch (e) { setTireRimTable(before); throw e; }
 };
 
 export const ensureRulesVersion = async (db: Db = getPool()) => {
@@ -144,19 +178,55 @@ export const partsOnInterface = async (db: Db, port: string, value: string) =>
      from part_interfaces pi join catalog_parts c on c.id = pi.catalog_part_id
      where pi.port = $1 and pi.value = $2 order by c.part_type, c.brand, c.model`, [port, value])).rows;
 
-/** Neighbours of a catalog part in the compatibility graph. */
-export const partNeighbours = async (db: Db, partId: string, opts: { connection?: string; verdict?: string } = {}) =>
-  (await db.query(
-    `select e.connection, e.verdict, e.requires,
-            case when e.part_a = $1 then 'b' else 'a' end as neighbour_side,
-            c.id, c.part_type, c.brand, c.model, c.model_code, c.spec_status,
+const pairOf = (c: (typeof CONNECTIONS)[number]) => `${c.a}|${c.b}`;
+
+/**
+ * Parts that fit a catalog part, one row per neighbour and slot pair.
+ *
+ * Edges are stored one connection at a time, so an edge alone is not "it fits": a rear wheel has two checks against
+ * the frame (axle and wheel size, and the coaster arm), and a 26" wheel passes the second on a 29" frame. A neighbour is
+ * returned only when it passes EVERY check between the two slots and at least one of them had something to check.
+ */
+export const partNeighbours = async (db: Db, partId: string, opts: { connection?: string; verdict?: string } = {}) => {
+  const me = (await db.query<Row>('select id, part_type, specs from catalog_parts where id = $1', [partId])).rows[0];
+  if (!me) return [];
+  const asked = opts.connection ? CONNECTIONS.find((c) => c.id === opts.connection) : undefined;
+  if (opts.connection && !asked) throw badRequest(`Unknown connection ${opts.connection}`);
+  const byId = new Map(CONNECTIONS.map((c) => [c.id, c]));
+  const siblings = new Map<string, string[]>();
+  for (const c of CONNECTIONS) siblings.set(pairOf(c), [...(siblings.get(pairOf(c)) ?? []), c.id]);
+
+  const rows = (await db.query(
+    `select e.connection, e.verdict, e.requires, e.part_a = $1 as i_am_a,
+            c.id, c.part_type, c.brand, c.model, c.model_code, c.spec_status, c.specs,
             (select count(*)::int from inventory_items ii where ii.catalog_part_id = c.id and ii.status in ('verified','listed')) as in_stock
      from compat_edges e
      join catalog_parts c on c.id = case when e.part_a = $1 then e.part_b else e.part_a end
-     where (e.part_a = $1 or e.part_b = $1)
-       and ($2::text is null or e.connection = $2)
-       and ($3::text is null or e.verdict = $3)
-     order by e.connection, e.verdict, c.brand, c.model`, [partId, opts.connection ?? null, opts.verdict ?? null])).rows;
+     where (e.part_a = $1 or e.part_b = $1) and ($2::text[] is null or e.connection = any($2))
+     order by e.connection, e.verdict, c.brand, c.model, c.id`, [partId, asked ? siblings.get(pairOf(asked)) : null])).rows;
+
+  const groups = new Map<string, any[]>();
+  for (const r of rows) {
+    const conn = byId.get(r.connection);
+    if (!conn) continue; // a connection a newer rules version dropped
+    const key = `${pairOf(conn)}|${r.i_am_a}|${r.id}`;
+    groups.set(key, [...(groups.get(key) ?? []), { ...r, conn }]);
+  }
+  return [...groups.values()].flatMap((g) => {
+    const { conn, i_am_a, id, part_type, brand, model, model_code, spec_status, specs, in_stock } = g[0]!;
+    if (siblings.get(pairOf(conn))!.some((x) => !g.some((r) => r.connection === x))) return [];
+    const checked = g.filter((r) => r.conn.rule(i_am_a ? me.specs : specs, i_am_a ? specs : me.specs).length > 0);
+    if (!checked.length) return [];
+    const verdict: Verdict = worst(checked.map((r) => r.verdict));
+    if (opts.verdict && verdict !== opts.verdict) return [];
+    return [{
+      connection: checked[0]!.connection as string, connections: checked.map((r) => r.connection as string),
+      slot: i_am_a ? conn.a : conn.b, neighbour_slot: i_am_a ? conn.b : conn.a, neighbour_side: i_am_a ? 'b' : 'a',
+      verdict, requires: [...new Set(checked.flatMap((r) => r.requires as string[]))],
+      id, part_type, brand, model, model_code, spec_status, in_stock,
+    }];
+  });
+};
 
 /** Whole graph as nodes/edges for visualisation tools (Cytoscape, Gephi, d3). */
 export const exportGraph = async (db: Db, opts: { includeCompat: boolean }) => {
