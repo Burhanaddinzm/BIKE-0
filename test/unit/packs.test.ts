@@ -14,6 +14,18 @@ describe('CSV', () => {
     expect(cellValue('122.5;')).toEqual([122.5]);
     expect(cellValue('{"family":"BSA","widthMm":68}')).toEqual({ family: 'BSA', widthMm: 68 });
     expect(cellValue('ZS44')).toBe('ZS44');
+    expect(cellValue('27,2')).toBe(27.2); // decimal comma
+    expect(cellValue('1,000')).toBe('1,000'); // one or a thousand? not a guess to make
+    expect(cellValue('FALSE')).toBe(false); // how Excel writes it back
+  });
+  it('reads what Excel saves in countries with a decimal comma: semicolons between cells', () => {
+    const parts = '\uFEFFkey;part_type;brand;model;trust;spec.diameterMm;spec.dropper;spec.railClamps\r\npost_x;seatpost;Generic;27.2 post;TRUE;27,2;FALSE;"ROUND_7;"\r\n';
+    const bikes = 'brand;model;category;notes;sources;seatpost\r\nA;B;road;"one, two";https://a.example/x;post_x\r\n';
+    const r = parsePackCsv(bikes, parts);
+    expect(r.issues).toEqual([]);
+    expect(r.pack!.parts[0]).toMatchObject({ trust: true, specs: { diameterMm: 27.2, dropper: false, railClamps: ['ROUND_7'] } });
+    expect(r.pack!.bikes[0]).toMatchObject({ notes: 'one, two', components: { seatpost: 'post_x' } });
+    expect(parseCsv('a\tb\n1\t2')).toEqual([['a', 'b'], ['1', '2']]);
   });
   it('builds nested specs from spec.<path> columns and names unknown columns', () => {
     const parts = 'key,part_type,brand,model,spec.bsd,spec.widthMm,spec.tubeless\ntire_x,tire,Generic,Tyre X,622,45,false\n';

@@ -80,11 +80,21 @@ export const parsePackJson = (raw: unknown, where = ''): { pack?: Pack; issues: 
 
 // ───────────────────────────── CSV ─────────────────────────────
 
-/** RFC 4180: quoted fields, doubled quotes, commas and newlines inside quotes. */
-export const parseCsv = (text: string): string[][] => {
+/**
+ * What separates the cells. Excel writes semicolons wherever the comma is the decimal sign (Poland, Germany,
+ * Azerbaijan…), and tabs when cells are pasted. The heading row decides: column names never contain any of them.
+ */
+export const csvSeparator = (text: string): ',' | ';' | '\t' => {
+  const head = text.replace(/^\uFEFF/, '').split(/\r?\n/, 1)[0] ?? '';
+  const count = (c: string) => head.split(c).length - 1;
+  return count(';') > count(',') ? ';' : count('\t') > count(',') ? '\t' : ',';
+};
+
+/** RFC 4180: quoted fields, doubled quotes, separators and newlines inside quotes. */
+export const parseCsv = (text: string, sep: string = csvSeparator(text)): string[][] => {
   const rows: string[][] = [];
   let row: string[] = [], cell = '', quoted = false;
-  const s = text.replace(/^﻿/, '');
+  const s = text.replace(/^\uFEFF/, '');
   for (let i = 0; i < s.length; i++) {
     const c = s[i];
     if (quoted) {
@@ -92,7 +102,7 @@ export const parseCsv = (text: string): string[][] => {
       else if (c === '"') quoted = false;
       else cell += c;
     } else if (c === '"') quoted = true;
-    else if (c === ',') { row.push(cell); cell = ''; }
+    else if (c === sep) { row.push(cell); cell = ''; }
     else if (c === '\n' || c === '\r') {
       if (c === '\r' && s[i + 1] === '\n') i++;
       row.push(cell); cell = '';
@@ -105,13 +115,14 @@ export const parseCsv = (text: string): string[][] => {
   return rows;
 };
 
-/** A spreadsheet cell → JSON value: numbers, true/false, JSON for [..]/{..}, "a; b" lists. */
+/** A spreadsheet cell → JSON value: numbers (27.2 or 27,2), true/false in any case, JSON for [..]/{..}, "a; b" lists. */
 export const cellValue = (raw: string): unknown => {
   const v = raw.trim();
   if (v === '') return undefined;
   if (/^[[{]/.test(v)) return JSON.parse(v);
-  if (v === 'true' || v === 'false') return v === 'true';
-  if (/^-?\d+(\.\d+)?$/.test(v)) return Number(v);
+  if (/^(true|false)$/i.test(v)) return v.toLowerCase() === 'true'; // Excel rewrites them as TRUE and FALSE
+  // A decimal comma has one or two digits after it. "1,000" could be one or a thousand: left as text, so the check asks.
+  if (/^-?\d+(\.\d+|,\d{1,2})?$/.test(v)) return Number(v.replace(',', '.'));
   if (v.includes(';')) return v.split(';').map((x) => cellValue(x)).filter((x) => x !== undefined);
   return v;
 };
@@ -146,7 +157,7 @@ export const parsePackCsv = (bikesCsv: string, partsCsv = '', where = ''): { pac
       try {
         const specs = r.specs?.trim() ? JSON.parse(r.specs) : {};
         Object.entries(r).forEach(([c, v]) => { if (c.startsWith('spec.')) { const val = cellValue(v); if (val !== undefined) setPath(specs, c.slice(5), val); } });
-        parts.push({ key: r.key?.trim(), partType: r.part_type?.trim(), brand: r.brand?.trim(), model: r.model?.trim(), modelCode: r.model_code?.trim() || undefined, origin: r.origin?.trim() || undefined, trust: r.trust?.trim() ? r.trust.trim() === 'true' : undefined, specs });
+        parts.push({ key: r.key?.trim(), partType: r.part_type?.trim(), brand: r.brand?.trim(), model: r.model?.trim(), modelCode: r.model_code?.trim() || undefined, origin: r.origin?.trim() || undefined, trust: r.trust?.trim() ? r.trust.trim().toLowerCase() === 'true' : undefined, specs });
       } catch (e: any) { issues.push({ level: 'error', where: at, message: `A cell is not valid JSON: ${e.message}` }); }
     });
   }
