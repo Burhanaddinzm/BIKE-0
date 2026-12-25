@@ -2,18 +2,22 @@
 
 The data layer and workshop UI for a budget bicycle-parts hub. It sells used parts from stripped donor bikes, Chinese generics and OEM parts under a **no-return, zero-fault** policy, so every compatibility answer has to be right, or it has to say it doesn't know.
 
-* **Compatibility graph:** parts link to the physical standards they use (BB shells, steerers, axles, freehubs, cable-pull families, brake and motor mounts…). A rule engine with 55 connection checks and 5 whole-bike rules returns *fits / fits with kit / data missing / does not fit*.
+* **Compatibility graph:** parts link to the physical standards they use (BB shells, steerers, axles, freehubs, cable-pull families, brake and motor mounts…). A rule engine with 59 connection checks and 6 whole-bike rules returns *fits / fits with kit / data missing / does not fit*.
 * **Zero-fault inventory:** nothing is listed until its catalog data is human-verified, it's graded and photographed, and its measurements match the spec (a "30.9" seatpost that measures 31.6 is blocked).
 * **Donor-bike intake:** strip a known bike into pre-identified parts, or describe parts and let the offline parser, an AI model, or both suggest a match for human review.
 * **Frankenstein builds:** assemble a bike from stock slot by slot; each slot shows what in stock fits.
+* **Bikes without coding:** add bike models from a spreadsheet or a JSON file; every one is checked part by part before it is saved.
+* **Estimated prices (optional):** what online shops ask for a part right now, always marked as an estimate.
 
 **New here? [Try it in 10 minutes](docs/QUICKSTART.md):** one command with demo data, then a guided tour of every screen. No coding needed.
 
-**Stack:** Node 22 · TypeScript · Fastify 5 · PostgreSQL 16 · Zod 4 · React 19 + Vite. No ORM, no graph database, no paid services required.
+**Stack:** Node 26 (20 or newer works) · TypeScript · Fastify 5 · PostgreSQL 16 · Zod 4 · React 19 + Vite. No ORM, no graph database, no paid services required.
 
 | Build check on a bike schematic | Verification gate | Overview |
 |---|---|---|
 | ![Build](docs/screenshots/build.png) | ![Gate](docs/screenshots/verification-gate.png) | ![Overview](docs/screenshots/overview.png) |
+
+<sub>Demo data. Estimated prices in all screenshots are made-up examples.</sub>
 
 ### Deploy (one command)
 
@@ -26,13 +30,14 @@ That builds one image with the API and the workshop UI, starts Postgres, waits f
 | Setting | Default | |
 |---|---|---|
 | `POSTGRES_PASSWORD` | `bike0` | Change for anything beyond your own machine |
-| `API_KEYS` | empty (auth off) | Comma-separated keys; enter one in the UI under Settings |
+| `API_KEYS` | empty (auth off) | Comma-separated keys; enter one in the UI under Settings. Photo links stay public, see [Photos](#5-photos) |
 | `APP_PORT` | `3000` | Host port |
 | `PUBLIC_URL` | empty | Base URL of the deployment; makes photo links in marketplace listings absolute |
 | `DEFAULT_CURRENCY` | `USD` | ISO 4217 code for new donors and items; existing records keep theirs |
 | `SEED_ON_START` | `if-empty` | `always` re-applies seed specs (overwrites edits to seed parts), `false` disables |
 | `DEMO_DATA` | `false` | `true` loads demo donors, stock and builds into an empty inventory |
 | `AI_PROVIDER` | `none` | `anthropic` (+ `ANTHROPIC_API_KEY`) or `openai`; Ollama on the host works via `http://host.docker.internal:11434/v1` |
+| `PRICE_PROVIDER`, `PRICE_API_KEY` | `none` | Estimated prices from online shops, see [Price estimates](#8-price-estimates) |
 | `STORAGE` | `local` | `s3` with `docker compose --profile s3 up -d --build` for bundled MinIO (bucket created automatically) |
 
 **Backups** run automatically: the `backup` service dumps the database and the photo uploads every 24 hours into `./backups` and keeps 14 days (`BACKUP_DIR`, `BACKUP_INTERVAL_HOURS`, `BACKUP_KEEP_DAYS`). Each dump is verified readable before it's kept, and the service turns unhealthy if backups stop succeeding. **Copy `./backups` off the machine** (rsync, rclone, Syncthing): a backup on the same disk doesn't survive the disk. Take one now with `docker compose run --rm backup once`; restore with `scripts/restore.sh backups/bike0-db-….dump [backups/bike0-uploads-….tar.gz]`. CI exercises the full backup-and-restore round trip.
@@ -47,7 +52,7 @@ cp .env.example .env
 npm install
 npm run seed                     # migrate + seed parts/bikes + build the graph
 npm run dev                      # http://localhost:3000  → interactive docs at /docs
-npm test                         # unit + integration tests (needs the bike0_test DB, see CONTRIBUTING)
+npm test                         # unit, fuzz and integration tests (need the bike0_test DB, see CONTRIBUTING)
 npm run demo                     # optional: donors, listed stock, a blocked part, AI queue, two builds
 ```
 
@@ -59,21 +64,25 @@ npm run web:build                # once: builds web/ → served by the API at ht
 npm run web:dev                  # Vite on http://localhost:5173/app/ with hot reload, proxied to the API on :3000
 ```
 
-A React + TypeScript admin app in `web/` for testing every part of the core. **[docs/QUICKSTART.md](docs/QUICKSTART.md) walks through it with screenshots.**
+A React + TypeScript admin app in `web/` for everything the core can do. **[docs/QUICKSTART.md](docs/QUICKSTART.md) walks through it with screenshots.**
+
+The **Detail** switch in the sidebar sets how much you see, never what the answer is: **Simple** (the default) uses plain words and puts the answer first; **Expert** adds spec keys, standard codes, rule codes, JSON editors and the interface graph.
 
 | Section | What you can do |
 |---|---|
-| Overview | Inventory pipeline with the verification gate, catalog health, spend vs listed value, recent activity |
+| Overview | Common tasks, the inventory pipeline with the verification gate, catalog health, spend vs listed value, recent activity |
 | Donor bikes | Register a donor; strip it from a bike model (tick recovered parts) or describe each part for AI identification |
-| Inventory | Filter stock; per item: lifecycle, measurements checked live against the catalog spec, photo upload (drag and drop), grade/price, gated transitions with the exact blockers, which bikes it fits, and a ready-to-paste marketplace listing |
+| Inventory | Search by any word (part number, bin, type); per item: the next step and what blocks it, measurements checked live against the catalog spec, photos, grade and price, which bikes it fits, and a ready-to-paste marketplace listing |
 | AI review | Accept a catalog match (each shows who picked it, why it was offered and what the listing leaves open), correct and create, or reject |
-| Builds | Frankenstein builds on a bike schematic: every slot is a node coloured by its verdict; pick a slot to see what in stock (or in the catalog) fits and use it |
-| Bike models | Stock builds with self-check; "what fits my bike" per slot; start a build from a bike |
-| Parts catalog | Search, create/edit/duplicate with JSON specs + required-field list + allowed-values lookup, verify, graph neighbours |
-| Interfaces | Browse standard nodes and every part attached; export the graph |
-| Tools | Check two parts (load from catalog or type what-if specs), identify a part from text, rider fit |
-| Settings | API key and your name for the audit log, tyre/rim table editor, graph rebuild |
-
+| Builds | Frankenstein builds on a bike schematic: every slot is a node coloured by its verdict; pick a slot to see what in stock (or in the catalog) fits and use it. Deleting a build frees its stock parts |
+| Bike models | Stock builds with self-check; "what fits my bike" per slot; start a build from a bike; **import bikes** from a spreadsheet or JSON |
+| Parts catalog | Search, create, edit and duplicate parts, verify them, and see what each one fits with, place by place on the bike |
+| Interfaces (Expert) | Browse standard nodes and every part attached; export the graph |
+| Check two parts | Pick or describe any two parts: does it fit, what extra would you need, and what else would fit instead. The link can be shared |
+| Identify a part | See what the reader makes of a description, without saving anything |
+| Rider fit | Frames a rider can stand over and set the saddle right on |
+| Help and glossary | Common tasks, every verdict and status explained, a searchable glossary |
+| Settings | API key, your name for the audit log, price-estimate progress, tyre/rim table editor, graph rebuild |
 
 ---
 
@@ -94,9 +103,9 @@ A React + TypeScript admin app in `web/` for testing every part of the core. **[
    └──────────────────┘
 ```
 
-* **Catalog parts:** 24 part types with typed, validated specs. This includes `drive_unit`, `battery`, `ebike_display` and `dropper_remote`.
-* **Interface nodes:** 87 physical standards in the seed. They include BB shells, S.H.I.S. cups, crown races, axle spacing, freehub/cog interfaces, cable-pull families, IGH shifter families, brake mounts, rotor mounts, motor mounts, battery mounts, chainlines and single-speed widths.
-* **Compat edges:** materialized part-to-part verdicts across **55 connection types**. They are rebuilt automatically when `RULES_VERSION` changes or when the tyre/rim table is replaced.
+* **Catalog parts:** 25 part types with typed, validated specs. This includes `drive_unit`, `battery`, `ebike_display`, `rear_shock` and `dropper_remote`.
+* **Interface nodes:** 97 physical standards in the seed. They include BB shells, S.H.I.S. cups, crown races, axle spacing, freehub/cog interfaces, cable-pull families, IGH shifter families, brake mounts, rotor mounts, motor mounts, battery mounts, chainlines and single-speed widths.
+* **Compat edges:** materialized part-to-part verdicts across **59 connection types** (about 7,000 edges for the seed catalog). They are rebuilt automatically when `RULES_VERSION` changes or when the tyre/rim table is replaced. Two parts count as neighbours only when they pass *every* check between them.
 * **Inventory items** are physical units. Their *effective specs* are the catalog specs plus measured overrides: cut steerer length, thread length, worn rotor thickness, axle-to-crown and insertion depth.
 
 ## 2. The rule engine (`src/domain/`)
@@ -108,30 +117,43 @@ A React + TypeScript admin app in `web/` for testing every part of the core. **[
 | `unknown` | Required data is missing | ❌ never treated as a fit |
 | `incompatible` | Does not fit | ❌ |
 
-### Pairwise checks (55 connections)
+Two parts that never meet get no verdict at all: the check comes back with `applies: false` and the UI says *Nothing to check*, not *Fits*.
 
-* **Frame/fork core:** BB shell + width; crank spindle (JIS vs ISO, spindle length → chainline); crank spindle vs shell width; chainring clearance; S.H.I.S. cups; steerer and crown race (1" JIS 26.4 vs ISO 27.0); stems (quill bore, shims); bars and controls (22.2 vs 23.8); seatpost diameter/shim, minimum insertion, dropper routing and insertion depth; saddle rails.
-* **Fork geometry:** axle-to-crown vs the frame's design A2C. Within ±10mm passes; ±20mm is conditional with the approximate head-angle change; beyond that, or over max A2C or max travel, fails. A rigid fork in a suspension frame is caught.
+**"Guaranteed"** (`guaranteedFit`) is the answer the shop can promise a customer. It needs all three: the verdict is `compatible`, something was actually compared, and a person has verified the data on **both** sides. Anything short of that names the parts nobody has checked yet (`unverified`). Archetype bikes are typical examples, not a real bike, so nothing is ever guaranteed against them.
+
+### Pairwise checks (59 connections)
+
+* **Frame/fork core:** BB shell + width; crank spindle (JIS vs ISO, spindle length → chainline); crank spindle vs shell width; chainring clearance; S.H.I.S. cups; whether the steerer goes through the head tube at all (a tapered fork needs a 44mm bore with an external lower cup, or a bigger one); steerer and crown race vs headset (1" JIS 26.4 vs ISO 27.0); stems (quill bore, shims); bars and controls (22.2 vs 23.8); seatpost diameter/shim, minimum insertion, dropper routing and insertion depth; saddle rails.
+* **Fork geometry:** the fork's length (axle to crown) vs the length the frame was designed for. Within ±10mm passes; ±20mm is conditional with the approximate head-angle change; beyond that, or over the frame's maximum length or travel, fails. A rigid fork in a suspension frame is caught.
 * **Rear suspension:** every frame states `rearSuspension` (`none` or `full`); unknown is never read as hardtail. Full-suspension frames require a rear shock with matching mount and eye-to-eye; a shorter stroke is conditional (less travel), a longer one fails. Used shocks are measured (eye-to-eye, stroke ±1mm) before verification.
-* **Wheels/tyres:** axle standard + spacing (with end-cap conversions); BSD; tyre clearance; tyre vs inner rim width (replaceable table); **hookless rims only take tubeless-ready (TLE/TLR) tyres**; hub motors need torque arms in open dropouts and are refused in QR suspension forks.
+* **Wheels/tyres:** axle standard + spacing (with end-cap conversions); wheel size (BSD) for wheels, tyres and forks; whether the wheel can be braked there (a rim-brake wheel does not "fit" a disc-only frame); tyre clearance; tyre vs inner rim width (replaceable table); **hookless rims only take tubeless-ready (TLE/TLR) tyres**; hub motors need torque arms in open dropouts and are refused in QR suspension forks.
 * **Drivetrains:** derailleur cassettes on HG, HG-11, XD/XDR, Micro Spline and Campagnolo bodies; threaded freewheels; **single-speed** freewheels (they fit flip-flop hubs too); **track cogs**, refused on freewheel hubs ("suicide hub"); **Nexus** and **3-spline** IGH sprockets; single cogs on cassette bodies (needs a spacer kit).
 * **Chain width:** 5–8 speeds are one family; 9/10/11/12 are distinct; **single-speed 1/8" vs 3/32"** across chain, cog and chainring.
 * **Shifting:** rear pull families (Shimano legacy, Dyna-Sys, MTB-11/12, road-11, LinkGlide, SRAM 1:1, SRAM Exact, Campagnolo, microSHIFT Advent/Advent X/Acolyte); **internal-hub shifters** must match the hub; an IGH shifter can't drive a derailleur; a derailleur on a fixed gear is refused.
-* **Cross-compatibility tables** (`RD_CROSS`, `FD_CROSS`): documented cross-brand and cross-generation combinations come back `conditional` ("bench test & tune"); everything else is strict equality. Examples: Shimano road-11 shifter + 10s Dyna-Sys derailleur; SRAM MTB front shifter + Shimano MTB FD; Shimano road legacy ↔ road-11 FD is explicitly incompatible.
+* **Cross-compatibility tables** (`RD_CROSS`, `FD_CROSS`): documented cross-brand and cross-generation combinations come back `conditional` ("bench test & tune"); everything else is strict equality. Examples: Shimano road-11 shifter + 10s Dyna-Sys derailleur; SRAM MTB front shifter + Shimano MTB front derailleur; Shimano road legacy ↔ road-11 front derailleur is explicitly incompatible.
 * **Brakes:** multiple mounts per frame/fork (best mount wins); caliper reach and nut type; disc mount types and adapters; lever pull (long-pull lever on short-pull brake is unsafe); hydraulic fluid and system; rotor mount; rotor size; **rotor thickness vs the caliper's accepted range, using the measured thickness for used rotors.**
 * **E-bike:** a BB-shell conversion kit (Bafang BBS / Tongsheng) must match shell family and width, and comes with a clearance test-fit condition; frame motor mounts (Bosch Gen 2/3/4, STEPS, Yamaha, Brose, Bafang M) are matched exactly; motor crank interface; motor ↔ battery system and voltage (a generic battery is conditional); battery BMS current ≥ controller current; battery mount (bottle bosses / rack / integrated); display system; display clamp.
 
-### Whole-bike rules (5)
+### Whole-bike rules (6)
 
 | Rule | What it checks |
 |---|---|
 | `rd-capacity` | Derailleur wrap ≥ cassette spread + chainring spread |
 | `steerer-length` | **Threadless:** steerer ≥ head tube + headset stack + stem − 3. **Threaded:** steerer ≈ head tube + stack (too short = locknut won't engage; too long = spacers), and **thread length reaches the top cup** |
-| `chainline` | Derailleur: crank chainline (shifted by BB spindle length) vs frame design, which is derived from rear spacing if not stated (130→43.5, 135→48.5, 148 Boost→52, 157→55). Single/fixed/IGH: ring line vs sprocket line within 1.5mm |
+| `chainline` | Derailleur: crank chainline (shifted by BB spindle length; a mid-drive brings its own) vs frame design, which is derived from rear spacing if not stated (130→43.5, 135→48.5, 148 Boost→52, 157→55). Single/fixed/IGH: ring line vs sprocket line within 1.5mm |
 | `chain-tension` | Single/IGH on vertical dropouts needs a tensioner; **fixed on vertical dropouts is refused**; horizontal/track/sliding dropouts or an eccentric BB pass |
-| `ebike-system` | One motor; no BB with a mid-drive; one voltage; one system |
+| `rear-suspension` | A frame that doesn't say whether it has rear suspension leaves the build *data missing*: nobody can tell if a rear shock belongs in it |
+| `ebike-system` | One motor; no BB with a mid-drive; one voltage; one system. A part that doesn't state its system or voltage is *data missing* |
 
-Required slots adapt to the bike: derailleur vs single/fixed/IGH, coaster brake (no rear brake or lever needed), disc (rotors), dropper (remote), e-bike (battery and display; no BB with a mid-drive).
+Required slots adapt to the bike: derailleur vs single/fixed/IGH, coaster brake (no rear brake or lever needed), disc (rotors), dropper (remote), full suspension (rear shock), e-bike (motor on a motor frame, battery and display; no BB with a mid-drive).
+
+### How the rules are kept honest
+
+Three layers of tests, all run by CI:
+
+* **Cases:** hand-written pairs and builds that fit, fit with a kit, don't fit, or miss data.
+* **Invariants** over every pair the seed catalog can form: no rule fits on no data, dropping any field never improves a verdict, every kit is named.
+* **Fuzzing** (`test/unit/fuzz.test.ts`): the same for thousands of made-up parts with random holes and borrowed values, so it also covers parts nobody has entered yet. `FUZZ_RUNS=200000 FUZZ_SEED=42 npx vitest run test/unit/fuzz.test.ts` looks harder.
 
 ## 3. Zero-fault inventory lifecycle
 
@@ -142,10 +164,18 @@ intake ─▶ categorized ─▶ measured ─▶ verified ─▶ listed ─▶ r
 `verified` is refused (HTTP 422 `ZERO_FAULT_GATE`, with a list of blockers) unless:
 
 1. The catalog part is human-verified and complete (a per-type completeness gate with conditional fields).
-2. It has a condition grade and ≥ `MIN_PHOTOS_FOR_LISTING` **uploaded** photos.
-3. For `used` and `new_china` items, every required measurement matches the catalog spec within tolerance and every wear limit passes. Wear limits now cover battery resting voltage, battery capacity test (≥70%) and a motor bench run, alongside chains, rotors, tyres, pads and true.
+2. It has a condition grade and ≥ `MIN_PHOTOS_FOR_LISTING` photos.
+3. For `used` and `new_china` items, every required measurement matches the catalog spec within tolerance and every wear limit passes. Wear limits cover chains, rotors, tyres, pads, wheel true, battery resting voltage, battery capacity (≥70%) and a motor bench run.
 
-**Re-verification audit:** when the completeness gate grows, as it did in this release (chainline, rotor thickness, fork A2C and so on), previously verified parts that no longer pass drop to `draft`. Their listed items go back to `measured`. This runs automatically on boot after a rules-version change, and every downgrade is written to `audit_log`.
+The gate stays shut behind it:
+
+* The same checks run again when an item is **listed** (which also needs a price) and when it is **sold**, so a part whose catalog data turned out wrong in the meantime can't be sold. It can go back to the bench.
+* Changing a catalog part's specs, brand or part number sends it back to review and its stock back to *measured*. Saving it unchanged, or fixing its notes, doesn't.
+* A stock part is in one build at a time, in one position (a combined shift and brake lever fills its two). Its page and its listing say when a build has it.
+
+**Re-verification audit:** when the completeness gate grows, previously verified parts that no longer pass drop to `draft`, and their listed items go back to `measured`. This runs automatically on boot after a rules-version change, and every downgrade is written to `audit_log`.
+
+**Marketplace listings** keep the promise too. A bike goes under *Fits these bikes* only when a person has verified the data on both sides (with the kit it needs, if any); every other match goes under *Should fit these bikes*, which asks the buyer to compare the sizes first.
 
 ## 4. AI categorization (text + photos)
 
@@ -172,7 +202,11 @@ Cheapest and safest evidence first. Most listings never need a model, and when o
 
 ## 5. Photos
 
-`POST /v1/inventory/:id/photos` (multipart field `file`). JPEG/PNG/WebP are detected from the file's bytes rather than trusting the client. Photos are size-limited and SHA-256 hashed, and stored in `STORAGE=local` (`UPLOAD_DIR`) or `STORAGE=s3` (AWS, MinIO, R2, B2). They are served at `GET /v1/photos/:id` and locked once the item is verified.
+`POST /v1/inventory/:id/photos` (multipart field `file`). JPEG/PNG/WebP are detected from the file's bytes rather than trusting the client. Photos are size-limited and SHA-256 hashed, and stored in `STORAGE=local` (`UPLOAD_DIR`) or `STORAGE=s3` (AWS, MinIO, R2, B2).
+
+Once an item is verified its photos can't be removed any more; adding some is possible until it's sold.
+
+`GET /v1/photos/:id` needs **no API key**, because marketplaces and browsers load photos without one. The address is a random id, but anyone who has the link can open it: don't photograph anything private.
 
 ## 6. Rider fit (mechanical feasibility, not a bike fit)
 
@@ -189,7 +223,9 @@ Cheapest and safest evidence first. Most listings never need a model, and when o
 
 Generic/definitional parts are seeded as verified. **Branded and bike-specific values were entered from general knowledge and are `needs_review`.** That includes derailleur capacities, frame/fork geometry and A2C, chainlines, caliper rotor-thickness ranges, BBS02 specs and the Nexus hub's spacing. Verify them against manufacturer sheets before relying on the no-return promise.
 
-## Price estimates
+That covers **every seeded frame and fork**, so on a fresh install no fit on a frame is *guaranteed* yet. Open the frame in **Parts catalog**, compare it with the maker's sheet, click **Verify part**, and its guarantees appear.
+
+## 8. Price estimates
 
 Every part can show an **estimated price**: the average of what online shops ask for it right now, new. Builds and bike models add those up into an **estimated value**. Estimates are a guide. They are always marked `≈ … est.`, they never change your own prices or a marketplace listing, and no verdict reads them.
 
@@ -208,35 +244,37 @@ Restart, and the server starts filling in prices by itself. **Settings → Price
 * **Currency:** offers are searched in the market of `DEFAULT_CURRENCY` (or `PRICE_COUNTRY`) and never converted. Part names are matched in English, so parts without a part number do best in English-speaking markets.
 * **Why not eBay or Allegro directly?** eBay's API licence does not allow using its listings to model prices, and Allegro opens its offer search only to verified apps. Both services above read Google Shopping results; check that their terms suit your use.
 
-## 8. API (v1)
+## 9. API (v1)
 
 **Workshop UI:** `/app/` (see above). **Interactive docs:** open `http://localhost:3000/docs` (Swagger UI, "Try it out" enabled). The OpenAPI JSON is at `/docs/json`; import it into Postman/Insomnia or generate a typed client for the e-commerce app. Request schemas are generated from the same Zod schemas the handlers validate with, so they can't drift, and a test fails if a route is added without docs. `GET /` returns a JSON index, or redirects browsers to `/docs`.
 
 | | |
 |---|---|
-| `GET /v1/registry` | Part types, slots, required fields, measurements, standards, connections |
+| `GET /v1/registry`, `GET /v1/stats` | Part types, slots, required fields, measurements, standards, connections; the overview's numbers |
 | `POST /v1/compat/check` | Stateless pair or whole-build check |
-| `GET/POST /v1/catalog-parts`, `GET/PATCH /:id`, `POST /:id/verify`, `GET /:id/neighbours` | Catalog + graph neighbours |
+| `GET/POST /v1/catalog-parts`, `GET/PATCH /:id`, `POST /:id/verify`, `GET /:id/neighbours` | Catalog, and what each part fits with (passes every check between the two) |
 | `GET /v1/graph/interfaces[/:port/:value]`, `GET /v1/graph/export?compat=true`, `POST /v1/graph/rebuild` | Graph |
 | `GET/POST /v1/bike-models`, `GET /:id`, `GET /:id/fits?slot=`, `POST /:id/builds` | Retail bikes and archetypes |
 | `GET /v1/catalog-parts/:id/price`, `POST /:id/price/refresh`, `GET /v1/prices/status` | Estimated price with the shops behind it, check it now, and how the monthly searches are doing |
 | `POST /v1/bike-models/import`, `GET /v1/bike-models/import/templates/:name` | Check (dry run) or import bikes from a JSON pack or CSV sheets |
 | `GET/POST /v1/donor-bikes`, `GET /:id`, `POST /:id/strip` | Intake |
 | `GET/POST /v1/inventory`, `GET/PATCH /:id`, `POST /:id/{categorize,link,measurements,transition}`, `GET /:id/{sellability,compatible-bikes}` | Stock lifecycle |
-| `GET /v1/inventory/:id/listing?format=json\|text\|markdown` | Marketplace listing: title, specs, measurements and **which bikes it fits**; `publishable: false` with reasons until the item passes the gate |
-| `POST /v1/inventory/:id/photos`, `GET/DELETE /v1/photos/:id` | Photos |
+| `GET /v1/inventory/:id/listing?format=json\|text\|markdown` | Marketplace listing: title, specs, measurements and **which bikes it fits**; `publishable: false` with reasons until the item passes the gate, or while a build uses it |
+| `POST /v1/inventory/:id/photos`, `GET/DELETE /v1/photos/:id` | Photos (`GET` works without a key) |
 | `POST /v1/categorize`, `GET /v1/categorizations`, `POST /:id/{accept,reject}` | AI queue |
-| `POST /v1/builds`, `GET /:id`, `PUT/DELETE /:id/slots/:slot`, `GET /:id/candidates?slot=` | Frankenstein builds (`scanned` / `truncated` reported) |
+| `GET/POST /v1/builds`, `GET/DELETE /:id`, `PUT/DELETE /:id/slots/:slot`, `GET /:id/candidates?slot=` | Frankenstein builds (`scanned` / `truncated` reported) |
 | `POST /v1/fit/check`, `POST /v1/fit/frames` | Rider fit |
 | `GET/PUT /v1/settings/tire-rim-table` | Load your verified ETRTO chart (persisted; graph rebuilt) |
 
-Send `x-api-key` when `API_KEYS` is set and `x-actor` for the audit trail. Prices are integers in minor units (cents). New records use `DEFAULT_CURRENCY` (USD unless set); each donor and item stores its own currency.
+Send `x-api-key` when `API_KEYS` is set and `x-actor` for the audit trail (percent-encode names outside ASCII). Prices are integers in minor units (cents). New records use `DEFAULT_CURRENCY` (USD unless set); each donor and item stores its own currency, and totals only add up one currency.
 
-## 9. Honest limits
+## 10. Honest limits
 
 * **Tables are only as good as their data.** The cross-compatibility tables list only combinations I'm confident are commonly documented, and they stay `conditional`. The default tyre/rim table matches the ISO points I could confirm, but it **is not the official ETRTO chart**: load yours via the settings endpoint. The chainline-from-spacing table is approximate.
 * **E-bike:** motor-mount and system compatibility is exact-match on proprietary standards. Not checked: firmware/region speed limits, connector pinouts (flagged as a condition for generic batteries), or chainring offsets on conversion kits.
-* **Untested against live services:** the vision path is tested with a fake model, not a live one, and the S3 path is written but not tested against a real bucket (local storage is tested).
+* **Untested against live services:** the vision path is tested with a fake model and the price search with a stand-in shop, not with live ones, and the S3 path is written but not tested against a real bucket (local storage is tested).
+* **Chainring clearance** is checked only where a frame states its largest chainring (`maxChainringTeeth`). Hardly any maker publishes it, and no seeded frame has it.
+* **Two parts are not a bike.** *Check two parts* and *Fits with* compare the two parts named. Chainline, derailleur capacity, steerer length and the like need the rest of the bike: use a build.
 * **Not modelled yet:** electronic shifting (Di2/AXS), pedals and cleats, rack/fender/kickstand mounts, tubeless valves, spoke/hub internals. Each is a schema field plus a connection rule; the engine and graph pick it up automatically.
 * **Candidate search** evaluates every graph-prefiltered row up to `CANDIDATE_MAX_SCAN` (default 50k) and reports `truncated` if it stops.
 

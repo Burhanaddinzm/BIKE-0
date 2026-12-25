@@ -5,6 +5,8 @@ You can add a bike without writing code. Describe it in a **bike pack**: a JSON 
 * **Into the repository**, so every shop gets the bike. Put the file in `catalog/bikes/` and open a pull request. It is seeded like the built-in bikes and checked by the tests.
 * **Into your own shop only.** Go to **Bike models → Import bikes** in the workshop UI, or call `POST /v1/bike-models/import`.
 
+![Import bikes](screenshots/tour/import-bikes.png)
+
 Both routes run the same checks. A bike that fails a check is not saved.
 
 ## The quick way: a spreadsheet
@@ -18,7 +20,9 @@ Both routes run the same checks. A bike that fails a check is not saved.
    * the key of a part you add in `parts.csv` (or a built-in key such as `seatpost_27.2`).
 3. Save both sheets as CSV (UTF-8) and drop them on the import page. Each bike is checked as soon as you add the files. When the list shows no problems, click **Import**.
 
-To find what to write in a part column, search **Parts catalog**. The part number is in the *Model code* column. In Expert view, the import page also shows how each cell was read.
+Excel in many European countries saves CSV files with semicolons and decimal commas (`27,2`). Those files work as they are, and so do tab-separated ones.
+
+To find what to write in a part column, search **Parts catalog**. The part number is in the *Part number* column. In Expert view, the import page also shows how each cell was read.
 
 ### Bikes sheet columns
 
@@ -42,7 +46,7 @@ Some parts fill more than one slot. Combined brake/shift levers (ST-EF505, STI) 
 | Column | What goes in it |
 |---|---|
 | `key` | Your name for the part. Use lowercase letters, digits and `_`, e.g. `frame_crossway_20` |
-| `part_type` | `frame`, `fork`, `crankset`, `wheel`, `tire`, … (the full list is under **Interfaces** in Expert view, or `GET /v1/registry`) |
+| `part_type` | `frame`, `fork`, `crankset`, `wheel`, `tire`, … (all 25 are in the *Part type* list of **Parts catalog → Add a catalog part**; `GET /v1/registry` has them as they are written here) |
 | `brand`, `model` | As printed on the part or the spec sheet |
 | `model_code` | The maker's part number, if there is one |
 | `origin` | `oem`, `aftermarket` or `china_generic` |
@@ -52,12 +56,12 @@ Some parts fill more than one slot. Combined brake/shift levers (ST-EF505, STI) 
 
 Spec cells are read like this:
 
-* `27.2` is a number, and `true` or `false` is yes/no.
+* `27.2` or `27,2` is a number, and `true` or `false` (in any case) is yes/no. Write a thousand without a separator: `1000`.
 * `28; 38; 48` is a list. A list with one item ends with `;`, e.g. `122.5;`.
 * `{…}` or `[…]` is JSON.
 * Anything else is text.
 
-You can mix the `specs` column and `spec.` columns. The spec fields for each part type are listed in **Help and glossary** and in `src/domain/partTypes.ts`. Copying a similar part from the catalog is the quickest start: open it in **Parts catalog**, switch to Expert view and copy its specs.
+You can mix the `specs` column and `spec.` columns. **Parts catalog → Add a catalog part** lists the fields each part type needs and the allowed values; every field is in `src/domain/partTypes.ts`. The quickest start is a similar part: open it in **Parts catalog**, click **Edit** and copy its specs into the `specs` column (then close the dialog without saving).
 
 ## The JSON way
 
@@ -87,11 +91,11 @@ Every bike must pass these checks before it is saved:
 * **Every part exists**: in the pack, in the built-in catalog, or (for a shop import) in your catalog. A reference that matches two parts is refused; use the key or the part number instead.
 * **Every part is in a slot it can fill.** For example, a seatpost cannot go in the saddle slot.
 * **The specs are valid** for each new part's type. A part missing a required field is saved as a *draft*, and a draft never backs a fit.
-* **The stock build is complete and buildable.** All required slots are filled, and no connection is *does not fit* or *missing data*. *Fits with kit* is allowed. The kit is shown, e.g. "manufacturer approval for this tire/rim width".
+* **The stock build is complete and buildable.** All required slots are filled, and no connection is *does not fit* or *missing data*. *Fits with kit* is allowed. The kit is shown, e.g. "manufacturer approval for this tyre/rim width".
 * **Retail bikes link a source.**
 * **The bike is new.** The same brand, model and first year cannot be imported twice. New parts that match an existing catalog part (same type, brand and part number) reuse it instead of creating a duplicate.
 
-Imported bikes and parts are always marked **needs review**. Bikes in `catalog/bikes/` must also pass the invariant tests, which drop each spec field in turn and check the verdict never gets better.
+Imported bikes and parts are always marked **needs review**: they can be used straight away, but no fit is *guaranteed* until a person has verified the parts. Bikes in `catalog/bikes/` must also pass the invariant tests, which drop each spec field in turn and check the verdict never gets better.
 
 ## House rules for data
 

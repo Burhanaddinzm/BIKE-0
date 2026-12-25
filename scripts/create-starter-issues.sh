@@ -35,6 +35,12 @@ issue "Add more Shimano series to the parser" "good first issue,parser,data" \
 issue "Show rider fit inside a build" "good first issue,ui" \
 "On the build page, when a frame (and optionally a seatpost) is filled, let the user enter inseam and show \`POST /v1/fit/check\` results."
 
+issue "Compare the seeded frames and forks with the makers' sheets" "good first issue,data" \
+"All seeded frames and forks are \`needs_review\`. Take one you can find the maker's spec sheet for, compare every value in \`src/seed/catalog.ts\` or \`catalog/bikes/\`, and open a PR with the corrections and the link. Every shop that has to verify that part benefits."
+
+issue "Largest chainring per frame" "help wanted,data" \
+"Chainring clearance is only checked where a frame states \`maxChainringTeeth\`, and hardly any maker publishes it. Measured values with a photo, or a source, are welcome."
+
 issue "Form per part type for catalog specs" "help wanted,ui" \
 "Replace the JSON spec editor with a generated form: \`GET /v1/registry\` already exposes required fields and the allowed values for every standard. Keep a 'raw JSON' toggle for power users."
 
