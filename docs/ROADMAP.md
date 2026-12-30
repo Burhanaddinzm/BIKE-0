@@ -7,7 +7,7 @@ Run `scripts/create-starter-issues.sh` once after pushing to turn this list into
 | Issue | Where | Notes |
 |---|---|---|
 | Add a bike you know well | `catalog/bikes/` | No coding: a spreadsheet or JSON file, see [ADDING_BIKES.md](ADDING_BIKES.md). Issue [#7](https://github.com/Burhanaddinzm/BIKE-0/issues/7) |
-| Compare a seeded frame or fork with the maker's sheet | `src/seed/catalog.ts`, `catalog/bikes/` | All 26 frames and 20 forks are *needs review*. A correction with a link to the sheet helps every shop that has to verify them |
+| Compare a seeded frame or fork with the maker's sheet | `src/seed/catalog.ts`, `catalog/bikes/` | All 31 frames and 23 forks are *needs review*. A correction with a link to the sheet helps every shop that has to verify them |
 | Pedal thread check (9/16" vs 1/2") | `src/domain/` | Crank arm ↔ pedal; kids' and BMX cranks use 1/2" |
 | Parser: read `9/16"` pedal threads | `src/ai/ruleParser.ts` | Pair with the pedal rule above |
 | More Shimano series in `SHIMANO_SERIES` | `src/ai/ruleParser.ts` | e.g. Deore M4100, Cues FD/shifters; cite the dealer manual |
