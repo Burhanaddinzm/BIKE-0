@@ -1,0 +1,190 @@
+{
+  "parts": [
+    {
+      "key": "frame_fairfax1_2025",
+      "partType": "frame",
+      "brand": "Marin",
+      "model": "Fairfax Series 1 alloy frame, disc (700c, 2025)",
+      "specs": {
+        "rearSuspension": "none",
+        "material": "aluminium",
+        "bbShell": {
+          "family": "BSA",
+          "widthMm": 68
+        },
+        "headTube": {
+          "upper": "ZS44",
+          "lower": "ZS44"
+        },
+        "seatTubeIdMm": 27.2,
+        "rearAxle": {
+          "kind": "open",
+          "olnMm": 135
+        },
+        "wheelBsds": [
+          622
+        ],
+        "maxTireWidthMm": 35,
+        "rearBrakeMounts": [
+          {
+            "type": "DISC_IS",
+            "baseRotorMm": 160,
+            "maxRotorMm": 160
+          }
+        ],
+        "frontDerailleurMount": {
+          "type": "clamp",
+          "clampDiameterMm": 31.8
+        },
+        "fdCablePull": "top",
+        "rearDerailleurMount": "hanger",
+        "downtubeShifterBosses": false,
+        "downtubeBottleBosses": true,
+        "seatpostRouting": [
+          "external"
+        ],
+        "rearDropout": "vertical",
+        "geometry": {
+          "designForkA2CMm": 395
+        }
+      }
+    },
+    {
+      "key": "fork_fairfax1_2025",
+      "partType": "fork",
+      "brand": "Marin",
+      "model": "Fairfax CrMo steel fork, disc, QR, 50mm offset (2025)",
+      "specs": {
+        "steerer": {
+          "threaded": false,
+          "upperMm": 28.6,
+          "crownRaceMm": 30
+        },
+        "axle": {
+          "kind": "open",
+          "olnMm": 100
+        },
+        "wheelBsds": [
+          622
+        ],
+        "maxTireWidthMm": 35,
+        "brakeMounts": [
+          {
+            "type": "DISC_IS",
+            "baseRotorMm": 160,
+            "maxRotorMm": 160
+          }
+        ],
+        "suspension": "rigid",
+        "axleToCrownMm": 395
+      }
+    },
+    {
+      "key": "rd_tourney7_fairfax",
+      "partType": "rear_derailleur",
+      "brand": "Shimano",
+      "model": "Tourney 7-speed as fitted on Marin Fairfax 1 (model not named)",
+      "specs": {
+        "speeds": [
+          7
+        ],
+        "actuation": "SHIMANO_LEGACY",
+        "maxCog": 32,
+        "capacityTeeth": 40,
+        "mount": "hanger"
+      }
+    },
+    {
+      "key": "fd_ty510_3x",
+      "partType": "front_derailleur",
+      "brand": "Shimano",
+      "model": "Tourney FD-TY510 3x, band clamp",
+      "modelCode": "FD-TY510",
+      "specs": {
+        "ringCount": 3,
+        "actuation": "SHIMANO_MTB_LEGACY",
+        "mount": "clamp",
+        "clampDiametersMm": [
+          31.8,
+          34.9
+        ],
+        "pull": "dual",
+        "maxChainring": 48,
+        "capacityTeeth": 20
+      }
+    },
+    {
+      "key": "cs_hg200_1232_7",
+      "partType": "cassette",
+      "brand": "Shimano",
+      "model": "CS-HG200-7 12-32",
+      "modelCode": "CS-HG200-7 12-32",
+      "specs": {
+        "speeds": 7,
+        "minCog": 12,
+        "maxCog": 32,
+        "mount": "HG"
+      }
+    },
+    {
+      "key": "chain_z8",
+      "partType": "chain",
+      "brand": "KMC",
+      "model": "Z8 chain",
+      "modelCode": "Z8",
+      "specs": {
+        "speeds": 8
+      }
+    }
+  ],
+  "bikes": [
+    {
+      "brand": "Marin",
+      "model": "Fairfax 1 (3x7)",
+      "yearFrom": 2025,
+      "yearTo": 2025,
+      "category": "hybrid",
+      "notes": "Flat-bar fitness bike with a 3x7 Shimano drivetrain and Tektro MD-M280 mechanical discs. The 2026 Fairfax 1 is a step-through with a 2x7 drivetrain, and the 2020 bike has an 11-34 cassette: neither is covered here.",
+      "sources": [
+        "https://marinbikes.com/en-au/products/2025-1-fairfax-1",
+        "https://marinbikes.com/en-ca/products/2025-1-fairfax-1"
+      ],
+      "unverified": [
+        "fork length 395mm is worked out from Marin's geometry table (stack, head tube, BB drop, head angle, 50mm offset): all five sizes agree within 1mm",
+        "head tube cups ZS44/ZS44 assumed: Marin says only \"FSA, threadless\"",
+        "disc mounts: Marin says only \"disc mount\". IS tabs with post-mount adapters are assumed at both ends, as Marin states for its Bobcat Trail frame. Look before ordering a caliper",
+        "BB shell BSA 68mm and a 68x122.5 spindle assumed (\"sealed cartridge, square taper\"). The crank is \"alloy, steel rings, 48/38/28T\": an FC-TY501 stands in",
+        "the rear derailleur is only \"Shimano Tourney, 7-speed\": its limits are set to what the stock 48/38/28 and 12-32 need. FD-TY510 clamp sizes and the 31.8mm top-pull frame clamp are assumed",
+        "the shifters are \"Shimano shifter/brake lever combo, 3x7\": ST-EF500 stands in",
+        "the 135mm quick-release rear axle, 20mm rim inner width and 6-bolt rotors are not on the sheet. Max tyre (700x35) and max rotor (160mm) are the stock sizes"
+      ],
+      "components": {
+        "frame": "frame_fairfax1_2025",
+        "fork": "fork_fairfax1_2025",
+        "headset": "hs_zs44_zs44",
+        "stem": "stem_tl_286_318",
+        "handlebar": "bar_flat_31_8",
+        "seatpost": "seatpost_27.2",
+        "saddle": "saddle_round7",
+        "bottom_bracket": "bb_un300_68_1225",
+        "crankset": "fc_ty501_triple",
+        "chain": "chain_z8",
+        "cassette": "cs_hg200_1232_7",
+        "rear_derailleur": "rd_tourney7_fairfax",
+        "front_derailleur": "fd_ty510_3x",
+        "shifter_rear": "st_ef500_7r",
+        "shifter_front": "st_ef500_3l",
+        "brake_lever_front": "st_ef500_3l",
+        "brake_lever_rear": "st_ef500_7r",
+        "brake_front": "brake_md_m280",
+        "brake_rear": "brake_md_m280",
+        "rotor_front": "rotor_160_6b",
+        "rotor_rear": "rotor_160_6b",
+        "wheel_front": "wh_700_disc_20_f",
+        "wheel_rear": "wh_700_disc_20_r",
+        "tire_front": "tire_35_622",
+        "tire_rear": "tire_35_622"
+      }
+    }
+  ]
+}
