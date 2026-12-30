@@ -1,0 +1,106 @@
+{
+  "parts": [
+    {
+      "key": "frame_onna_29",
+      "partType": "frame",
+      "brand": "Orbea",
+      "model": "Onna alloy frame, 1.5\" lower head tube, 27.2mm seatpost (29\" sizes, 2026)",
+      "specs": {
+        "rearSuspension": "none",
+        "material": "aluminium",
+        "bbShell": {
+          "family": "BSA",
+          "widthMm": 73
+        },
+        "headTube": {
+          "upper": "ZS44",
+          "lower": "ZS56"
+        },
+        "seatTubeIdMm": 27.2,
+        "rearAxle": {
+          "kind": "open",
+          "olnMm": 135
+        },
+        "wheelBsds": [
+          622
+        ],
+        "maxTireWidthMm": 60,
+        "rearBrakeMounts": [
+          {
+            "type": "DISC_POST",
+            "baseRotorMm": 160,
+            "maxRotorMm": 160
+          }
+        ],
+        "frontDerailleurMount": {
+          "type": "clamp",
+          "clampDiameterMm": 31.8
+        },
+        "fdCablePull": "top",
+        "rearDerailleurMount": "hanger",
+        "downtubeShifterBosses": false,
+        "downtubeBottleBosses": true,
+        "seatpostRouting": [
+          "external",
+          "internal"
+        ],
+        "rearDropout": "vertical",
+        "geometry": {
+          "designForkA2CMm": 506,
+          "maxForkTravelMm": 100
+        }
+      }
+    }
+  ],
+  "bikes": [
+    {
+      "brand": "Orbea",
+      "model": "Onna 50 (29\", 2x8)",
+      "yearFrom": 2026,
+      "yearTo": 2026,
+      "category": "mtb",
+      "notes": "Entry hardtail with a 2x8 drivetrain, Shimano MT200 brakes and quick-release axles. The frame takes an internally routed 27.2mm dropper post. XS and one of the two S sizes are 27.5\" and are not covered here.",
+      "sources": [
+        "https://www.orbea.com/en-be/onna-50",
+        "https://www.orbea.com/ua-en/bicycles/mountain/onna/cat/onna-50",
+        "https://www.orbea.com/en-ee/onna-50"
+      ],
+      "unverified": [
+        "Orbea's page has no model year. 2026 comes from the file name of its geometry chart",
+        "BB shell width 73mm assumed (Orbea says only \"BSA\"). The crank is \"forged alloy 22x36t\": a Prowheel 36/22 on a 73x122.5 square-taper BB stands in",
+        "headset \"1-1/2 semi-integrated\" is read as a ZS56 lower cup. The ZS44 upper cup and the straight 1-1/8\" XCE 28 steerer are assumed",
+        "fork length: Orbea shows its geometry only as a picture. 506mm is borrowed from Merida's published fork length for an SR Suntour XCT30 29\" 100mm",
+        "wheels: Orbea names no rim width or rotor mount. 21mm inner width and 6-bolt rotors stand in. Its sheet lists the 27.5\" wheel even for the 29\" sizes",
+        "front derailleur cable pull \"top\" assumed. Max rotor 160mm and max tyre 60mm are the stock sizes (Kenda K1153 29x2.35\", ETRTO 60-622)",
+        "the microSHIFT TS38 shifters are entered as the generic microSHIFT 2x8 pair"
+      ],
+      "components": {
+        "frame": "frame_onna_29",
+        "fork": "fork_xce28_29",
+        "headset": "hs_zs44_zs56_30",
+        "stem": "stem_tl_286_318",
+        "handlebar": "bar_flat_31_8",
+        "seatpost": "seatpost_27.2",
+        "saddle": "saddle_round7",
+        "bottom_bracket": "bb_un300_73_1225",
+        "crankset": "fc_pw_3622",
+        "chain": "chain_x8",
+        "cassette": "cs_sunrace_8_1134",
+        "rear_derailleur": "rd_tx800",
+        "front_derailleur": "fd_m315_2x",
+        "shifter_rear": "sl_ms_8r",
+        "shifter_front": "sl_ms_2l",
+        "brake_lever_front": "lever_mt200",
+        "brake_lever_rear": "lever_mt200",
+        "brake_front": "brake_mt200",
+        "brake_rear": "brake_mt200",
+        "rotor_front": "rotor_160_6b",
+        "rotor_rear": "rotor_160_6b",
+        "wheel_front": "wh_29_disc_f",
+        "wheel_rear": "wh_29_disc_r",
+        "tire_front": "tire_60_622",
+        "tire_rear": "tire_60_622"
+      }
+    }
+  ]
+}
