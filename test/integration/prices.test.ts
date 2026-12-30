@@ -103,6 +103,7 @@ describe('price estimates', () => {
   });
 
   it('refresh in the background: parts in stock first, one search per distinct question', async () => {
+    config.pricing.monthlySearches = 5000; // one full pass, however many bikes the catalog grows by
     const id = await partId('SL-M315-8R');
     await call('POST', '/v1/inventory', { source: 'used', catalogPartId: id });
     await refreshDue(1);
