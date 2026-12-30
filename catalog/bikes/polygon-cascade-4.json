@@ -1,0 +1,378 @@
+{
+  "parts": [
+    {
+      "key": "frame_cascade4_2022",
+      "partType": "frame",
+      "brand": "Polygon",
+      "model": "Cascade 4 AL6 XC Sport frame (27.5\", 2022)",
+      "specs": {
+        "rearSuspension": "none",
+        "material": "aluminium",
+        "bbShell": {
+          "family": "BSA",
+          "widthMm": 68
+        },
+        "headTube": {
+          "upper": "ZS44",
+          "lower": "ZS44"
+        },
+        "seatTubeIdMm": 27.2,
+        "rearAxle": {
+          "kind": "open",
+          "olnMm": 135
+        },
+        "wheelBsds": [
+          584
+        ],
+        "maxTireWidthMm": 54,
+        "rearBrakeMounts": [
+          {
+            "type": "DISC_POST",
+            "baseRotorMm": 160,
+            "maxRotorMm": 160
+          }
+        ],
+        "frontDerailleurMount": {
+          "type": "clamp",
+          "clampDiameterMm": 31.8
+        },
+        "fdCablePull": "top",
+        "rearDerailleurMount": "hanger",
+        "downtubeShifterBosses": false,
+        "downtubeBottleBosses": true,
+        "seatpostRouting": [
+          "external"
+        ],
+        "rearDropout": "vertical",
+        "geometry": {
+          "designForkA2CMm": 500,
+          "maxForkTravelMm": 100
+        }
+      }
+    },
+    {
+      "key": "fork_xce28_275",
+      "partType": "fork",
+      "brand": "SR Suntour",
+      "model": "XCE 28 27.5\" coil, QR, 100mm",
+      "specs": {
+        "steerer": {
+          "threaded": false,
+          "upperMm": 28.6,
+          "crownRaceMm": 30
+        },
+        "axle": {
+          "kind": "open",
+          "olnMm": 100
+        },
+        "wheelBsds": [
+          584
+        ],
+        "maxTireWidthMm": 54,
+        "brakeMounts": [
+          {
+            "type": "DISC_POST",
+            "baseRotorMm": 160,
+            "maxRotorMm": 160
+          }
+        ],
+        "suspension": "coil",
+        "travelMm": 100,
+        "axleToCrownMm": 500
+      }
+    },
+    {
+      "key": "fc_pw_steel_423424",
+      "partType": "crankset",
+      "brand": "Prowheel",
+      "model": "Steel triple 42/34/24, square taper (Cascade 4, 2022)",
+      "specs": {
+        "spindleInterface": "SQUARE_TAPER_JIS",
+        "chainrings": [
+          24,
+          34,
+          42
+        ],
+        "speeds": [
+          6,
+          7,
+          8
+        ],
+        "recommendedSpindleLengthsMm": [
+          122.5
+        ],
+        "chainlineMm": 47.5
+      }
+    },
+    {
+      "key": "wh_275_disc_20_f",
+      "partType": "wheel",
+      "brand": "Generic",
+      "model": "27.5\" disc front, 6-bolt, QR 100, 20mm inner",
+      "origin": "china_generic",
+      "trust": true,
+      "specs": {
+        "position": "front",
+        "bsd": 584,
+        "rimInnerWidthMm": 20,
+        "rimType": "hooked",
+        "axle": {
+          "kind": "open",
+          "olnMm": 100
+        },
+        "brakeSurface": "disc",
+        "discMount": "six_bolt"
+      }
+    },
+    {
+      "key": "wh_275_disc_20_r",
+      "partType": "wheel",
+      "brand": "Generic",
+      "model": "27.5\" disc rear, 6-bolt, HG 8-10, QR 135, 20mm inner",
+      "origin": "china_generic",
+      "trust": true,
+      "specs": {
+        "position": "rear",
+        "coasterBrake": false,
+        "bsd": 584,
+        "rimInnerWidthMm": 20,
+        "rimType": "hooked",
+        "axle": {
+          "kind": "open",
+          "olnMm": 135
+        },
+        "brakeSurface": "disc",
+        "discMount": "six_bolt",
+        "freehub": "HG_8_10"
+      }
+    },
+    {
+      "key": "tire_54_584",
+      "partType": "tire",
+      "brand": "Generic",
+      "model": "Tyre 54-584",
+      "origin": "china_generic",
+      "trust": true,
+      "specs": {
+        "bsd": 584,
+        "widthMm": 54,
+        "tubeless": false
+      }
+    },
+    {
+      "key": "frame_cascade4_2026",
+      "partType": "frame",
+      "brand": "Polygon",
+      "model": "Cascade 4 ALX XC Sport frame (29\" sizes, 2026)",
+      "specs": {
+        "rearSuspension": "none",
+        "material": "aluminium",
+        "bbShell": {
+          "family": "BSA",
+          "widthMm": 68
+        },
+        "headTube": {
+          "upper": "ZS44",
+          "lower": "ZS44"
+        },
+        "seatTubeIdMm": 27.2,
+        "rearAxle": {
+          "kind": "open",
+          "olnMm": 135
+        },
+        "wheelBsds": [
+          622
+        ],
+        "maxTireWidthMm": 57,
+        "rearBrakeMounts": [
+          {
+            "type": "DISC_POST",
+            "baseRotorMm": 160,
+            "maxRotorMm": 160
+          }
+        ],
+        "frontDerailleurMount": {
+          "type": "none"
+        },
+        "rearDerailleurMount": "hanger",
+        "downtubeShifterBosses": false,
+        "downtubeBottleBosses": true,
+        "seatpostRouting": [
+          "external"
+        ],
+        "rearDropout": "vertical",
+        "geometry": {
+          "designForkA2CMm": 520,
+          "maxForkTravelMm": 100
+        }
+      }
+    },
+    {
+      "key": "fork_xcm32_29",
+      "partType": "fork",
+      "brand": "SR Suntour",
+      "model": "XCM 32 29\" coil, QR, 100mm",
+      "specs": {
+        "steerer": {
+          "threaded": false,
+          "upperMm": 28.6,
+          "crownRaceMm": 30
+        },
+        "axle": {
+          "kind": "open",
+          "olnMm": 100
+        },
+        "wheelBsds": [
+          622
+        ],
+        "maxTireWidthMm": 57,
+        "brakeMounts": [
+          {
+            "type": "DISC_POST",
+            "baseRotorMm": 160,
+            "maxRotorMm": 160
+          }
+        ],
+        "suspension": "coil",
+        "travelMm": 100,
+        "axleToCrownMm": 520
+      }
+    },
+    {
+      "key": "fc_pw_c10y_36",
+      "partType": "crankset",
+      "brand": "Prowheel",
+      "model": "C10Y-NW, 36T steel narrow-wide ring",
+      "modelCode": "C10Y-NW 36T",
+      "specs": {
+        "spindleInterface": "SQUARE_TAPER_JIS",
+        "chainrings": [
+          36
+        ],
+        "speeds": [
+          9,
+          10
+        ],
+        "chainlineMm": 49
+      }
+    },
+    {
+      "key": "sl_u4010_9r",
+      "partType": "shifter",
+      "brand": "Shimano",
+      "model": "CUES SL-U4010-9R",
+      "modelCode": "SL-U4010-9R",
+      "specs": {
+        "position": "rear",
+        "actuation": "SHIMANO_LINKGLIDE",
+        "speeds": 9,
+        "indexing": "indexed",
+        "mount": "bar",
+        "barClampMm": 22.2
+      }
+    },
+    {
+      "key": "chain_kmc_xglide",
+      "partType": "chain",
+      "brand": "KMC",
+      "model": "X-Glide chain for Shimano LinkGlide, 9-speed use",
+      "modelCode": "X-Glide",
+      "specs": {
+        "speeds": 9
+      }
+    }
+  ],
+  "bikes": [
+    {
+      "brand": "Polygon",
+      "model": "Cascade 4 (27.5\", 3x8)",
+      "yearFrom": 2022,
+      "yearTo": 2022,
+      "category": "mtb",
+      "notes": "The 27.5\" bike with a 3x8 Altus/Tourney drivetrain and Clarks Clout brakes. Later Cascade 4 bikes are 1x9 CUES with 27.5\" or 29\" wheels.",
+      "sources": [
+        "https://www.polygonbikes.com/au/?p=76839",
+        "https://www.polygonbikes.com/us/?p=74686"
+      ],
+      "unverified": [
+        "BB shell BSA 68mm assumed: Polygon gives 68mm for the later Cascade 4 and only the 122.5mm square-taper spindle for this one",
+        "the front derailleur is not on the sheet: a Shimano FD-M315 triple stands in. Its 31.8mm clamp and the top cable pull are assumed",
+        "fork length 500mm is worked out from Polygon's geometry table (stack, head tube, BB offset, head angle) with a 42mm fork offset. Merida gives 487mm for Suntour's 27.5\" 100mm XCT30",
+        "post-mount brakes assumed. The rotor limit (160mm) and tyre limit (27.5x2.1\", ETRTO 54-584) are the stock sizes",
+        "Clarks Clout is entered as the Clout 1 with mineral oil. The Prowheel crank chainline (47.5mm) is assumed",
+        "RD-TX800 capacity 38T is what this 42/34/24 and 12-32 needs, not a figure from Shimano"
+      ],
+      "components": {
+        "frame": "frame_cascade4_2022",
+        "fork": "fork_xce28_275",
+        "headset": "hs_zs44_zs44",
+        "stem": "stem_tl_286_318",
+        "handlebar": "bar_riser_31_8",
+        "seatpost": "seatpost_27.2",
+        "saddle": "saddle_round7",
+        "bottom_bracket": "bb_un300_68_1225",
+        "crankset": "fc_pw_steel_423424",
+        "chain": "chain_z83",
+        "cassette": "cs_hg200_1232_8",
+        "rear_derailleur": "rd_tx800",
+        "front_derailleur": "fd_m315",
+        "shifter_rear": "sl_m315_8r",
+        "shifter_front": "sl_m315_3l",
+        "brake_lever_front": "lever_clout1",
+        "brake_lever_rear": "lever_clout1",
+        "brake_front": "brake_clout1_pm",
+        "brake_rear": "brake_clout1_pm",
+        "rotor_front": "rotor_160_6b",
+        "rotor_rear": "rotor_160_6b",
+        "wheel_front": "wh_275_disc_20_f",
+        "wheel_rear": "wh_275_disc_20_r",
+        "tire_front": "tire_54_584",
+        "tire_rear": "tire_54_584"
+      }
+    },
+    {
+      "brand": "Polygon",
+      "model": "Cascade 4 (29\", CUES 1x9)",
+      "yearFrom": 2026,
+      "yearTo": 2026,
+      "category": "mtb",
+      "notes": "The current Cascade 4 with Shimano CUES 1x9 (LinkGlide) and hydraulic disc brakes. XS is 27.5\" only, and S to L also come with 27.5\" wheels: this entry is the 29\" bike. LinkGlide parts do not mix with older Shimano 9-speed.",
+      "sources": [
+        "https://www.polygonbikes.com/?p=126979"
+      ],
+      "unverified": [
+        "the brakes are \"hydraulic disc\" with no maker named: a post-mount Clarks Clout 1, which Polygon used on the 2022 bike, stands in. Look at the lever before ordering pads or fluid",
+        "BSA thread assumed for the 68mm square-taper BB. No spindle length on the sheet: a 68x122.5 stands in",
+        "fork length 520mm is worked out from Polygon's geometry table with a 46mm fork offset. Specialized gives 515mm for the 29\" 100mm XCM. Polygon's FAQ mentions 100-120mm of travel: the limit is kept at the stock 100mm",
+        "tyre limit 57mm is the stock 29x2.25\" (ETRTO 57-622). Polygon's FAQ on the same page says 2.10\" at most, so measure before fitting anything wide",
+        "rim inner width 21mm assumed. The 160mm rotor limit is the stock size. No front derailleur mount is listed, so none is assumed",
+        "Prowheel C10Y-NW square-taper type (JIS) and chainline 49mm assumed. RD-U4000 capacity 35T is what an 11-46 needs. The KMC X-Glide chain is entered as 9-speed"
+      ],
+      "components": {
+        "frame": "frame_cascade4_2026",
+        "fork": "fork_xcm32_29",
+        "headset": "hs_zs44_zs44",
+        "stem": "stem_tl_286_318",
+        "handlebar": "bar_riser_31_8",
+        "seatpost": "seatpost_27.2",
+        "saddle": "saddle_round7",
+        "bottom_bracket": "bb_un300_68_1225",
+        "crankset": "fc_pw_c10y_36",
+        "chain": "chain_kmc_xglide",
+        "cassette": "cs_lg300_1146",
+        "rear_derailleur": "rd_u4000_9",
+        "shifter_rear": "sl_u4010_9r",
+        "brake_lever_front": "lever_clout1",
+        "brake_lever_rear": "lever_clout1",
+        "brake_front": "brake_clout1_pm",
+        "brake_rear": "brake_clout1_pm",
+        "rotor_front": "rotor_160_6b",
+        "rotor_rear": "rotor_160_6b",
+        "wheel_front": "wh_29_disc_f",
+        "wheel_rear": "wh_29_disc_r",
+        "tire_front": "tire_57_622",
+        "tire_rear": "tire_57_622"
+      }
+    }
+  ]
+}
