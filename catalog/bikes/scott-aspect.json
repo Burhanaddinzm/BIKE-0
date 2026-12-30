@@ -1,0 +1,192 @@
+{
+  "parts": [
+    {
+      "key": "frame_aspect_900",
+      "partType": "frame",
+      "brand": "Scott",
+      "model": "Aspect 900 alloy frame, BSA 73, 31.6mm seatpost (29\" sizes, 2021-2023)",
+      "specs": {
+        "rearSuspension": "none",
+        "material": "aluminium",
+        "bbShell": {
+          "family": "BSA",
+          "widthMm": 73
+        },
+        "headTube": {
+          "upper": "ZS44",
+          "lower": "ZS44"
+        },
+        "seatTubeIdMm": 31.6,
+        "rearAxle": {
+          "kind": "open",
+          "olnMm": 135
+        },
+        "wheelBsds": [
+          622
+        ],
+        "maxTireWidthMm": 61,
+        "rearBrakeMounts": [
+          {
+            "type": "DISC_POST",
+            "baseRotorMm": 160,
+            "maxRotorMm": 160
+          }
+        ],
+        "frontDerailleurMount": {
+          "type": "clamp",
+          "clampDiameterMm": 31.8
+        },
+        "fdCablePull": "top",
+        "rearDerailleurMount": "hanger",
+        "downtubeShifterBosses": false,
+        "downtubeBottleBosses": true,
+        "seatpostRouting": [
+          "external"
+        ],
+        "rearDropout": "vertical",
+        "geometry": {
+          "designForkA2CMm": 506,
+          "maxForkTravelMm": 100
+        }
+      }
+    },
+    {
+      "key": "fc_pw_tmcy01_3622",
+      "partType": "crankset",
+      "brand": "Prowheel",
+      "model": "TM-CY01 36/22 double with chainguard, square taper",
+      "modelCode": "TM-CY01",
+      "specs": {
+        "spindleInterface": "SQUARE_TAPER_JIS",
+        "chainrings": [
+          22,
+          36
+        ],
+        "speeds": [
+          7,
+          8
+        ],
+        "chainlineMm": 47.5
+      }
+    },
+    {
+      "key": "fc_pw_raid501_3622",
+      "partType": "crankset",
+      "brand": "Prowheel",
+      "model": "RAID-501-TT 36/22 double, 24mm two-piece",
+      "modelCode": "RAID-501-TT 36-22",
+      "specs": {
+        "spindleInterface": "HOLLOWTECH_II",
+        "chainrings": [
+          22,
+          36
+        ],
+        "speeds": [
+          9
+        ],
+        "designedShellWidthsMm": [
+          73
+        ],
+        "chainlineMm": 48.8
+      }
+    }
+  ],
+  "bikes": [
+    {
+      "brand": "Scott",
+      "model": "Aspect 960 (2x8)",
+      "yearFrom": 2021,
+      "yearTo": 2022,
+      "category": "mtb",
+      "notes": "29\" hardtail with a 2x8 Tourney/Altus drivetrain and Tektro HD-M275 brakes. The 2020 bike is 3x8. Some 2024 bikes have the same drivetrain with Clarks Clout brakes: check the calipers before ordering pads. The Aspect 760 is the 27.5\" version and is not covered here.",
+      "sources": [
+        "https://www.scott-sports.com/ca/en/product/scott-aspect-960-bike-red",
+        "https://99spokes.com/bikes/scott/2021/aspect-960",
+        "https://www.bike-magazin.de/en/brands/scott/model/aspect-960-655e4b7626f547878a57a1d0/"
+      ],
+      "unverified": [
+        "frame: Scott gives BSA 73, internal routing, a 31.6mm seatpost and a headset for a 44mm bore. The 135mm quick-release rear end follows from the Formula DC-25 RQR hub. The post-mount brake, the top cable pull and the 160mm rotor limit (stock size) are assumed",
+        "Scott lists the front derailleur with a 31.8mm clamp next to a 31.6mm seatpost, so the seat tube has to be slimmer where the clamp sits. Measure it before ordering a front derailleur",
+        "Scott's page has no model year. 2021 and 2022 come from the 99 Spokes and BIKE Magazin listings with the same parts",
+        "fork length: Scott publishes none. 506mm is borrowed from Merida's published fork length for an SR Suntour XCT30 29\" 100mm",
+        "the bottom bracket is a square-taper Feimin FP.B908N for a 73mm shell with no spindle length on the sheet: a 73x122.5 stands in. Chainline 47.5mm for the Prowheel TM-CY01 is assumed",
+        "rim inner width 20mm assumed from the name Syncros X-20. Tyre ETRTO 61-622 for the Kenda Booster 29x2.4\""
+      ],
+      "components": {
+        "frame": "frame_aspect_900",
+        "fork": "fork_xce28_29",
+        "headset": "hs_zs44_zs44",
+        "stem": "stem_tl_286_318",
+        "handlebar": "bar_riser_31_8",
+        "seatpost": "seatpost_31.6",
+        "saddle": "saddle_round7",
+        "bottom_bracket": "bb_un300_73_1225",
+        "crankset": "fc_pw_tmcy01_3622",
+        "chain": "chain_z83",
+        "cassette": "cs_sunrace_8_1134",
+        "rear_derailleur": "rd_tx800",
+        "front_derailleur": "fd_m315_2x",
+        "shifter_rear": "sl_m315_8r",
+        "shifter_front": "sl_m315_2l",
+        "brake_lever_front": "lever_m275",
+        "brake_lever_rear": "lever_m275",
+        "brake_front": "brake_m275",
+        "brake_rear": "brake_m275",
+        "rotor_front": "rotor_160_6b",
+        "rotor_rear": "rotor_160_6b",
+        "wheel_front": "wh_700_disc_20_f",
+        "wheel_rear": "wh_700_disc_20_r",
+        "tire_front": "tire_61_622",
+        "tire_rear": "tire_61_622"
+      }
+    },
+    {
+      "brand": "Scott",
+      "model": "Aspect 950 (2x9)",
+      "yearFrom": 2023,
+      "yearTo": 2023,
+      "category": "mtb",
+      "notes": "The step up from the Aspect 960: 2x9 Altus, a two-piece crank on a Shimano BB-MT500 and a fork with hydraulic lockout. Some Aspect 950 bikes are 3x9: count the chainrings.",
+      "sources": [
+        "https://www.scott-sports.com/us/en/product/scott-aspect-950-yellow-bike",
+        "https://www.bike24.com/p2708646.html"
+      ],
+      "unverified": [
+        "frame: Scott gives BSA 73, internal routing, a 31.6mm seatpost and a headset for a 44mm bore. The 135mm quick-release rear end follows from the Formula DC-25 RQR hub. The post-mount brake, the top cable pull and the 160mm rotor limit (stock size) are assumed",
+        "Scott lists the front derailleur with a 31.8mm clamp next to a 31.6mm seatpost, so the seat tube has to be slimmer where the clamp sits. Measure it before ordering a front derailleur",
+        "Scott's page has no model year. Its number 290209 sits next to 290211, which Bike24 sells as the 2023 Aspect 960",
+        "fork length: Scott publishes none. 506mm is borrowed from Merida's published fork length for an SR Suntour XCT30 29\" 100mm",
+        "the Prowheel RAID-501-TT is taken as a 24mm Hollowtech II-style crank because Scott fits it on a BB-MT500. Chainline 48.8mm is assumed",
+        "rim inner width 20mm assumed from the name Syncros X-20. Tyre ETRTO 61-622 for the Kenda Booster 29x2.4\"",
+        "Scott calls the rear hub \"8s\" and fits a 9-speed HG200 on it. Both use the same HG 8/9/10 freehub body"
+      ],
+      "components": {
+        "frame": "frame_aspect_900",
+        "fork": "fork_xct30_29",
+        "headset": "hs_zs44_zs44",
+        "stem": "stem_tl_286_318",
+        "handlebar": "bar_riser_31_8",
+        "seatpost": "seatpost_31.6",
+        "saddle": "saddle_round7",
+        "bottom_bracket": "bb_mt500",
+        "crankset": "fc_pw_raid501_3622",
+        "chain": "chain_x9",
+        "cassette": "cs_hg200_1136",
+        "rear_derailleur": "rd_m2000",
+        "front_derailleur": "fd_m2020",
+        "shifter_rear": "sl_m2010_9r",
+        "shifter_front": "sl_m2010_2l",
+        "brake_lever_front": "lever_m275",
+        "brake_lever_rear": "lever_m275",
+        "brake_front": "brake_m275",
+        "brake_rear": "brake_m275",
+        "rotor_front": "rotor_160_6b",
+        "rotor_rear": "rotor_160_6b",
+        "wheel_front": "wh_700_disc_20_f",
+        "wheel_rear": "wh_700_disc_20_r",
+        "tire_front": "tire_61_622",
+        "tire_rear": "tire_61_622"
+      }
+    }
+  ]
+}
