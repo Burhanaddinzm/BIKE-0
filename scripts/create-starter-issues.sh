@@ -47,6 +47,9 @@ issue "Form per part type for catalog specs" "help wanted,ui" \
 issue "Electronic shifting (Di2, AXS)" "help wanted,compatibility" \
 "Model electronic shifters/derailleurs: new actuation families, wire vs wireless, battery and junction compatibility, generation cross-compatibility."
 
+issue "Rod brakes and the old American 1\" headset" "help wanted,compatibility" \
+"Roadsters (Flying Pigeon, Hero, Raleigh style) use rod brakes, and many US store cruisers have a 32.7mm head tube with a 21.1mm quill. Add both to \`src/domain/standards.ts\` and the rules that use them, so these bikes can be added. See docs/adding-a-rule.md."
+
 issue "Rack, fender and kickstand mounts" "help wanted,compatibility" \
 "Frame/fork eyelets and kickstand plates ↔ accessories. Especially useful for city/touring donor bikes."
 
