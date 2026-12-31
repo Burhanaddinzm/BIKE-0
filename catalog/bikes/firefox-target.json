@@ -1,0 +1,138 @@
+{
+  "parts": [
+    {
+      "key": "frame_firefox_target",
+      "partType": "frame",
+      "brand": "Firefox",
+      "model": "Target alloy frame, V-brake (26\")",
+      "specs": {
+        "rearSuspension": "none",
+        "material": "aluminium",
+        "bbShell": {
+          "family": "BSA",
+          "widthMm": 68
+        },
+        "headTube": {
+          "upper": "EC34",
+          "lower": "EC34"
+        },
+        "seatTubeIdMm": 27.2,
+        "rearAxle": {
+          "kind": "open",
+          "olnMm": 135
+        },
+        "wheelBsds": [
+          559
+        ],
+        "maxTireWidthMm": 54,
+        "rearBrakeMounts": [
+          {
+            "type": "CANTI_POSTS"
+          }
+        ],
+        "frontDerailleurMount": {
+          "type": "clamp",
+          "clampDiameterMm": 31.8
+        },
+        "fdCablePull": "top",
+        "rearDerailleurMount": "hanger",
+        "downtubeShifterBosses": false,
+        "downtubeBottleBosses": true,
+        "seatpostRouting": [
+          "external"
+        ],
+        "rearDropout": "vertical",
+        "geometry": {
+          "designForkA2CMm": 440,
+          "maxForkTravelMm": 63
+        }
+      }
+    },
+    {
+      "key": "fork_suntour26_63",
+      "partType": "fork",
+      "brand": "SR Suntour",
+      "model": "26\" coil fork, V-brake, 63mm, as fitted on Firefox Target (model not named)",
+      "specs": {
+        "steerer": {
+          "threaded": false,
+          "upperMm": 28.6,
+          "crownRaceMm": 30
+        },
+        "axle": {
+          "kind": "open",
+          "olnMm": 100
+        },
+        "wheelBsds": [
+          559
+        ],
+        "maxTireWidthMm": 54,
+        "brakeMounts": [
+          {
+            "type": "CANTI_POSTS"
+          }
+        ],
+        "suspension": "coil",
+        "travelMm": 63,
+        "axleToCrownMm": 440
+      }
+    },
+    {
+      "key": "fw_tz31_7_1434",
+      "partType": "cassette",
+      "brand": "Shimano",
+      "model": "MF-TZ31-7 14-34 freewheel",
+      "modelCode": "MF-TZ31-7 14-34",
+      "specs": {
+        "speeds": 7,
+        "minCog": 14,
+        "maxCog": 34,
+        "mount": "FREEWHEEL_THREADED"
+      }
+    }
+  ],
+  "bikes": [
+    {
+      "brand": "Firefox",
+      "model": "Target (26\", 3x7)",
+      "category": "mtb",
+      "notes": "Entry mountain bike from India's Firefox: 26\" wheels, V-brakes and a 3x7 drivetrain with a freewheel hub.",
+      "sources": [
+        "https://globallinker.com/products/firefox-target-21-speed-5778731"
+      ],
+      "unverified": [
+        "the sheet is a trade listing, not Firefox's own page, and has no model year",
+        "the 1-1/8\" threadless steel headset is read as EC34 external cups",
+        "fork: only \"SR Suntour, 63mm\" is given. Its 440mm length is borrowed from the catalog's 26\" 75mm SR Suntour XCT",
+        "the VP-BC73 is entered as 68x122.5, the size Giant lists for the same model. BSA thread is assumed",
+        "the 135mm quick-release rear axle, 25.4mm handlebar clamp, 19mm rim inner width, 31.8mm front derailleur clamp and top cable pull are assumed",
+        "the chain is not named: a KMC Z7 stands in. Max tyre is the stock 26x2.10\" (ETRTO 54-559)"
+      ],
+      "components": {
+        "frame": "frame_firefox_target",
+        "fork": "fork_suntour26_63",
+        "headset": "hs_ec34_tl",
+        "stem": "stem_tl_286_254",
+        "handlebar": "bar_flat_25_4",
+        "seatpost": "seatpost_27.2",
+        "saddle": "saddle_round7",
+        "bottom_bracket": "bb_vp_bc73_68_1225",
+        "crankset": "fc_pw_forged_423424",
+        "chain": "chain_z7",
+        "cassette": "fw_tz31_7_1434",
+        "rear_derailleur": "rd_m360",
+        "front_derailleur": "fd_ty500",
+        "shifter_rear": "st_ef500_7r",
+        "shifter_front": "st_ef500_3l",
+        "brake_lever_front": "st_ef500_3l",
+        "brake_lever_rear": "st_ef500_7r",
+        "brake_front": "brake_v",
+        "brake_rear": "brake_v",
+        "wheel_front": "wh_26_rim_f",
+        "wheel_rear": "wh_26_rim_r_fw",
+        "tire_front": "tire_54_559",
+        "tire_rear": "tire_54_559"
+      }
+    }
+  ]
+}
