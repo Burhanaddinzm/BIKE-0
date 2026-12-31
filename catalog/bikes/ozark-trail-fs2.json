@@ -1,0 +1,206 @@
+{
+  "parts": [
+    {
+      "key": "frame_ozark_fs2",
+      "partType": "frame",
+      "brand": "Ozark Trail",
+      "model": "FS.2 Slalom full-suspension frame (29\")",
+      "specs": {
+        "rearSuspension": "full",
+        "material": "aluminium",
+        "bbShell": {
+          "family": "BSA",
+          "widthMm": 68
+        },
+        "headTube": {
+          "upper": "ZS44",
+          "lower": "ZS56"
+        },
+        "seatTubeIdMm": 31.6,
+        "rearAxle": {
+          "kind": "thru",
+          "olnMm": 148,
+          "diameterMm": 12
+        },
+        "wheelBsds": [
+          622
+        ],
+        "maxTireWidthMm": 60,
+        "rearBrakeMounts": [
+          {
+            "type": "DISC_POST",
+            "baseRotorMm": 160,
+            "maxRotorMm": 180
+          }
+        ],
+        "frontDerailleurMount": {
+          "type": "none"
+        },
+        "rearDerailleurMount": "hanger",
+        "downtubeShifterBosses": false,
+        "downtubeBottleBosses": true,
+        "seatpostRouting": [
+          "external",
+          "internal"
+        ],
+        "rearDropout": "vertical",
+        "geometry": {
+          "designForkA2CMm": 535,
+          "maxForkTravelMm": 120
+        },
+        "rearShock": {
+          "eyeToEyeMm": 185,
+          "strokeMm": 48,
+          "mount": "eyelet"
+        }
+      }
+    },
+    {
+      "key": "fork_xcm30_29_120",
+      "partType": "fork",
+      "brand": "SR Suntour",
+      "model": "XCM30 29\" coil, QR, 120mm",
+      "specs": {
+        "steerer": {
+          "threaded": false,
+          "upperMm": 28.6,
+          "crownRaceMm": 30
+        },
+        "axle": {
+          "kind": "open",
+          "olnMm": 100
+        },
+        "wheelBsds": [
+          622
+        ],
+        "maxTireWidthMm": 60,
+        "brakeMounts": [
+          {
+            "type": "DISC_POST",
+            "baseRotorMm": 160,
+            "maxRotorMm": 180
+          }
+        ],
+        "suspension": "coil",
+        "travelMm": 120,
+        "axleToCrownMm": 535
+      }
+    },
+    {
+      "key": "shock_ks_185_48",
+      "partType": "rear_shock",
+      "brand": "KindShock",
+      "model": "Coil shock 185 x 48mm, adjustable damping",
+      "specs": {
+        "eyeToEyeMm": 185,
+        "strokeMm": 48,
+        "mount": "eyelet"
+      }
+    },
+    {
+      "key": "bb_neco_b910_68_131",
+      "partType": "bottom_bracket",
+      "brand": "Neco",
+      "model": "B910 sealed cartridge 68 x 131",
+      "modelCode": "B910 68x131",
+      "specs": {
+        "shellFamily": "BSA",
+        "shellWidthsMm": [
+          68
+        ],
+        "crankInterface": "SQUARE_TAPER_JIS",
+        "spindleLengthMm": 131
+      }
+    },
+    {
+      "key": "fc_ozark_30",
+      "partType": "crankset",
+      "brand": "Ozark Trail",
+      "model": "30T narrow-wide crank, square taper, 170mm (FS.2 Slalom)",
+      "specs": {
+        "spindleInterface": "SQUARE_TAPER_JIS",
+        "chainrings": [
+          30
+        ],
+        "speeds": [
+          9
+        ],
+        "recommendedSpindleLengthsMm": [
+          131
+        ],
+        "chainlineMm": 52
+      }
+    },
+    {
+      "key": "wh_29_disc_25_r_148",
+      "partType": "wheel",
+      "brand": "Generic",
+      "model": "29\" disc rear, 6-bolt, HG 8-10, 12x148 thru axle, 25mm inner",
+      "origin": "china_generic",
+      "trust": true,
+      "specs": {
+        "position": "rear",
+        "coasterBrake": false,
+        "bsd": 622,
+        "rimInnerWidthMm": 25,
+        "rimType": "hooked",
+        "axle": {
+          "kind": "thru",
+          "olnMm": 148,
+          "diameterMm": 12
+        },
+        "brakeSurface": "disc",
+        "discMount": "six_bolt",
+        "freehub": "HG_8_10"
+      }
+    }
+  ],
+  "bikes": [
+    {
+      "brand": "Ozark Trail",
+      "model": "FS.2 Slalom (29\", CUES 1x9)",
+      "category": "mtb",
+      "notes": "Walmart's full-suspension bike: Horst-link frame, coil shock, Shimano CUES 1x9 and mechanical discs. The front wheel is a plain 100mm quick release while the rear is a 12x148 Boost thru axle, so the wheels are not a matched pair. LinkGlide parts do not mix with older Shimano 9-speed.",
+      "sources": [
+        "https://www.walmart.com/ip/16790407973",
+        "https://www.walmart.com/ip/8463370186"
+      ],
+      "unverified": [
+        "Walmart gives no model year, and its pages for the different sizes list the parts in different detail. Some versions may have other gears: count the cogs",
+        "BSA thread is assumed for the 68mm shell",
+        "the headset is listed as \"ZS, 44mm, 56mm\". The straight 1-1/8\" fork steerer is assumed",
+        "fork length 535mm is Specialized's 515mm for a 100mm 29\" XCM plus 20mm of travel",
+        "the shock mount (eyelets) is assumed, and the bolt and bushing sizes are not on the sheet: measure them before ordering a shock",
+        "the brakes are \"Logan mechanical disc\" with no lever named: a Tektro MD-M280 and a V-brake-pull lever stand in. The post mounts are assumed. 180mm is the stock rotor",
+        "the 25mm rim width is read as the inner width. \"Dropper ready\" is read as internal routing. Max tyre is the stock 29x2.35\" (ETRTO 60-622)",
+        "the shifter is only \"CUES 9-speed\" and the chain is not named: SL-U4000 and CN-LG500 stand in. The crank chainline (52mm) and a standard derailleur hanger are assumed"
+      ],
+      "components": {
+        "frame": "frame_ozark_fs2",
+        "fork": "fork_xcm30_29_120",
+        "rear_shock": "shock_ks_185_48",
+        "headset": "hs_zs44_zs56_30",
+        "stem": "stem_tl_286_318",
+        "handlebar": "bar_riser_31_8",
+        "seatpost": "seatpost_31.6",
+        "saddle": "saddle_round7",
+        "bottom_bracket": "bb_neco_b910_68_131",
+        "crankset": "fc_ozark_30",
+        "chain": "chain_lg500",
+        "cassette": "cs_lg300_1146",
+        "rear_derailleur": "rd_u4000_9",
+        "shifter_rear": "sl_u4000_9r",
+        "brake_lever_front": "lever_v",
+        "brake_lever_rear": "lever_v",
+        "brake_front": "brake_md_m280",
+        "brake_rear": "brake_md_m280",
+        "rotor_front": "rotor_180_6b",
+        "rotor_rear": "rotor_180_6b",
+        "wheel_front": "wh_29_disc_25_f",
+        "wheel_rear": "wh_29_disc_25_r_148",
+        "tire_front": "tire_60_622",
+        "tire_rear": "tire_60_622"
+      }
+    }
+  ]
+}
