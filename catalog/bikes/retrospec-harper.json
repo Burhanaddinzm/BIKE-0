@@ -1,0 +1,186 @@
+{
+  "parts": [
+    {
+      "key": "frame_harper",
+      "partType": "frame",
+      "brand": "Retrospec",
+      "model": "Harper hi-ten steel frame, track ends (700c)",
+      "specs": {
+        "rearSuspension": "none",
+        "material": "steel",
+        "bbShell": {
+          "family": "BSA",
+          "widthMm": 68
+        },
+        "headTube": {
+          "upper": "EC34",
+          "lower": "EC34"
+        },
+        "seatTubeIdMm": 25.4,
+        "rearAxle": {
+          "kind": "open",
+          "olnMm": 120
+        },
+        "wheelBsds": [
+          622
+        ],
+        "maxTireWidthMm": 28,
+        "rearBrakeMounts": [
+          {
+            "type": "RIM_CALIPER",
+            "requiredReachMm": 50,
+            "caliperMount": "recessed"
+          }
+        ],
+        "frontDerailleurMount": {
+          "type": "none"
+        },
+        "rearDerailleurMount": "none",
+        "downtubeShifterBosses": false,
+        "downtubeBottleBosses": false,
+        "seatpostRouting": [
+          "external"
+        ],
+        "rearDropout": "track",
+        "geometry": {
+          "designForkA2CMm": 370
+        }
+      }
+    },
+    {
+      "key": "fork_harper",
+      "partType": "fork",
+      "brand": "Retrospec",
+      "model": "Harper hi-ten steel fork, 1-1/8\" threaded, 22.2mm quill",
+      "specs": {
+        "steerer": {
+          "threaded": true,
+          "upperMm": 28.6,
+          "crownRaceMm": 30,
+          "quillBoreMm": 22.2
+        },
+        "axle": {
+          "kind": "open",
+          "olnMm": 100
+        },
+        "wheelBsds": [
+          622
+        ],
+        "maxTireWidthMm": 28,
+        "brakeMounts": [
+          {
+            "type": "RIM_CALIPER",
+            "requiredReachMm": 50,
+            "caliperMount": "recessed"
+          }
+        ],
+        "suspension": "rigid",
+        "axleToCrownMm": 370
+      }
+    },
+    {
+      "key": "bar_riser_25_4",
+      "partType": "handlebar",
+      "brand": "Generic",
+      "model": "Riser bar 25.4 clamp",
+      "origin": "china_generic",
+      "trust": true,
+      "specs": {
+        "clampMm": 25.4,
+        "controlDiameterMm": 22.2,
+        "style": "riser"
+      }
+    },
+    {
+      "key": "bb_generic_68_103",
+      "partType": "bottom_bracket",
+      "brand": "Generic",
+      "model": "Square-taper cartridge BB, BSA 68mm, 103mm spindle",
+      "origin": "china_generic",
+      "trust": true,
+      "specs": {
+        "shellFamily": "BSA",
+        "shellWidthsMm": [
+          68
+        ],
+        "crankInterface": "SQUARE_TAPER_JIS",
+        "spindleLengthMm": 103
+      }
+    },
+    {
+      "key": "fc_harper_46",
+      "partType": "crankset",
+      "brand": "Retrospec",
+      "model": "Harper forged alloy crank, 46T steel ring, 1/8\"",
+      "specs": {
+        "spindleInterface": "SQUARE_TAPER_JIS",
+        "chainrings": [
+          46
+        ],
+        "speeds": [
+          1
+        ],
+        "ringWidthIn": "1/8",
+        "recommendedSpindleLengthsMm": [
+          103
+        ],
+        "chainlineMm": 42
+      }
+    },
+    {
+      "key": "lever_flat_short",
+      "partType": "brake_lever",
+      "brand": "Generic",
+      "model": "Flat-bar brake lever, short pull, 22.2mm clamp",
+      "origin": "china_generic",
+      "trust": true,
+      "specs": {
+        "brakeActuation": "mechanical",
+        "pull": "short",
+        "barClampMm": 22.2
+      }
+    }
+  ],
+  "bikes": [
+    {
+      "brand": "Retrospec",
+      "model": "Harper (single speed / fixed)",
+      "category": "city",
+      "notes": "Budget US city fixie with a flip-flop hub: one side has a 16T freewheel, the other the 16T fixed cog entered here. The steering is an unusual mix, a 1-1/8\" threaded fork that takes a 22.2mm quill stem. The Harper Plus is threadless, and the Harper Coaster has a back-pedal brake: neither is covered here.",
+      "sources": [
+        "https://retrospec.com/collections/new-bike-best-sellers/products/harper-fixie-bike-single-speed",
+        "https://www.orangecycle.com/product/retrospec-harper-ss-399090-1.htm",
+        "https://www.bikeride.com/retrospec-harper/"
+      ],
+      "unverified": [
+        "no model year is given. Older Harpers have a 68x110 bottom bracket instead of 68x103: read the size off the old one",
+        "the 120mm rear axle spacing and the BSA thread are assumed",
+        "EC34 cups are assumed for the 1-1/8\" steel headset",
+        "the brakes are only \"dual pivot sidepull\": 47-57mm reach with recessed bolts is assumed. Measure the reach and look at the bolt before ordering",
+        "fork length 370mm is borrowed from the catalog's typical track fork",
+        "the 46T ring and 16T cogs come from a review. The 42mm chainline, 15mm rim inner width and the KMC Z410 chain (\"KMC 1/8 in\") are assumed. Max tyre is the stock 700x28"
+      ],
+      "components": {
+        "frame": "frame_harper",
+        "fork": "fork_harper",
+        "headset": "hs_ec34_thr",
+        "stem": "stem_quill_222_254",
+        "handlebar": "bar_riser_25_4",
+        "seatpost": "seatpost_25.4",
+        "saddle": "saddle_round7",
+        "bottom_bracket": "bb_generic_68_103",
+        "crankset": "fc_harper_46",
+        "chain": "chain_z410",
+        "cassette": "cog_track_16",
+        "brake_lever_front": "lever_flat_short",
+        "brake_lever_rear": "lever_flat_short",
+        "brake_front": "brake_dp_4757",
+        "brake_rear": "brake_dp_4757",
+        "wheel_front": "wh_700_road_f",
+        "wheel_rear": "wh_flipflop_r",
+        "tire_front": "tire_28_622",
+        "tire_rear": "tire_28_622"
+      }
+    }
+  ]
+}
