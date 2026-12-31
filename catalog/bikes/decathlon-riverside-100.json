@@ -1,0 +1,254 @@
+{
+  "parts": [
+    {
+      "key": "frame_riverside_100",
+      "partType": "frame",
+      "brand": "Decathlon",
+      "model": "Riverside 100 steel frame (28\")",
+      "specs": {
+        "rearSuspension": "none",
+        "material": "steel",
+        "bbShell": {
+          "family": "BSA",
+          "widthMm": 68
+        },
+        "headTube": {
+          "upper": "EC34",
+          "lower": "EC34"
+        },
+        "seatTubeIdMm": 28.6,
+        "rearAxle": {
+          "kind": "open",
+          "olnMm": 135
+        },
+        "wheelBsds": [
+          622
+        ],
+        "maxTireWidthMm": 47,
+        "rearBrakeMounts": [
+          {
+            "type": "CANTI_POSTS"
+          }
+        ],
+        "frontDerailleurMount": {
+          "type": "none"
+        },
+        "rearDerailleurMount": "hanger",
+        "downtubeShifterBosses": false,
+        "downtubeBottleBosses": false,
+        "seatpostRouting": [
+          "external"
+        ],
+        "rearDropout": "vertical",
+        "geometry": {
+          "designForkA2CMm": 395
+        }
+      }
+    },
+    {
+      "key": "fork_riverside_100",
+      "partType": "fork",
+      "brand": "Decathlon",
+      "model": "Riverside 100 rigid steel fork, 1-1/8\" threaded, V-brake",
+      "specs": {
+        "steerer": {
+          "threaded": true,
+          "upperMm": 28.6,
+          "crownRaceMm": 30,
+          "quillBoreMm": 25.4
+        },
+        "axle": {
+          "kind": "open",
+          "olnMm": 100
+        },
+        "wheelBsds": [
+          622
+        ],
+        "maxTireWidthMm": 47,
+        "brakeMounts": [
+          {
+            "type": "CANTI_POSTS"
+          }
+        ],
+        "suspension": "rigid",
+        "axleToCrownMm": 395
+      }
+    },
+    {
+      "key": "seatpost_28.6",
+      "partType": "seatpost",
+      "brand": "Generic",
+      "model": "28.6mm steel seatpost",
+      "origin": "china_generic",
+      "trust": true,
+      "specs": {
+        "diameterMm": 28.6,
+        "railClamps": [
+          "ROUND_7"
+        ],
+        "dropper": false
+      }
+    },
+    {
+      "key": "fc_btwin_38",
+      "partType": "crankset",
+      "brand": "Decathlon",
+      "model": "Steel crank 38T with plastic chainguard, 170mm (Riverside 100)",
+      "specs": {
+        "spindleInterface": "SQUARE_TAPER_JIS",
+        "chainrings": [
+          38
+        ],
+        "speeds": [
+          6,
+          7,
+          8
+        ],
+        "recommendedSpindleLengthsMm": [
+          122.5
+        ],
+        "chainlineMm": 47.5
+      }
+    },
+    {
+      "key": "chain_z33",
+      "partType": "chain",
+      "brand": "KMC",
+      "model": "Z33 chain",
+      "modelCode": "Z33",
+      "specs": {
+        "speeds": 6
+      }
+    },
+    {
+      "key": "rd_m21ss",
+      "partType": "rear_derailleur",
+      "brand": "Decathlon",
+      "model": "B'Twin RD-M21SS",
+      "modelCode": "RD-M21SS",
+      "specs": {
+        "speeds": [
+          6
+        ],
+        "actuation": "SHIMANO_LEGACY",
+        "maxCog": 28,
+        "capacityTeeth": 14,
+        "mount": "hanger"
+      }
+    },
+    {
+      "key": "sl_ms26_6r",
+      "partType": "shifter",
+      "brand": "Decathlon",
+      "model": "B'Twin MS26 grip shifter, 6-speed",
+      "modelCode": "MS26",
+      "specs": {
+        "position": "rear",
+        "actuation": "SHIMANO_LEGACY",
+        "speeds": 6,
+        "indexing": "indexed",
+        "mount": "bar",
+        "barClampMm": 22.2
+      }
+    },
+    {
+      "key": "wh_700_rim_21_f",
+      "partType": "wheel",
+      "brand": "Generic",
+      "model": "700c rim-brake front, open 100mm axle, 21mm inner",
+      "origin": "china_generic",
+      "trust": true,
+      "specs": {
+        "position": "front",
+        "bsd": 622,
+        "rimInnerWidthMm": 21,
+        "rimType": "hooked",
+        "axle": {
+          "kind": "open",
+          "olnMm": 100
+        },
+        "brakeSurface": "rim",
+        "discMount": "none"
+      }
+    },
+    {
+      "key": "wh_700_rim_21_r_fw",
+      "partType": "wheel",
+      "brand": "Generic",
+      "model": "700c rim-brake rear, freewheel, open 135mm axle, 21mm inner",
+      "origin": "china_generic",
+      "trust": true,
+      "specs": {
+        "position": "rear",
+        "coasterBrake": false,
+        "bsd": 622,
+        "rimInnerWidthMm": 21,
+        "rimType": "hooked",
+        "axle": {
+          "kind": "open",
+          "olnMm": 135
+        },
+        "brakeSurface": "rim",
+        "discMount": "none",
+        "hubGearing": "derailleur",
+        "freehub": "FREEWHEEL_THREADED"
+      }
+    },
+    {
+      "key": "tire_47_622",
+      "partType": "tire",
+      "brand": "Generic",
+      "model": "Tyre 47-622",
+      "origin": "china_generic",
+      "trust": true,
+      "specs": {
+        "bsd": 622,
+        "widthMm": 47,
+        "tubeless": false
+      }
+    }
+  ],
+  "bikes": [
+    {
+      "brand": "Decathlon",
+      "model": "Riverside 100 (1x6)",
+      "category": "hybrid",
+      "notes": "Decathlon's budget 28\" bike. Three things to know before ordering parts: the stem and handlebar are welded together, so they are replaced as one piece. The seatpost is 28.6mm, not 27.2mm. The wheels are held by 15mm axle nuts.",
+      "sources": [
+        "https://www.decathlon.ie/p/145527-449243-riverside-100-hybrid-bike.html"
+      ],
+      "unverified": [
+        "the bottom bracket is not on the sheet: BSA 68mm and a 68x122.5 square-taper BB are assumed. Look before ordering a crank or BB",
+        "the rear axle width is not on the sheet: 135mm is assumed. Measure it before ordering a wheel",
+        "the quill diameter is not on the sheet: 25.4mm, the usual size for a 1-1/8\" threaded fork, is assumed. Cheap forks can also take 22.2mm",
+        "fork length 395mm is borrowed from other steel 700c forks in the catalog. EC34 cups are assumed for the 1-1/8\" headset",
+        "max tyre is the 47-622 on the tyre line. Another line of the same page says 700x42",
+        "the RD-M21SS limits are what the stock 38T and 14-28 need. It and the MS26 shifter are assumed to use the usual Shimano 6-speed cable pull because the freewheel is a Shimano TZ500",
+        "Decathlon gives no model year"
+      ],
+      "components": {
+        "frame": "frame_riverside_100",
+        "fork": "fork_riverside_100",
+        "headset": "hs_ec34_thr",
+        "stem": "stem_quill_254_254",
+        "handlebar": "bar_flat_25_4",
+        "seatpost": "seatpost_28.6",
+        "saddle": "saddle_round7",
+        "bottom_bracket": "bb_un300_68_1225",
+        "crankset": "fc_btwin_38",
+        "chain": "chain_z33",
+        "cassette": "fw_tz500_6",
+        "rear_derailleur": "rd_m21ss",
+        "shifter_rear": "sl_ms26_6r",
+        "brake_lever_front": "lever_v",
+        "brake_lever_rear": "lever_v",
+        "brake_front": "brake_v",
+        "brake_rear": "brake_v",
+        "wheel_front": "wh_700_rim_21_f",
+        "wheel_rear": "wh_700_rim_21_r_fw",
+        "tire_front": "tire_47_622",
+        "tire_rear": "tire_47_622"
+      }
+    }
+  ]
+}
