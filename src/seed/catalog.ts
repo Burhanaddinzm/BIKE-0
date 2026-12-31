@@ -795,25 +795,24 @@ export const SEED_BIKES: SeedBike[] = [
 // ───────────── bike packs (catalog/bikes/*.json, *.bikes.csv) ─────────────
 // Data-only bikes are appended here, so the seed, the AI eval and the invariant tests all cover them.
 // Components may name a key, or a part's exact part number (RD-M3100 …) or "Brand Model".
+// All parts go in before any bike, so a bike may use a part from any pack, whatever the files are called.
 {
+  const packs = readPackDir();
   const seedKeys = new Set(SEED_PARTS.map((p) => p.key));
-  for (const { file, pack } of readPackDir()) {
-    const packKeys = new Set(pack.parts.map((p) => p.key));
-    for (const p of pack.parts) {
-      if (seedKeys.has(p.key)) throw new Error(`catalog/bikes/${file}: part key "${p.key}" already exists`);
-      SEED_PARTS.push({ ...p, trust: p.trust ?? false });
-      seedKeys.add(p.key);
-    }
-    const byCode = new Map<string, string[]>();
-    for (const p of SEED_PARTS) for (const a of [p.modelCode, `${p.brand} ${p.model}`]) if (a) byCode.set(a.toLowerCase(), [...(byCode.get(a.toLowerCase()) ?? []), p.key]);
-    for (const b of pack.bikes) {
-      const components = Object.fromEntries(Object.entries(b.components).map(([slot, ref]) => {
-        if (packKeys.has(ref) || seedKeys.has(ref)) return [slot, ref];
-        const hits = byCode.get(ref.toLowerCase()) ?? [];
-        if (hits.length !== 1) throw new Error(`catalog/bikes/${file}: ${b.brand} ${b.model} ${slot}: ${hits.length ? `"${ref}" matches ${hits.join(', ')}; use the key` : `no part "${ref}"`}`);
-        return [slot, hits[0]!];
-      }));
-      SEED_BIKES.push({ ...b, components });
-    }
+  for (const { file, pack } of packs) for (const p of pack.parts) {
+    if (seedKeys.has(p.key)) throw new Error(`catalog/bikes/${file}: part key "${p.key}" already exists`);
+    SEED_PARTS.push({ ...p, trust: p.trust ?? false });
+    seedKeys.add(p.key);
+  }
+  const byCode = new Map<string, string[]>();
+  for (const p of SEED_PARTS) for (const a of [p.modelCode, `${p.brand} ${p.model}`]) if (a) byCode.set(a.toLowerCase(), [...(byCode.get(a.toLowerCase()) ?? []), p.key]);
+  for (const { file, pack } of packs) for (const b of pack.bikes) {
+    const components = Object.fromEntries(Object.entries(b.components).map(([slot, ref]) => {
+      if (seedKeys.has(ref)) return [slot, ref];
+      const hits = byCode.get(ref.toLowerCase()) ?? [];
+      if (hits.length !== 1) throw new Error(`catalog/bikes/${file}: ${b.brand} ${b.model} ${slot}: ${hits.length ? `"${ref}" matches ${hits.join(', ')}; use the key` : `no part "${ref}"`}`);
+      return [slot, hits[0]!];
+    }));
+    SEED_BIKES.push({ ...b, components });
   }
 }

@@ -88,7 +88,7 @@ A file may also hold a single bike object with its own `"parts"` list. Unknown f
 
 Every bike must pass these checks before it is saved:
 
-* **Every part exists**: in the pack, in the built-in catalog, or (for a shop import) in your catalog. A reference that matches two parts is refused; use the key or the part number instead.
+* **Every part exists**: in the pack, in the built-in catalog, in another pack in `catalog/bikes/`, or (for a shop import) in your catalog. A reference that matches two parts is refused; use the key or the part number instead.
 * **Every part is in a slot it can fill.** For example, a seatpost cannot go in the saddle slot.
 * **The specs are valid** for each new part's type. A part missing a required field is saved as a *draft*, and a draft never backs a fit.
 * **The stock build is complete and buildable.** All required slots are filled, and no connection is *does not fit* or *missing data*. *Fits with kit* is allowed. The kit is shown, e.g. "manufacturer approval for this tyre/rim width".
