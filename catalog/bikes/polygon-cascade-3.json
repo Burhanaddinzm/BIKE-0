@@ -1,0 +1,127 @@
+{
+  "parts": [
+    {
+      "key": "bb_generic_68_119",
+      "partType": "bottom_bracket",
+      "brand": "Generic",
+      "model": "Square-taper cartridge BB, BSA 68mm, 119mm spindle",
+      "origin": "china_generic",
+      "trust": true,
+      "specs": {
+        "shellFamily": "BSA",
+        "shellWidthsMm": [
+          68
+        ],
+        "crankInterface": "SQUARE_TAPER_JIS",
+        "spindleLengthMm": 119
+      }
+    },
+    {
+      "key": "fc_wt_tcsh2_423424",
+      "partType": "crankset",
+      "brand": "Wheel Top",
+      "model": "TCSH2-CFPG steel triple 42/34/24, square taper",
+      "modelCode": "TCSH2-CFPG",
+      "specs": {
+        "spindleInterface": "SQUARE_TAPER_JIS",
+        "chainrings": [
+          24,
+          34,
+          42
+        ],
+        "speeds": [
+          6,
+          7,
+          8
+        ],
+        "recommendedSpindleLengthsMm": [
+          119
+        ],
+        "chainlineMm": 47.5
+      }
+    },
+    {
+      "key": "chain_hv500",
+      "partType": "chain",
+      "brand": "KMC",
+      "model": "HV-500 chain (5/6/7-speed)",
+      "modelCode": "HV-500",
+      "specs": {
+        "speeds": 7
+      }
+    },
+    {
+      "key": "wh_275_disc_20_r_fw",
+      "partType": "wheel",
+      "brand": "Generic",
+      "model": "27.5\" disc rear, 6-bolt, freewheel, QR 135, 20mm inner",
+      "origin": "china_generic",
+      "trust": true,
+      "specs": {
+        "position": "rear",
+        "coasterBrake": false,
+        "bsd": 584,
+        "rimInnerWidthMm": 20,
+        "rimType": "hooked",
+        "axle": {
+          "kind": "open",
+          "olnMm": 135
+        },
+        "brakeSurface": "disc",
+        "discMount": "six_bolt",
+        "hubGearing": "derailleur",
+        "freehub": "FREEWHEEL_THREADED"
+      }
+    }
+  ],
+  "bikes": [
+    {
+      "brand": "Polygon",
+      "model": "Cascade 3 (27.5\", 3x7)",
+      "yearFrom": 2021,
+      "yearTo": 2022,
+      "category": "mtb",
+      "notes": "The cheaper sister of the 2022 Cascade 4, with the same geometry: 3x7 Tourney, a freewheel hub and mechanical discs. The newer Cascade 3 is a 1x8 and is not covered here.",
+      "sources": [
+        "https://www.polygonbikes.com/?p=9148",
+        "https://www.polygonbikes.com/?p=62536",
+        "https://www.polygonbikes.com/?p=57968"
+      ],
+      "unverified": [
+        "Polygon's page has no model year (SKU 502777). 2021-2022 is assumed from the part number",
+        "the frame is entered as the 2022 Cascade 4 frame: Polygon calls both \"AL6 XC Sport\" and lists the same geometry",
+        "seatpost 27.2mm comes from Polygon's 2019 and 2026 Cascade 3 pages. This page gives no diameter",
+        "the brakes are only \"mechanical disc brake\": the Tektro MD-M280 of the 2019 Cascade 3 and a 160mm rotor stand in",
+        "the front derailleur is not on the sheet: an FD-TY500 stands in. Its 31.8mm clamp and top cable pull are assumed",
+        "rim inner width 20mm, 6-bolt hubs, the 135mm quick-release rear axle and the crank chainline (47.5mm) are assumed"
+      ],
+      "components": {
+        "frame": "frame_cascade4_2022",
+        "fork": "fork_xce28_275",
+        "headset": "hs_zs44_zs44",
+        "stem": "stem_tl_286_318",
+        "handlebar": "bar_riser_31_8",
+        "seatpost": "seatpost_27.2",
+        "saddle": "saddle_round7",
+        "bottom_bracket": "bb_generic_68_119",
+        "crankset": "fc_wt_tcsh2_423424",
+        "chain": "chain_hv500",
+        "cassette": "fw_tz500_7",
+        "rear_derailleur": "rd_ty300",
+        "front_derailleur": "fd_ty500",
+        "shifter_rear": "st_ef41_7r",
+        "shifter_front": "st_ef41_3l",
+        "brake_lever_front": "st_ef41_3l",
+        "brake_lever_rear": "st_ef41_7r",
+        "brake_front": "brake_md_m280",
+        "brake_rear": "brake_md_m280",
+        "rotor_front": "rotor_160_6b",
+        "rotor_rear": "rotor_160_6b",
+        "wheel_front": "wh_275_disc_20_f",
+        "wheel_rear": "wh_275_disc_20_r_fw",
+        "tire_front": "tire_54_584",
+        "tire_rear": "tire_54_584"
+      }
+    }
+  ]
+}
